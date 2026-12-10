@@ -1,4 +1,6 @@
 ﻿Version	Date	Time	Author	Comment
+262	10-Dec-2026	17:07	Philip Swannell	Fixed bugs in CSVRead found while porting to C#: IgnoreRepeated at the start of a line (completing the fix in version 261), TrimFields not reset for column-by-column ConvertTypes, empty and very small UTF-8/UTF-16 files, files shorter than a multi-character delimiter with NumRows, header-name lookup with SkipToCol > 1, and NumCols beyond the header row with SkipToCol > 1.
+261	10-Dec-2026	16:11	Philip Swannell	Fixed bug in method Unquote. Fixed bug in handling "ignore repeated delimiters whebn delimiter has more thanone character".
 260	10-Dec-2026	14:22	Philip Swannell	Fixed typo in methods RegisterCSVWrite and RegisterCSVRead.
 259	26-Aug-2026	15:15	Philip Swannell	Performance improvement of approx 6% (113Mb file, mostly numeric) aided by Claude Sonnet 5.
 258	10-Sep-2025	12:55	Philip Swannell	Ran performance measurements, generating worksheet 'Performace (11)'.
