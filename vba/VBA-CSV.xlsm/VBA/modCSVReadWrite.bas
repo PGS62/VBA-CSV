@@ -323,6 +323,7 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
           'Parse and validate inputs...
 8         If SourceType <> st_String Then
 9             FileSize = GetFileSize(FileName)
+              If FileSize = 0 Then Throw Err_FileEmpty
 10            ParseEncoding FileName, Encoding, CharSet
 11            EstNumChars = EstimateNumChars(FileSize, CStr(Encoding))
 12        End If
@@ -552,7 +553,7 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
                   Dim HeaderRowTruncated() As String
 177               ReDim HeaderRowTruncated(1 To 1, 1 To NumColsInReturn)
 178               For i = 1 To NumColsInReturn
-179                   HeaderRowTruncated(1, i) = HeaderRow(1, i + SkipToCol - 1)
+179                   If i + SkipToCol - 1 <= NCols(HeaderRow) Then HeaderRowTruncated(1, i) = HeaderRow(1, i + SkipToCol - 1)
 180               Next i
 181               HeaderRow = HeaderRowTruncated
 182           End If
@@ -584,8 +585,8 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 198           End If
 
 199           For j = 1 To NC
-200               If j + SkipToCol - 1 <= NCH Then
-201                   UnQuotedHeader = HeaderRow(1, j + SkipToCol - 1)
+200               If j <= NCH Then
+201                   UnQuotedHeader = HeaderRow(1, j)
 202               Else
 203                   UnQuotedHeader = -1 'Guaranteed not to be a key of the Dictionary
 204               End If
@@ -711,7 +712,7 @@ Private Function ReadAllFromStream(Stream As ADODB.Stream, Optional ByVal EstNum
           Dim Contents As String
           Dim i As Long
 
-1         If EstNumChars = 0 Then EstNumChars = 10000
+1         If EstNumChars <= 0 Then EstNumChars = 10000
 
 2         On Error GoTo ErrHandler
 3         Contents = String(EstNumChars, " ")
@@ -1044,6 +1045,7 @@ Private Sub ParseCTString(ByVal ConvertTypes As String, ByRef ShowNumbersAsNumbe
 5         ShowErrorsAsErrors = False
 6         ConvertQuoted = False
 7         KeepQuotes = False
+          TrimFields = False
 8         For i = 1 To Len(ConvertTypes)
               'Adding another letter? Also change methods IsCTValid and StandardiseCT.
 9             Select Case UCase$(Mid$(ConvertTypes, i, 1))
@@ -1594,7 +1596,7 @@ Private Function ParseCSVContents(ContentsOrStream As Variant, QuoteChar As Stri
           
 71        If IgnoreRepeated Then
               'IgnoreRepeated: Handle repeated delimiters at the start of the first line
-72            Do While Mid$(Buffer, i + LDlm, LDlm) = Delimiter
+72            Do While Mid$(Buffer, i + 1, LDlm) = Delimiter
 73                i = i + LDlm
 74            Loop
 75        End If
@@ -1671,7 +1673,7 @@ Private Function ParseCSVContents(ContentsOrStream As Variant, QuoteChar As Stri
 131                               End If
 132                           End If
                               'IgnoreRepeated: handle delimiters at the start of the next line to be parsed
-133                           Do While Mid$(Buffer, i + LDlm, LDlm) = Delimiter
+133                           Do While Mid$(Buffer, i + 1, LDlm) = Delimiter
 134                               i = i + LDlm
 135                           Loop
 136                       End If
@@ -2028,14 +2030,18 @@ Private Sub GetMoreFromStream(Stream As ADODB.Stream, Delimiter As String, Quote
               'Ensure we don't leave the buffer updated to a point part-way through a multi-character delimiter
 25            If Len(Delimiter) > 1 Then
 26                For i = 1 To Len(Delimiter) - 1
-27                    If Mid$(Buffer, BufferUpdatedTo - i + 1, i) = Left$(Delimiter, i) Then
-28                        OKToExit = False
-29                        Exit For
-30                    End If
+27                    If i <= BufferUpdatedTo Then
+                          If Mid$(Buffer, BufferUpdatedTo - i + 1, i) = Left$(Delimiter, i) Then
+28                            OKToExit = False
+29                            Exit For
+30                        End If
+                      End If
 31                Next i
-32                If Mid$(Buffer, BufferUpdatedTo - Len(Delimiter) + 1, Len(Delimiter)) = Delimiter Then
-33                    OKToExit = True
-34                End If
+32                If BufferUpdatedTo >= Len(Delimiter) Then
+                      If Mid$(Buffer, BufferUpdatedTo - Len(Delimiter) + 1, Len(Delimiter)) = Delimiter Then
+33                        OKToExit = True
+34                    End If
+                  End If
 35            End If
 36            If OKToExit Then Exit Do
 37        Loop
@@ -2258,7 +2264,7 @@ Private Function Unquote(ByVal Field As String, QuoteChar As String, quoteCount 
 2         If quoteCount > 0 Then
 3             If Not KeepQuotes Then
 4                 If Left$(Field, 1) = QuoteChar Then
-5                     If Right$(QuoteChar, 1) = QuoteChar Then
+5                     If Right$(Field, 1) = QuoteChar Then
 6                         Field = Mid$(Field, 2, Len(Field) - 2)
 7                         If quoteCount > 2 Then
 8                             Field = Replace$(Field, QuoteChar & QuoteChar, QuoteChar)

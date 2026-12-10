@@ -134,3 +134,4 @@ Sub ClearUsedRange()
 ErrHandler:
     ReThrow "ClearUsedRange", Err
 End Sub
+
