@@ -214,7 +214,7 @@ namespace CSVReadWrite.AddIn
                 for (int j = 0; j < nc; j++)
                 {
                     object v = matrix[i, j];
-                    if (v == null || v is ErrorValue) matrix[i, j] = ToExcelDnaScalar(v);
+                    if (v == null || v is ErrorValue || v is VbaDate) matrix[i, j] = ToExcelDnaScalar(v);
                 }
             return matrix;
         }
@@ -223,6 +223,8 @@ namespace CSVReadWrite.AddIn
         {
             if (value == null) return ExcelEmpty.Value;
             if (value is ErrorValue) return (ExcelError)(((ErrorValue)value).Code - 2000);
+            // A date as its serial number, as Excel shows a Date returned by a VBA function.
+            if (value is VbaDate) return ((VbaDate)value).Value;
             return value;
         }
     }

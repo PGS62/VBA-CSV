@@ -19,6 +19,56 @@ namespace CSVReadWrite.AddIn.Core
         public override int GetHashCode() { return Code; }
     }
 
+    // A VBA Date: its OLE Automation date value (days since 30 December 1899, time as the
+    // fraction). Kept as the exact double VBA would have, and turned into a DateTime (for COM)
+    // or a serial number (for a worksheet) only on the way out.
+    internal struct VbaDate : IEquatable<VbaDate>
+    {
+        internal readonly double Value;
+
+        internal VbaDate(double value)
+        {
+            Value = value;
+        }
+
+        public bool Equals(VbaDate other) { return Value.Equals(other.Value); }
+        public override bool Equals(object obj) { return obj is VbaDate && Equals((VbaDate)obj); }
+        public override int GetHashCode() { return Value.GetHashCode(); }
+    }
+
+    // VBA's own conversions from text, which use the OLE Automation functions in oleaut32.dll
+    // with the user's locale: calling the same functions gives the same results.
+    internal static class OleAut
+    {
+        private const int LOCALE_USER_DEFAULT = 0x0400;
+
+        [System.Runtime.InteropServices.DllImport("oleaut32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling = true)]
+        private static extern int VarDateFromStr(string strIn, int lcid, uint dwFlags, out double pdateOut);
+
+        [System.Runtime.InteropServices.DllImport("oleaut32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling = true)]
+        private static extern int VarR8FromStr(string strIn, int lcid, uint dwFlags, out double pdblOut);
+
+        // VBA's CDate(s); false where CDate raises an error.
+        internal static bool CDate(string s, out double date)
+        {
+            return VarDateFromStr(s, LOCALE_USER_DEFAULT, 0, out date) == 0;
+        }
+
+        // VBA's CDbl(s) (and its conversion of a String compared with a number); false where
+        // VBA raises an error.
+        internal static bool CDbl(string s, out double value)
+        {
+            return VarR8FromStr(s, LOCALE_USER_DEFAULT, 0, out value) == 0;
+        }
+
+        // VBA's IsNumeric(s) for a String.
+        internal static bool IsNumeric(string s)
+        {
+            double unused;
+            return CDbl(s, out unused);
+        }
+    }
+
     // Helpers that reproduce VBA's own semantics where the port depends on them. The core
     // represents VBA's Empty (and an omitted Optional Variant) as null.
     internal static class Vba
@@ -60,6 +110,7 @@ namespace CSVReadWrite.AddIn.Core
             if (x is float) return ((float)x).ToString("G7", CultureInfo.CurrentCulture);
             if (x is int || x is short) return Convert.ToString(x, CultureInfo.InvariantCulture);
             if (x is ErrorValue) throw new CsvException("Type mismatch");
+            if (x is VbaDate) return Convert.ToString(DateTime.FromOADate(((VbaDate)x).Value), CultureInfo.CurrentCulture);
             return Convert.ToString(x, CultureInfo.CurrentCulture);
         }
 
@@ -74,7 +125,7 @@ namespace CSVReadWrite.AddIn.Core
             if (x is float) return "Single";
             if (x is bool) return "Boolean";
             if (x is ErrorValue) return "Error";
-            if (x is DateTime) return "Date";
+            if (x is DateTime || x is VbaDate) return "Date";
             if (x is decimal) return "Currency";
             var arr = x as Array;
             if (arr != null)

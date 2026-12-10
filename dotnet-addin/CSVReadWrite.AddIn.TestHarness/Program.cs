@@ -20,6 +20,7 @@ namespace CSVReadWrite.AddIn.TestHarness
                 return 0;
             }
             SmokeTests();
+            NumberParserTests.Run(Check);
             Console.WriteLine();
             Console.WriteLine("Passed " + _pass + ", failed " + _fail);
             return _fail == 0 ? 0 : 1;

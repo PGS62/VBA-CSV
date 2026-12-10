@@ -16,6 +16,8 @@ param(
     [switch]$Benchmark,
     [int]$Reps = 3,
     [int]$MaxBytesForVariants = 300000,
+    # ConvertTypes for the timings: FALSE (the default) or a string such as "NDB"
+    [string]$ConvertTypes = "",
     [switch]$SkipComparison,
     # Don't load the XLL (the comparison only needs the COM server; the worksheet timings need it)
     [switch]$NoXll
@@ -117,10 +119,14 @@ try {
             @($specs | ForEach-Object { Join-Path $gen $_.Name })
 
         Write-Host ""
-        Write-Host "Seconds per call, mean of $Reps, interleaved (ConvertTypes FALSE):"
+        $ctLabel = if ($ConvertTypes -eq "") { "FALSE" } else { $ConvertTypes }
+        $ctArg = if ($ConvertTypes -eq "") { $false } else { $ConvertTypes }
+        # e.g. , "NDB" - the ConvertTypes argument of the worksheet formulas
+        $ctFormula = if ($ConvertTypes -eq "") { "" } else { ", ""$ConvertTypes""" }
+        Write-Host "Seconds per call, mean of $Reps, interleaved (ConvertTypes $ctLabel):"
         Write-Host "File`tRows x cols`tVBA`tC# early`tC# late`tSpeed-up`tResults"
         foreach ($f in $files) {
-            Write-Host (Invoke-WhenExcelReady { $excel.Run($book + "modCompare.TimeFile", $f, $Reps) })
+            Write-Host (Invoke-WhenExcelReady { $excel.Run($book + "modCompare.TimeFile", $f, $Reps, $ctArg) })
         }
 
         # =CSVRead is the VBA function imported above; the add-in registers its own as CSVRead_DNA.
@@ -128,8 +134,8 @@ try {
         Write-Host "Worksheet formula, seconds per calculation, mean of ${Reps}:"
         foreach ($f in $files) {
             $leaf = Split-Path $f -Leaf
-            $vbaF = "=CSVRead(""$f"")"
-            $dnaF = "=CSVRead_DNA(""$f"")"
+            $vbaF = "=CSVRead(""$f""$ctFormula)"
+            $dnaF = "=CSVRead_DNA(""$f""$ctFormula)"
             $tV = Invoke-WhenExcelReady { $excel.Run($book + "modCompare.TimeFormula", $vbaF, $Reps) }
             $tD = Invoke-WhenExcelReady { $excel.Run($book + "modCompare.TimeFormula", $dnaF, $Reps) }
             Write-Host "$leaf`tVBA $tV`tC# $tD"

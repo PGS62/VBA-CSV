@@ -13,6 +13,9 @@ Private m_Log As String
 Private m_NPass As Long
 Private m_NFail As Long
 Private m_NSkip As Long
+Private m_NRounding As Long
+Private m_NIntended As Long
+Private m_DecSep As String
 Private m_Skips As String
 
 Private Function Csv() As CSVReadWrite.ComServer
@@ -85,6 +88,41 @@ Private Function SameScalar(a As Variant, b As Variant) As Boolean
     End If
 End Function
 
+' True if s is a number in the C# port's strict grammar, with m_DecSep as decimal point:
+' spaces, optional sign, digits with an optional decimal point, optional e exponent, spaces.
+Private Function IsPlainNumber(s As Variant) As Boolean
+    Static rx As Object, ForSep As String
+    Dim Sep As String
+    Sep = m_DecSep
+    If rx Is Nothing Or ForSep <> Sep Then
+        Set rx = CreateObject("VBScript.RegExp")
+        rx.Pattern = "^ *[+-]?([0-9]+(\" & Sep & "[0-9]*)?|\" & Sep & "[0-9]+)([eE][+-]?[0-9]+)? *$"
+        ForSep = Sep
+    End If
+    IsPlainNumber = rx.Test(CStr(s))
+End Function
+
+' A deliberate difference of the C# port: VBA's CDbl read as a number text that isn't in the
+' strict grammar (thousands separators, D exponent, trailing sign, tabs...), or VBA missed a
+' number starting with the decimal separator (its AscSeparator is never set).
+Private Function IsIntendedDifference(a As Variant, b As Variant) As Boolean
+    If VarType(a) = vbDouble And VarType(b) = vbString Then
+        IsIntendedDifference = Not IsPlainNumber(b)
+    ElseIf VarType(a) = vbString And VarType(b) = vbDouble Then
+        IsIntendedDifference = Left$(a, Len(m_DecSep)) = m_DecSep And IsPlainNumber(a)
+    End If
+End Function
+
+' Two Doubles within about two units in the last place of each other, or two Dates less than
+' a millisecond apart (dates reach VBA from .NET as whole milliseconds).
+Private Function IsRoundingDifference(a As Variant, b As Variant) As Boolean
+    If VarType(a) = vbDouble And VarType(b) = vbDouble Then
+        IsRoundingDifference = Abs(a - b) <= 4.5E-16 * Abs(a)
+    ElseIf VarType(a) = vbDate And VarType(b) = vbDate Then
+        IsRoundingDifference = Abs(CDbl(a) - CDbl(b)) < 1 / 86400000#
+    End If
+End Function
+
 ' "" if a and b are identical (types, bounds, every element), else what differs.
 Public Function Diff(a As Variant, b As Variant) As String
     Dim i As Long, j As Long, nd As Long
@@ -109,14 +147,30 @@ Public Function Diff(a As Variant, b As Variant) As String
         End If
     Next i
     If nd = 2 Then
+        Dim Rounding As String, NRounding As Long, Intended As String, NIntended As Long
         For i = LBound(a, 1) To UBound(a, 1)
             For j = LBound(a, 2) To UBound(a, 2)
                 If Not SameScalar(a(i, j), b(i, j)) Then
-                    Diff = "element (" & i & "," & j & "): VBA " & Show(a(i, j)) & ", C# " & Show(b(i, j))
-                    Exit Function
+                    If IsRoundingDifference(a(i, j), b(i, j)) Then
+                        ' Doubles a bit or two apart: CDbl's rounding against correct rounding
+                        NRounding = NRounding + 1
+                        If Rounding = "" Then Rounding = "element (" & i & "," & j & "): VBA " & Show(a(i, j)) & _
+                            ", C# " & Show(b(i, j)) & ", difference " & CStr(a(i, j) - b(i, j))
+                    ElseIf IsIntendedDifference(a(i, j), b(i, j)) Then
+                        NIntended = NIntended + 1
+                        If Intended = "" Then Intended = "element (" & i & "," & j & "): VBA " & Show(a(i, j)) & ", C# " & Show(b(i, j))
+                    Else
+                        Diff = "element (" & i & "," & j & "): VBA " & Show(a(i, j)) & ", C# " & Show(b(i, j))
+                        Exit Function
+                    End If
                 End If
             Next j
         Next i
+        If NIntended > 0 Then
+            Diff = "INTENDED " & NIntended & " element(s), first " & Intended
+        ElseIf NRounding > 0 Then
+            Diff = "ROUNDING " & NRounding & " element(s), first " & Rounding
+        End If
     Else
         Diff = "unexpected " & nd & "-dimensional array"
     End If
@@ -133,6 +187,9 @@ Public Sub Cmp(Desc As String, FileName As String, Optional ConvertTypes As Vari
     Optional Encoding As Variant, Optional DecimalSeparator As String)
 
     Dim R1 As Variant, R2 As Variant, H1 As Variant, H2 As Variant, What As String
+
+    ' The decimal point for IsPlainNumber (this PC's system separator is ".")
+    m_DecSep = IIf(DecimalSeparator = "", ".", DecimalSeparator)
 
     ' Which call was running if Excel crashes
     Trace "VBA " & Desc
@@ -159,6 +216,12 @@ Public Sub Cmp(Desc As String, FileName As String, Optional ConvertTypes As Vari
     End If
     If What = "" Then
         m_NPass = m_NPass + 1
+    ElseIf Left$(What, 8) = "ROUNDING" Then
+        m_NRounding = m_NRounding + 1
+        If m_NRounding <= 30 Then LogLine "ROUND " & Desc & ": " & What
+    ElseIf Left$(What, 8) = "INTENDED" Then
+        m_NIntended = m_NIntended + 1
+        If m_NIntended <= 15 Then LogLine "INTENDED " & Desc & ": " & What
     Else
         m_NFail = m_NFail + 1
         If m_NFail <= 400 Then LogLine "DIFF " & Desc & ": " & What
@@ -168,7 +231,7 @@ End Sub
 ' Comparisons over every file in Folder, with a range of arguments, then over CSV text.
 Public Function RunComparisons(Folder As String, MaxBytesForVariants As Long) As String
     Dim f As String, p As String, Files As New Collection, v As Variant, Size As Long
-    m_Log = "": m_NPass = 0: m_NFail = 0: m_NSkip = 0: m_Skips = ""
+    m_Log = "": m_NPass = 0: m_NFail = 0: m_NSkip = 0: m_Skips = "": m_NRounding = 0: m_NIntended = 0
 
     f = Dir(Folder & "*.*")
     Do While f <> ""
@@ -205,6 +268,23 @@ Public Function RunComparisons(Folder As String, MaxBytesForVariants As Long) As
             Cmp v & " [Encoding UTF-16]", p, Encoding:="UTF-16"
             Cmp v & " [Encoding UTF-16, NumRows 2]", p, Encoding:="UTF-16", NumRows:=2
             Cmp v & " [Encoding UTF-8, NumRows 2]", p, Encoding:="UTF-8", NumRows:=2
+            ' Type conversion
+            Cmp v & " [N]", p, "N"
+            Cmp v & " [TRUE]", p, True
+            Cmp v & " [NDBE]", p, "NDBE"
+            Cmp v & " [NDBEQ]", p, "NDBEQ"
+            Cmp v & " [NDBET, MissingStrings NA, ShowMissingsAs #N/A]", p, "NDBET", MissingStrings:="NA", ShowMissingsAs:=CVErr(2042)
+            Cmp v & " [NDB, HeaderRowNum 1, SkipToRow 1]", p, "NDB", HeaderRowNum:=1, SkipToRow:=1
+            Cmp v & " [N, NumRows 5]", p, "N", NumRows:=5
+            Cmp v & " [N, DecimalSeparator ,]", p, "N", DecimalSeparator:=","
+            Cmp v & " [B, TrueStrings Yes,Y, FalseStrings No,N]", p, "B", TrueStrings:="Yes,Y", FalseStrings:=Array("No", "N")
+            Cmp v & " [D, D-M-Y]", p, "D", DateFormat:="D-M-Y"
+            Cmp v & " [D, M/D/Y]", p, "D", DateFormat:="M/D/Y"
+            Cmp v & " [D, D/M/Y]", p, "D", DateFormat:="D/M/Y"
+            Cmp v & " [D, Y M D]", p, "D", DateFormat:="Y M D"
+            Cmp v & " [D, ISO]", p, "D", DateFormat:="ISO"
+            Cmp v & " [D, ISOZ]", p, "D", DateFormat:="ISOZ"
+            Cmp v & " [CT by column: 0 N, 2 D, 3 B]", p, Array(Array(0, "N"), Array(2, "D"), Array(3, "B"))
             Cmp v & " [Delimiter ;]", p, Delimiter:=";"
             Cmp v & " [CT by column: 1 T, 2 none]", p, Array(Array(1, "T"), Array(2, ""))
             Cmp v & " [CT by column: 0 K, 2 T, 3 none]", p, Array(Array(0, "K"), Array(2, "T"), Array(3, ""))
@@ -215,7 +295,7 @@ Public Function RunComparisons(Folder As String, MaxBytesForVariants As Long) As
 
     LogLine "Files: " & Files.Count
     RunTextComparisons
-    LogLine "PASSED " & m_NPass & ", FAILED " & m_NFail & ", NOT YET PORTED " & m_NSkip
+    LogLine "PASSED " & m_NPass & ", FAILED " & m_NFail & ", ROUNDING ONLY " & m_NRounding & ", INTENDED (strict numbers) " & m_NIntended & ", NOT YET PORTED " & m_NSkip
     If m_Skips <> "" Then LogLine "Not yet ported:" & vbLf & m_Skips
     RunComparisons = m_Log
 End Function
@@ -243,6 +323,7 @@ Private Sub RunTextComparisons()
             Cmp "text " & k & " delim " & d & " HeaderRowNum 1 SkipToRow 2 " & Show(s), s, Delimiter:=d, HeaderRowNum:=1, SkipToRow:=2, NumRows:=0
         Next d
         Cmp "text " & k & " inferred " & Show(s), s
+        CmpNumberAndDateText k
 
         ' Through a file, so that NumRows > 0 reads it in chunks
         FileNum = FreeFile
@@ -258,6 +339,29 @@ Private Sub RunTextComparisons()
         Next d
         Cmp "file " & k & " Delimiter FALSE NumRows 2 " & Show(s), Path, Delimiter:=False, NumRows:=2
     Next k
+End Sub
+
+' Random text of number-like and date-like fields, separated by semi-colons, converted with
+' each DateFormat.
+Private Sub CmpNumberAndDateText(k As Long)
+    Dim Pieces As Variant, s As String, i As Long, j As Long, nFields As Long, nPieces As Long, f As Variant
+    Pieces = Array("0", "1", "2", "9", "12", "31", "2021", "99", "1999", ".", ".", "-", "-", "+", "e", "E", "d", " ", ",", _
+        ":", ":", "/", "/", "T", "Z", "05:00", "1.5", "1e5", "0.1", "-3", "2023-02-28", "2023-12-31", "2024-02-29", _
+        "13:45:10", "9:05", "am", "pm", "Aug", "123456789012345678901", "4.9e-324", "1e309", "0.30000000000000004")
+    nFields = 1 + Int(Rnd() * 6)
+    For i = 1 To nFields
+        If i > 1 Then s = s & ";"
+        nPieces = 1 + Int(Rnd() * 4)
+        For j = 1 To nPieces
+            s = s & Pieces(Int(Rnd() * (UBound(Pieces) + 1)))
+        Next j
+    Next i
+    s = s & vbLf
+    For Each f In Array("Y-M-D", "D-M-Y", "M/D/Y", "D/M/Y", "Y M D", "ISO", "ISOZ")
+        Cmp "numbers/dates " & k & " " & f & " " & Show(s), s, "NDBE", Delimiter:=";", DateFormat:=CStr(f)
+    Next f
+    Cmp "numbers/dates " & k & " NDBET " & Show(s), s, "NDBET", Delimiter:=";"
+    Cmp "numbers/dates " & k & " N, DecimalSeparator , " & Show(s), s, "N", Delimiter:=";", DecimalSeparator:=","
 End Sub
 
 ' Times VBA, COM early-bound and COM late-bound CSVRead on one file, interleaved.

@@ -138,6 +138,7 @@ namespace CSVReadWrite.AddIn
         internal static object ForVba(object value)
         {
             if (value is ErrorValue) return ToComError((ErrorValue)value);
+            if (value is VbaDate) return ToComDate((VbaDate)value);
             var arr = value as System.Array;
             if (arr == null) return value;
             int rank = arr.Rank;
@@ -164,9 +165,21 @@ namespace CSVReadWrite.AddIn
                 int lb1 = matrix.GetLowerBound(1), ub1 = matrix.GetUpperBound(1);
                 for (int i = lb0; i <= ub0; i++)
                     for (int j = lb1; j <= ub1; j++)
-                        if (matrix[i, j] is ErrorValue) matrix[i, j] = ToComError((ErrorValue)matrix[i, j]);
+                    {
+                        object v = matrix[i, j];
+                        if (v is ErrorValue) matrix[i, j] = ToComError((ErrorValue)v);
+                        else if (v is VbaDate) matrix[i, j] = ToComDate((VbaDate)v);
+                    }
             }
             return arr;
+        }
+
+        // A Date for VBA. .NET marshals a DateTime as VT_DATE by way of ToOADate, which works to
+        // the millisecond, so a value with less than a millisecond may come back to VBA a
+        // little different from the OLE date the core computed.
+        private static object ToComDate(VbaDate d)
+        {
+            return System.DateTime.FromOADate(d.Value);
         }
 
         private static object ToComError(ErrorValue e)

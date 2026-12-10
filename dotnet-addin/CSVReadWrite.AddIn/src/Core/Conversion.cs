@@ -18,6 +18,21 @@ namespace CSVReadWrite.AddIn.Core
         internal Dictionary<string, object> Sentinels;
         internal int MaxSentinelLength;
         internal object ShowMissingsAs;
+        // Numbers
+        internal string DecimalSeparator = ".";
+        internal bool TryNumberFirst;
+        // Dates
+        internal bool ISO8601;
+        internal bool AcceptWithoutTimeZone;
+        internal bool AcceptWithTimeZone;
+        internal int DateOrder;
+        internal string DateSeparator = "-";
+        internal string SysDateSeparator = "/";
+
+        internal ConvertSettings Clone()
+        {
+            return (ConvertSettings)MemberwiseClone();
+        }
     }
 
     // The flags set by a ConvertTypes string (port of ParseCTString's ByRef arguments).
@@ -34,9 +49,6 @@ namespace CSVReadWrite.AddIn.Core
 
     internal static class Conversion
     {
-        // TEMPORARY (Phase 2 of the port): type conversion is ported in Phase 3.
-        internal const string NotYetPorted = "NOT YET PORTED: type conversion (ConvertTypes letters N, D, B and E) is not yet available in the C# port";
-
         // Port of Unquote: only a field that starts and ends with a quote is unquoted.
         internal static string Unquote(string field, string quoteChar, int quoteCount, bool keepQuotes)
         {
@@ -49,7 +61,7 @@ namespace CSVReadWrite.AddIn.Core
             return field;
         }
 
-        // Port of ConvertField, without the type conversions (Phase 3).
+        // Port of ConvertField.
         internal static object ConvertField(string field, int fieldLength, int quoteCount, ConvertSettings s)
         {
             if (s.TrimFields)
@@ -62,6 +74,11 @@ namespace CSVReadWrite.AddIn.Core
             }
 
             if (fieldLength == 0) return s.ShowMissingsAs;
+
+            double d;
+            // Numbers first, when no sentinel could itself be read as a number (so the order
+            // can't change the result); saves a dictionary lookup on each numeric field.
+            if (s.TryNumberFirst && quoteCount == 0 && CastToDouble(field, s, out d)) return d;
 
             if (!s.AnyConversion && quoteCount == 0) return field;
 
@@ -91,9 +108,57 @@ namespace CSVReadWrite.AddIn.Core
 
             if (!s.ConvertQuoted && quoteCount > 0) return field;
 
-            if (s.ShowNumbersAsNumbers || s.ShowDatesAsDates) throw new CsvException(NotYetPorted);
+            if (s.ShowNumbersAsNumbers && CastToDouble(field, s, out d)) return d;
+
+            if (s.ShowDatesAsDates)
+            {
+                bool converted = s.ISO8601
+                    ? Dates.CastISO8601(field, out d, s.AcceptWithoutTimeZone, s.AcceptWithTimeZone)
+                    : Dates.CastToDate(field, s.DateOrder, s.DateSeparator, s.SysDateSeparator, out d);
+                if (!converted && field.IndexOf(':') >= 0)
+                {
+                    converted = Dates.CastToTime(field, out d) || Dates.CastToTimeB(field, out d);
+                }
+                if (converted) return new VbaDate(d);
+            }
 
             return field;
+        }
+
+        // Port of CastToDouble, with a deliberate difference: a number is only text of the plain
+        // grammar (see NumberParser) with DecimalSeparator as its decimal point, correctly
+        // rounded. The VBA's CDbl also accepts thousands separators (whose meaning depends on the
+        // PC's regional settings), a D exponent and a trailing sign; those fields stay strings.
+        // As in the VBA, only text starting with a space, sign, point, digit or the decimal
+        // separator is tried. (The VBA meant to include the decimal separator, but its
+        // AscSeparator is never set.) A value too large for a double is not a number, as with
+        // CDbl; one too small becomes 0.
+        internal static bool CastToDouble(string strIn, ConvertSettings s, out double dblOut)
+        {
+            dblOut = 0;
+            if (strIn.Length == 0) return false;
+            char c = strIn[0];
+            if (!(c == ' ' || c == '+' || c == '-' || c == '.' || (c >= '0' && c <= '9') ||
+                (s.DecimalSeparator.Length > 0 && c == s.DecimalSeparator[0]))) return false;
+            switch (NumberParser.TryParse(strIn, s.DecimalSeparator, out dblOut))
+            {
+                case NumberParser.Result.Number:
+                case NumberParser.Result.Underflow:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        // Port of SentinelsAreNumericSafe: no sentinel would itself be read as a number.
+        internal static bool SentinelsAreNumericSafe(Dictionary<string, object> sentinels, ConvertSettings s)
+        {
+            double d;
+            foreach (string key in sentinels.Keys)
+            {
+                if (CastToDouble(key, s, out d)) return false;
+            }
+            return true;
         }
 
         // Port of IsCTValid.
@@ -169,10 +234,6 @@ namespace CSVReadWrite.AddIn.Core
             if (f.ConvertQuoted && !(f.ShowNumbersAsNumbers || f.ShowDatesAsDates || f.ShowBooleansAsBooleans || f.ShowErrorsAsErrors))
             {
                 throw new CsvException(errQuoted);
-            }
-            if (f.ShowNumbersAsNumbers || f.ShowDatesAsDates || f.ShowBooleansAsBooleans || f.ShowErrorsAsErrors)
-            {
-                throw new CsvException(NotYetPorted);
             }
         }
 
@@ -288,7 +349,8 @@ namespace CSVReadWrite.AddIn.Core
                 else
                 {
                     string std = StandardiseCT(ctI);
-                    if (std.IndexOfAny(new[] { 'N', 'D', 'B', 'E' }) >= 0) throw new CsvException(NotYetPorted);
+                    // So that the DateFormat given is parsed for column-by-column conversion
+                    if (std.IndexOf('D') >= 0) f.ShowDatesAsDates = true;
                     if (colIdentifier is string && headerRowNum == 0) throw new CsvException(errHeaderRowNum);
                     ctDict.Add(key, std);
                 }

@@ -112,7 +112,7 @@ namespace CSVReadWrite.AddIn.Core
             if (decimalSeparator.Length == 0) decimalSeparator = sysDecimalSeparator;
             if (decimalSeparator == sysDecimalSeparator)
             {
-                // SepStandard: used by number conversion (Phase 3)
+                // The system's own separator needs no checks.
             }
             else if (decimalSeparator.Length != 1)
             {
@@ -132,6 +132,17 @@ namespace CSVReadWrite.AddIn.Core
             bool anySentinels;
             Conversion.MakeSentinels(sentinels, flags.ConvertQuoted, strDelimiter, out maxSentinelLength, out anySentinels,
                 flags.ShowBooleansAsBooleans, flags.ShowErrorsAsErrors, ref showMissingsAs, trueStrings, falseStrings, missingStrings);
+
+            // The settings for the conversion of numbers and dates (the rest are set below)
+            var baseSettings = new ConvertSettings { DecimalSeparator = decimalSeparator };
+            bool tryNumberFirst = flags.ShowNumbersAsNumbers && (!anySentinels || Conversion.SentinelsAreNumericSafe(sentinels, baseSettings));
+
+            if (flags.ShowDatesAsDates)
+            {
+                Dates.ParseDateFormat(dateFormat, out baseSettings.DateOrder, out baseSettings.DateSeparator, out baseSettings.ISO8601,
+                    out baseSettings.AcceptWithoutTimeZone, out baseSettings.AcceptWithTimeZone);
+                baseSettings.SysDateSeparator = Dates.SystemDateSeparator();
+            }
 
             if (headerRowNum < 0) throw new CsvException(errHeaderRowNum);
             if (skipToRow == 0) skipToRow = headerRowNum + 1;
@@ -197,19 +208,18 @@ namespace CSVReadWrite.AddIn.Core
 
             bool anyConversion = flags.ShowNumbersAsNumbers || flags.ShowDatesAsDates || flags.ShowBooleansAsBooleans ||
                 flags.ShowErrorsAsErrors || flags.TrimFields;
-            var settings = new ConvertSettings
-            {
-                AnyConversion = anyConversion,
-                TrimFields = flags.TrimFields,
-                ConvertQuoted = flags.ConvertQuoted,
-                KeepQuotes = flags.KeepQuotes,
-                ShowNumbersAsNumbers = flags.ShowNumbersAsNumbers,
-                ShowDatesAsDates = flags.ShowDatesAsDates,
-                AnySentinels = anySentinels,
-                Sentinels = sentinels,
-                MaxSentinelLength = maxSentinelLength,
-                ShowMissingsAs = showMissingsAs,
-            };
+            var settings = baseSettings.Clone();
+            settings.AnyConversion = anyConversion;
+            settings.TrimFields = flags.TrimFields;
+            settings.ConvertQuoted = flags.ConvertQuoted;
+            settings.KeepQuotes = flags.KeepQuotes;
+            settings.ShowNumbersAsNumbers = flags.ShowNumbersAsNumbers;
+            settings.ShowDatesAsDates = flags.ShowDatesAsDates;
+            settings.AnySentinels = anySentinels;
+            settings.Sentinels = sentinels;
+            settings.MaxSentinelLength = maxSentinelLength;
+            settings.ShowMissingsAs = showMissingsAs;
+            settings.TryNumberFirst = tryNumberFirst;
 
             int lb = context.LowerBound;
             int adj = lb - 1;
@@ -332,19 +342,19 @@ namespace CSVReadWrite.AddIn.Core
                     var colSentinels = new Dictionary<string, object>(StringComparer.Ordinal);
                     Conversion.MakeSentinels(colSentinels, flags.ConvertQuoted, strDelimiter, out maxSentinelLength, out anySentinels,
                         flags.ShowBooleansAsBooleans, flags.ShowErrorsAsErrors, ref showMissingsAs, trueStrings, falseStrings, missingStrings);
-                    var colSettings = new ConvertSettings
-                    {
-                        AnyConversion = flags.ShowNumbersAsNumbers || flags.ShowDatesAsDates || flags.ShowBooleansAsBooleans || flags.ShowErrorsAsErrors,
-                        TrimFields = flags.TrimFields,
-                        ConvertQuoted = flags.ConvertQuoted,
-                        KeepQuotes = flags.KeepQuotes,
-                        ShowNumbersAsNumbers = flags.ShowNumbersAsNumbers,
-                        ShowDatesAsDates = flags.ShowDatesAsDates,
-                        AnySentinels = anySentinels,
-                        Sentinels = colSentinels,
-                        MaxSentinelLength = maxSentinelLength,
-                        ShowMissingsAs = showMissingsAs,
-                    };
+                    var colSettings = baseSettings.Clone();
+                    colSettings.AnyConversion = flags.ShowNumbersAsNumbers || flags.ShowDatesAsDates || flags.ShowBooleansAsBooleans || flags.ShowErrorsAsErrors;
+                    colSettings.TrimFields = flags.TrimFields;
+                    colSettings.ConvertQuoted = flags.ConvertQuoted;
+                    colSettings.KeepQuotes = flags.KeepQuotes;
+                    colSettings.ShowNumbersAsNumbers = flags.ShowNumbersAsNumbers;
+                    colSettings.ShowDatesAsDates = flags.ShowDatesAsDates;
+                    colSettings.AnySentinels = anySentinels;
+                    colSettings.Sentinels = colSentinels;
+                    colSettings.MaxSentinelLength = maxSentinelLength;
+                    colSettings.ShowMissingsAs = showMissingsAs;
+                    colSettings.TryNumberFirst = flags.ShowNumbersAsNumbers &&
+                        (!anySentinels || Conversion.SentinelsAreNumericSafe(colSentinels, baseSettings));
                     for (int i = 1; i <= nr; i++)
                     {
                         object cell = ret[i + adj, j + adj];
@@ -581,8 +591,19 @@ namespace CSVReadWrite.AddIn.Core
                     string firstField = firstChunk.Substring(0, delimAt - 1);
                     if (firstField.IndexOf('-') >= 0 || firstField.IndexOf('/') >= 0 || firstField.IndexOf(' ') >= 0)
                     {
-                        // TEMPORARY (Phase 2): needs the date parsing ported in Phase 3.
-                        throw new CsvException("NOT YET PORTED: inferring the delimiter of a file whose first field may be a date-with-time");
+                        string sysDateSeparator = Dates.SystemDateSeparator();
+                        foreach (string dateSeparator in new[] { "/", "-", " " })
+                        {
+                            for (int dateOrder = 0; dateOrder <= 2; dateOrder++)
+                            {
+                                double dt;
+                                if (Dates.CastToDate(firstField, dateOrder, dateSeparator, sysDateSeparator, out dt) ||
+                                    Dates.CastISO8601(firstField, out dt, true, true))
+                                {
+                                    return trialDelim == "\r" || trialDelim == "\n" ? "," : trialDelim;
+                                }
+                            }
+                        }
                     }
                 }
             }
