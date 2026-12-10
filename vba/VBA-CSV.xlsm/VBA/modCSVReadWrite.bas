@@ -232,6 +232,8 @@ Public Function CSVRead(ByVal FileName As String, Optional ByVal ConvertTypes As
           Optional ByVal MissingStrings As Variant, Optional ByVal ShowMissingsAs As Variant, _
           Optional ByVal Encoding As Variant, Optional ByVal DecimalSeparator As String, _
           Optional ByRef HeaderRow As Variant) As Variant
+Attribute CSVRead.VB_Description = "Returns the contents of a comma-separated file on disk as an array."
+Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 
           Const Err_Delimiter As String = "Delimiter character must be passed as a string, FALSE for no delimiter. " & _
               "Omit to guess from file contents"
@@ -2849,7 +2851,7 @@ Private Sub MakeSentinels(ByRef Sentinels As Scripting.Dictionary, ConvertQuoted
 42            AddKeyToDict Sentinels, "#BLOCKED!", CVErr(2047)
 43            AddKeyToDict Sentinels, "#CONNECT!", CVErr(2046)
 44            AddKeyToDict Sentinels, "#UNKNOWN!", CVErr(2048)
-45            AddKeyToDict Sentinels, "#GETTING_DATA", CVErr(2043)
+45            AddKeyToDict Sentinels, "#GETTING_DATA!", CVErr(2043)
 46            AddKeyToDict Sentinels, "#FIELD!", CVErr(2049)
 47            AddKeyToDict Sentinels, "#CALC!", CVErr(2050)
 48        End If
@@ -3183,6 +3185,8 @@ Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As Strin
           Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String = ",", _
           Optional ByVal Encoding As String = "ANSI", Optional ByVal EOL As String = vbNullString, _
           Optional TrueString As String = "True", Optional FalseString As String = "False") As String
+Attribute CSVWrite.VB_Description = "Creates a comma-separated file on disk containing Data. Any existing file of the same name is overwritten. If successful, the function returns FileName, otherwise an ""error string"" (starts with `#`, ends with `!`) describing what went wrong."
+Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
 
           Const Err_Delimiter1 = "Delimiter must have at least one character"
           Const Err_Delimiter2 As String = "Delimiter cannot start with a " & _
@@ -3619,7 +3623,7 @@ Private Function MakeEncoder(TrueString As String, FalseString As String) As Scr
 9         d.Add CVErr(2029), "#NAME?"
 10        d.Add CVErr(2036), "#NUM!"
 11        d.Add CVErr(2042), "#N/A"
-12        d.Add CVErr(2043), "#GETTING_DATA"
+12        d.Add CVErr(2043), "#GETTING_DATA!"
 13        d.Add CVErr(2045), "#SPILL!"
 14        d.Add CVErr(2046), "#CONNECT!"
 15        d.Add CVErr(2047), "#BLOCKED!"
@@ -4067,8 +4071,8 @@ Private Function GetLocalOffsetToUTC() As Double
           Static dt As Object
           Dim TimeNow As Date
           Dim UTC As Date
-1         On Error GoTo ErrHandler
 
+1         On Error GoTo ErrHandler
 2         If dt Is Nothing Then
 3             Set dt = CreateObject("WbemScripting.SWbemDateTime")
 4         End If
@@ -4081,7 +4085,6 @@ Private Function GetLocalOffsetToUTC() As Double
 ErrHandler:
 10        ReThrow "GetLocalOffsetToUTC", Err
 End Function
-
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : FunctionWizardActive
 ' Purpose    : Test if Excel's Function Wizard is active to allow early exit in slow functions.
@@ -4506,7 +4509,7 @@ Public Sub RegisterCSVRead()
               "regional settings is used."
 21        ArgDescs(19) = "For use from VBA only."
           'Code below written to not give compile error when host application is not Excel
-22        If Application.Name = "Microsoft Exxel" Then
+22        If Application.Name = "Microsoft Excel" Then
               Dim o As Object
 23            Set o = Application
 24            o.MacroOptions "CSVRead", Description, , , , , , , , , ArgDescs
@@ -4557,7 +4560,7 @@ Public Sub RegisterCSVWrite()
 12        ArgDescs(10) = "How the Boolean value False is to be represented in the file. Optional, defaulting to " & _
               """False""."
           'Code below written to not give compile error when host application is not Excel
-13        If Application.Name = "Microsoft Exxel" Then
+13        If Application.Name = "Microsoft Excel" Then
               Dim o As Object
 14            Set o = Application
 15            o.MacroOptions "CSVWrite", Description, , , , , , , , , ArgDescs

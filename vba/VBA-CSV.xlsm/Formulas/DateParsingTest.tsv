@@ -1,4 +1,4 @@
-Address	Formula
+﻿Address	Formula
 J12:J14	=INDEX(B29:D108,J10,{1;2;3})
 J15	=SUM(IF(F29#=J29#,1,0))
 J16	=SUM(IF(ISNUMBER(J29#),1,0))

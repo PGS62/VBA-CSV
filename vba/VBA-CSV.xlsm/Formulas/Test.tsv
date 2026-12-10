@@ -1,4 +1,4 @@
-Address	Formula
+﻿Address	Formula
 C2	=TestFolder()
 C3	"=IF(OR(LEFT(INDEX(Tests[FileName],RowNo),4)=""http"",ISNUMBER(SEARCH("","",INDEX(Tests[FileName],RowNo))),ISNUMBER(SEARCH(CHAR(10),INDEX(Tests[FileName],RowNo)))),INDEX(Tests[FileName],RowNo),Folder&INDEX(Tests[FileName],RowNo))"
 C5	=MATCH(TestNo,Tests[TestNo],0)

@@ -1,4 +1,4 @@
-Address	Formula
+﻿Address	Formula
 F2	"=CSVWrite(A2:D8,""C:\Temp\Test.csv"")"
 H2:H10	=CSVRead(F2,,FALSE)
 J2:M8	=CSVRead(F2,TRUE)

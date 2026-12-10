@@ -1,4 +1,5 @@
 ﻿Version	Date	Time	Author	Comment
+260	10-Dec-2026	14:22	Philip Swannell	Fixed typo in methods RegisterCSVWrite and RegisterCSVRead.
 259	26-Aug-2026	15:15	Philip Swannell	Performance improvement of approx 6% (113Mb file, mostly numeric) aided by Claude Sonnet 5.
 258	10-Sep-2025	12:55	Philip Swannell	Ran performance measurements, generating worksheet 'Performace (11)'.
 257	10-Sep-2025	11:47	Philip Swannell	Replaced use of function TypeName with TypeOf.

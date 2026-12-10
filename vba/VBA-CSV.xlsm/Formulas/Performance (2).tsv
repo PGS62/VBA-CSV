@@ -1,4 +1,4 @@
-Address	Formula
+﻿Address	Formula
 J6:N6	"=""NCalls""&CHAR(10)&E6:I6"
 A7	=LEN(B7)
 A8	=LEN(B8)
