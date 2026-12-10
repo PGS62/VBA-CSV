@@ -130,9 +130,8 @@ namespace CSVReadWrite.AddIn.Core
         // rounded. The VBA's CDbl also accepts thousands separators (whose meaning depends on the
         // PC's regional settings), a D exponent and a trailing sign; those fields stay strings.
         // As in the VBA, only text starting with a space, sign, point, digit or the decimal
-        // separator is tried. (The VBA meant to include the decimal separator, but its
-        // AscSeparator is never set.) A value too large for a double is not a number, as with
-        // CDbl; one too small becomes 0.
+        // separator is tried. A value too large for a double is not a number, as with CDbl; one
+        // too small becomes 0.
         internal static bool CastToDouble(string strIn, ConvertSettings s, out double dblOut)
         {
             dblOut = 0;

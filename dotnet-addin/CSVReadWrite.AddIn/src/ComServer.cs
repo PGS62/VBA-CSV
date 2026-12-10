@@ -101,7 +101,48 @@ namespace CSVReadWrite.AddIn
                 int code;
                 if (TryGetErrorCode((int)value, out code)) return new ErrorValue(code);
             }
+            var arr = value as System.Array;
+            if (arr != null && arr.GetType().GetElementType() == typeof(object)) ErrorsInArray(arr);
             return value;
+        }
+
+        // CVErr values in an array (of Variants, here object) to ErrorValue, in place, including
+        // in nested arrays such as Array(Array(1, "N"), ...).
+        private static void ErrorsInArray(System.Array arr)
+        {
+            var vector = arr as object[];
+            if (vector != null)
+            {
+                for (int i = 0; i < vector.Length; i++) vector[i] = ErrorOrNested(vector[i]);
+                return;
+            }
+            var matrix = arr as object[,];
+            if (matrix != null)
+            {
+                int lb0 = matrix.GetLowerBound(0), ub0 = matrix.GetUpperBound(0);
+                int lb1 = matrix.GetLowerBound(1), ub1 = matrix.GetUpperBound(1);
+                for (int i = lb0; i <= ub0; i++)
+                    for (int j = lb1; j <= ub1; j++)
+                        matrix[i, j] = ErrorOrNested(matrix[i, j]);
+                return;
+            }
+            if (arr.Rank == 1)
+            {
+                // A 1-D array that isn't zero-based (VBA's Dim x(1 To n)) isn't an object[].
+                for (int i = arr.GetLowerBound(0); i <= arr.GetUpperBound(0); i++) arr.SetValue(ErrorOrNested(arr.GetValue(i)), i);
+            }
+        }
+
+        private static object ErrorOrNested(object element)
+        {
+            if (element is int)
+            {
+                int code;
+                if (TryGetErrorCode((int)element, out code)) return new ErrorValue(code);
+            }
+            var nested = element as System.Array;
+            if (nested != null && nested.GetType().GetElementType() == typeof(object)) ErrorsInArray(nested);
+            return element;
         }
 
         // A CVErr arrives as an Int32 0x800A0000 | code. A genuine Long of that value (around
