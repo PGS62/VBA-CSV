@@ -23,7 +23,9 @@ namespace CSVReadWrite.AddIn
 
         private const string CSVReadDescription = "Returns the contents of a comma-separated file on disk as an array.";
 
-        [ExcelFunction(Name = "CSVRead", Description = CSVReadDescription, IsThreadSafe = false)]
+        // Registered as CSVRead_DNA, not CSVRead, while the VBA CSVRead (VBA-CSV.xlsm and users'
+        // workbooks) is still in use, so that the two never clash. Becomes CSVRead at release.
+        [ExcelFunction(Name = "CSVRead_DNA", Description = CSVReadDescription, IsThreadSafe = false)]
         public static object CSVRead(
             [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path, or else a URL of a file, or else a string in CSV format.")] object FileName,
             [ExcelArgument(Name = "ConvertTypes", Description = "Type conversion: Boolean or string. Allowed letters NDBETQK. N = Numbers, D = Dates, B = Booleans, E = Excel errors, T = trim leading & trailing spaces, Q = quoted fields also converted, K = quotes kept. TRUE = NDB, FALSE = no conversion.")] object ConvertTypes,
@@ -44,18 +46,6 @@ namespace CSVReadWrite.AddIn
             [ExcelArgument(Name = "Encoding", Description = "Allowed entries are `ASCII`, `ANSI`, `UTF-8`, or `UTF-16`. For most files this argument can be omitted and CSVRead will detect the file's encoding.")] object Encoding,
             [ExcelArgument(Name = "DecimalSeparator", Description = "The character that represents a decimal point. If omitted, then the value from Windows regional settings is used.")] object DecimalSeparator,
             [ExcelArgument(Name = "HeaderRow", Description = "For use from VBA only.")] object HeaderRow)
-        {
-            return CSVReadImpl(FileName, ConvertTypes, Delimiter, IgnoreRepeated, DateFormat, Comment, IgnoreEmptyLines,
-                HeaderRowNum, SkipToRow, SkipToCol, NumRows, NumCols, TrueStrings, FalseStrings, MissingStrings,
-                ShowMissingsAs, Encoding, DecimalSeparator);
-        }
-
-        // CSVRead under another name, for tests in a workbook that has its own (VBA) CSVRead.
-        [ExcelFunction(Name = "CSVRead_DNA", Description = "Same as CSVRead. For testing.", IsHidden = true, IsThreadSafe = false)]
-        public static object CSVRead_DNA(object FileName, object ConvertTypes, object Delimiter, object IgnoreRepeated,
-            object DateFormat, object Comment, object IgnoreEmptyLines, object HeaderRowNum, object SkipToRow,
-            object SkipToCol, object NumRows, object NumCols, object TrueStrings, object FalseStrings,
-            object MissingStrings, object ShowMissingsAs, object Encoding, object DecimalSeparator, object HeaderRow)
         {
             return CSVReadImpl(FileName, ConvertTypes, Delimiter, IgnoreRepeated, DateFormat, Comment, IgnoreEmptyLines,
                 HeaderRowNum, SkipToRow, SkipToCol, NumRows, NumCols, TrueStrings, FalseStrings, MissingStrings,

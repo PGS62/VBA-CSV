@@ -123,19 +123,12 @@ try {
             Write-Host (Invoke-WhenExcelReady { $excel.Run($book + "modCompare.TimeFile", $f, $Reps) })
         }
 
-        # Which CSVRead does a worksheet formula call when the workbook has its own? ("N" is
-        # not yet ported in C#, so the result tells them apart.)
-        $ws = $wb.Worksheets.Item(1)
-        $ws.Range("A1").Formula2 = '=CSVRead("1,2" & CHAR(10), "N")'
-        $probe = $ws.Range("A1").Value2
-        $ws.Cells.ClearContents() | Out-Null
-        $vbaWins = -not ($probe -is [string])
+        # =CSVRead is the VBA function imported above; the add-in registers its own as CSVRead_DNA.
         Write-Host ""
-        Write-Host ("A formula =CSVRead(...) here calls the " + $(if ($vbaWins) { "VBA function" } else { "XLL function" }) + " (probe gave '$probe').")
         Write-Host "Worksheet formula, seconds per calculation, mean of ${Reps}:"
         foreach ($f in $files) {
             $leaf = Split-Path $f -Leaf
-            $vbaF = if ($vbaWins) { "=CSVRead(""$f"")" } else { "=" + $wb.Name + "!CSVRead(""$f"")" }
+            $vbaF = "=CSVRead(""$f"")"
             $dnaF = "=CSVRead_DNA(""$f"")"
             $tV = Invoke-WhenExcelReady { $excel.Run($book + "modCompare.TimeFormula", $vbaF, $Reps) }
             $tD = Invoke-WhenExcelReady { $excel.Run($book + "modCompare.TimeFormula", $dnaF, $Reps) }

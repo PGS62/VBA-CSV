@@ -37,11 +37,11 @@ namespace CSVReadWrite.AddIn.Core
         // TEMPORARY (Phase 2 of the port): type conversion is ported in Phase 3.
         internal const string NotYetPorted = "NOT YET PORTED: type conversion (ConvertTypes letters N, D, B and E) is not yet available in the C# port";
 
-        // Port of Unquote. (The VBA tests Right$(QuoteChar, 1) = QuoteChar, which is always
-        // true, rather than whether Field ends with a quote. Reproduced as it is.)
+        // Port of Unquote: only a field that starts and ends with a quote is unquoted.
         internal static string Unquote(string field, string quoteChar, int quoteCount, bool keepQuotes)
         {
-            if (quoteCount > 0 && !keepQuotes && field.StartsWith(quoteChar, StringComparison.Ordinal))
+            if (quoteCount > 0 && !keepQuotes && field.StartsWith(quoteChar, StringComparison.Ordinal) &&
+                field.EndsWith(quoteChar, StringComparison.Ordinal))
             {
                 field = Vba.Mid(field, 2, field.Length - 2);
                 if (quoteCount > 2) field = field.Replace(quoteChar + quoteChar, quoteChar);
@@ -131,7 +131,7 @@ namespace CSVReadWrite.AddIn.Core
             return StandardiseCT(ct1) == StandardiseCT(ct2);
         }
 
-        // Port of ParseCTString. As in the VBA, TrimFields is set by "T" but never reset.
+        // Port of ParseCTString.
         internal static void ParseCTString(string convertTypes, ref CTFlags f)
         {
             const string errConvertTypes = "ConvertTypes must be Boolean or string with allowed letters NDBETQ. " +
@@ -149,6 +149,7 @@ namespace CSVReadWrite.AddIn.Core
             f.ShowErrorsAsErrors = false;
             f.ConvertQuoted = false;
             f.KeepQuotes = false;
+            f.TrimFields = false;
             foreach (char c in convertTypes)
             {
                 switch (char.ToUpperInvariant(c))

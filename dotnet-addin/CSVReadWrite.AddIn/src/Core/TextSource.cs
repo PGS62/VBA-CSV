@@ -13,15 +13,14 @@ namespace CSVReadWrite.AddIn.Core
         private readonly FileStream _file;
         private readonly StreamReader _reader;
 
-        // ADODB.Stream.EOS straight after LoadFromFile: true for a file of zero bytes, but only
-        // with the windows-1252 and us-ascii character sets. With utf-8 and utf-16 the VBA reads
-        // on (and for a whole-file read fails in ReadAllFromStream).
+        // A file of zero bytes. (CSVRead reports an empty file before opening it; the VBA's
+        // checks of Stream.EOS after LoadFromFile are kept for parity.)
         internal readonly bool EmptyFile;
 
         internal TextSource(string fileName, string charSet)
         {
             _file = new FileStream(fileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 65536);
-            EmptyFile = _file.Length == 0 && (charSet == "windows-1252" || charSet == "us-ascii");
+            EmptyFile = _file.Length == 0;
             Encoding encoding;
             int bomLength = 0;
             byte[] head = new byte[3];
@@ -302,8 +301,8 @@ namespace CSVReadWrite.AddIn.Core
             }
         }
 
-        // Port of EstimateNumChars: sizes buffers. Negative for a UTF-8 file of fewer than 3
-        // bytes, which makes the VBA fail (see CsvReader.Read).
+        // Port of EstimateNumChars: only sizes buffers (a negative estimate, for a UTF-8 file of
+        // fewer than 3 bytes, is treated as no estimate).
         internal static int EstimateNumChars(long fileSize, string encoding)
         {
             switch (encoding)

@@ -194,6 +194,7 @@ Public Function RunComparisons(Folder As String, MaxBytesForVariants As Long) As
             Cmp v & " [Delimiter FALSE, SkipToRow 2, NumRows 3]", p, Delimiter:=False, SkipToRow:=2, NumRows:=3
             Cmp v & " [SkipToCol 2, NumCols 2, HeaderRowNum 1]", p, HeaderRowNum:=1, SkipToCol:=2, NumCols:=2
             Cmp v & " [NumCols 7, NumRows 400]", p, NumRows:=400, NumCols:=7
+            Cmp v & " [SkipToCol 2, NumCols 9, HeaderRowNum 1]", p, HeaderRowNum:=1, SkipToCol:=2, NumCols:=9
             Cmp v & " [K, ShowMissingsAs NA]", p, "K", ShowMissingsAs:="NA"
             Cmp v & " [T, MissingStrings NA,?]", p, "T", MissingStrings:="NA,?", ShowMissingsAs:=""
             Cmp v & " [T, ShowMissingsAs #N/A]", p, "T", ShowMissingsAs:=CVErr(2042)
@@ -205,6 +206,8 @@ Public Function RunComparisons(Folder As String, MaxBytesForVariants As Long) As
             Cmp v & " [Encoding UTF-16, NumRows 2]", p, Encoding:="UTF-16", NumRows:=2
             Cmp v & " [Encoding UTF-8, NumRows 2]", p, Encoding:="UTF-8", NumRows:=2
             Cmp v & " [Delimiter ;]", p, Delimiter:=";"
+            Cmp v & " [CT by column: 1 T, 2 none]", p, Array(Array(1, "T"), Array(2, ""))
+            Cmp v & " [CT by column: 0 K, 2 T, 3 none]", p, Array(Array(0, "K"), Array(2, "T"), Array(3, ""))
             Cmp v & " [Delimiter ab, IgnoreRepeated]", p, Delimiter:="ab", IgnoreRepeated:=True
             Cmp v & " [Delimiter ab, IgnoreRepeated, NumRows 4]", p, Delimiter:="ab", IgnoreRepeated:=True, NumRows:=4
         End If

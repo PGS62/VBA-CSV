@@ -329,9 +329,9 @@ namespace CSVReadWrite.AddIn.Core
 
             if (ignoreRepeated)
             {
-                // Repeated delimiters at the start of the first line. (For a delimiter of more
-                // than one character this looks at i + LDlm, not i + 1: as the VBA does.)
-                while (_buffer.MidEquals(i + lDlm, _delimiter)) i += lDlm;
+                // Repeated delimiters at the start of the first line. i is the position before
+                // the next field, so a delimiter there starts at i + 1.
+                while (_buffer.MidEquals(i + 1, _delimiter)) i += lDlm;
             }
 
             int colNum = 1, rowNum = 1;
@@ -406,8 +406,9 @@ namespace CSVReadWrite.AddIn.Core
                                     colNum--;
                                     numFields--;
                                 }
-                                // Delimiters at the start of the next line
-                                while (_buffer.MidEquals(i + lDlm, _delimiter)) i += lDlm;
+                                // Delimiters at the start of the next line (i is its last
+                                // character before it, the line ending)
+                                while (_buffer.MidEquals(i + 1, _delimiter)) i += lDlm;
                             }
                             starts[j + 1] = i + 1;
 
@@ -627,18 +628,17 @@ namespace CSVReadWrite.AddIn.Core
                 int ld = _delimiter.Length;
                 if (ld > 1)
                 {
-                    // When the buffer holds fewer characters than the delimiter, Mid$ here gets
-                    // a start below 1 and VBA fails with "Invalid procedure call or argument";
-                    // so does Mid below.
+                    // Each test only when the buffer holds enough characters for it (a whole file
+                    // shorter than the delimiter).
                     for (int k = 1; k <= ld - 1; k++)
                     {
-                        if (_streamBuf.Mid(_bufferUpdatedTo - k + 1, k) == _delimiter.Substring(0, k))
+                        if (k <= _bufferUpdatedTo && _streamBuf.Mid(_bufferUpdatedTo - k + 1, k) == _delimiter.Substring(0, k))
                         {
                             okToExit = false;
                             break;
                         }
                     }
-                    if (_streamBuf.Mid(_bufferUpdatedTo - ld + 1, ld) == _delimiter) okToExit = true;
+                    if (_bufferUpdatedTo >= ld && _streamBuf.Mid(_bufferUpdatedTo - ld + 1, ld) == _delimiter) okToExit = true;
                 }
                 if (okToExit) break;
             }

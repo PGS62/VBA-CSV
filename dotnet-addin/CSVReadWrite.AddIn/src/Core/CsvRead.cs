@@ -80,6 +80,7 @@ namespace CSVReadWrite.AddIn.Core
             if (sourceType != SourceType.String)
             {
                 long fileSize = Files.GetFileSize(fileName);
+                if (fileSize == 0) throw new CsvException(errFileEmpty);
                 charSet = Files.ParseEncoding(fileName, ref encoding);
                 estNumChars = Files.EstimateNumChars(fileSize, (string)encoding);
             }
@@ -172,14 +173,7 @@ namespace CSVReadWrite.AddIn.Core
                 using (var ts = new TextSource(fileName, charSet))
                 {
                     if (ts.EmptyFile) throw new CsvException(errFileEmpty);
-                    string contents = null;
-                    if (skipToRow == 1 && numRows == 0)
-                    {
-                        // VBA's ReadAllFromStream starts with String(EstNumChars, " "), which fails
-                        // for the negative estimate of a UTF-8 file of fewer than 3 bytes.
-                        if (estNumChars < 0) throw new CsvException("Invalid procedure call or argument");
-                        contents = ts.ReadAll();
-                    }
+                    string contents = skipToRow == 1 && numRows == 0 ? ts.ReadAll() : null;
                     pr = Parser.ParseCSVContents(contents, contents == null ? ts : null, Vba.DQ, strDelimiter, comment,
                         ignoreEmptyLines, ignoreRepeated, skipToRow, headerRowNum, numRows, estNumChars, ref headerRow);
                 }
@@ -299,10 +293,10 @@ namespace CSVReadWrite.AddIn.Core
             if (sk > 1 && hr != null)
             {
                 var truncated = (string[,])Array.CreateInstance(typeof(string), new[] { 1, numColsInReturn }, new[] { 1, 1 });
+                // Columns beyond the file's header line (NumCols too large) are "".
                 for (int i = 1; i <= numColsInReturn; i++)
                 {
-                    if (i + sk - 1 > hr.GetLength(1)) throw new CsvException("Subscript out of range");
-                    truncated[1, i] = hr[1, i + sk - 1];
+                    truncated[1, i] = i + sk - 1 <= hr.GetLength(1) ? hr[1, i + sk - 1] : "";
                 }
                 hr = truncated;
                 headerRow = hr;
@@ -325,9 +319,8 @@ namespace CSVReadWrite.AddIn.Core
                 int nch = hr == null ? 0 : hr.GetLength(1);
                 for (int j = 1; j <= ncr; j++)
                 {
-                    // (As the VBA does, this indexes the header row, already cut to start at
-                    // SkipToCol, by the column's number in the file.)
-                    string unquotedHeader = j + sk - 1 <= nch ? hr[1, j + sk - 1] : "-1";
+                    // The header row has already been cut to start at SkipToCol.
+                    string unquotedHeader = j <= nch ? hr[1, j] : "-1";
                     object ct;
                     if (!ctDict.TryGetValue((double)(j + sk - 1), out ct) &&
                         !ctDict.TryGetValue(unquotedHeader, out ct) &&
