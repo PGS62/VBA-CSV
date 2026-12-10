@@ -350,6 +350,7 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 
 32        SysDecimalSeparator = SystemDecimalSeparator()
 33        If DecimalSeparator = vbNullString Then DecimalSeparator = SysDecimalSeparator
+          AscSeparator = Asc(DecimalSeparator)
 
 34        If DecimalSeparator = SysDecimalSeparator Then
 35            SepStandard = True

@@ -39,64 +39,89 @@ End Function
 #If HOST_IS_EXCEL Then
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : RunTests
-' Purpose    : Code behind the "Run Tests" button on the Tests worksheet
+' Purpose    : Runs the tests ticked on the Tests worksheet and writes the results there. The code behind the "Run
+'              Tests" button, which calls it with no arguments.
+' Parameters :
+'  SilentMode    : If True, no dialogs: an unexpected error is returned as "ERROR ..." rather than shown.
+'  Implementation: The implementation of CSVRead that the tests call: 0 = VBA, 1 = the C# add-in through COM (see
+'                  g_Implementation in modCSVTestDeps).
+' Returns    : A summary line, then one line per failure. A test that raises an error counts as failed.
 ' -----------------------------------------------------------------------------------------------------------------------
-Public Sub RunTests()
+Public Function RunTests(Optional SilentMode As Boolean, Optional Implementation As Long = 0) As String
 
-          Dim ProtectContents As Boolean
-
-1         On Error GoTo ErrHandler
-
-          Dim i As Long
+          Dim ED As String
+          Dim EN As Long
           Dim Folder As String
+          Dim i As Long
+          Dim ProtectContents As Boolean
+          Dim Result As String
           Dim RunIndicators As Variant
           Dim TestNumbers As Variant
-          
 
-2         Folder = ThisWorkbook.path
-3         Folder = Left$(Folder, InStrRev(Folder, "\")) & "testfiles\"
+1         On Error GoTo ErrHandler
+2         g_Implementation = Implementation
 
-4         If Not FolderExists(Folder) Then Throw "Cannot find folder: '" & Folder & "'"
-          
-5         m_Failures = VBA.Split(vbNullString) 'Creates array of length zero!
-6         m_NumPassed = 0
-7         m_NumFailed = 0
-8         m_NumSkipped = 0
+3         Folder = ThisWorkbook.path
+4         Folder = Left$(Folder, InStrRev(Folder, "\")) & "testfiles\"
 
-9         RunIndicators = shTest.ListObjects("Tests").ListColumns("RunThisTest").DataBodyRange.value
-10        TestNumbers = shTest.ListObjects("Tests").ListColumns("TestNo").DataBodyRange.value
-11        For i = 1 To NRows(RunIndicators)
-12            If RunIndicators(i, 1) Then
-13                Application.StatusBar = "Running test " & CStr(TestNumbers(i, 1))
-14                Application.Run "'" & ThisWorkbook.Name & "'!Test" & CStr(TestNumbers(i, 1)), Folder
-15            Else
-16                m_NumSkipped = m_NumSkipped + 1
-17            End If
-18        Next i
+5         If Not FolderExists(Folder) Then Throw "Cannot find folder: '" & Folder & "'"
 
-19        Application.StatusBar = False
+6         m_Failures = VBA.Split(vbNullString) 'Creates array of length zero!
+7         m_NumPassed = 0
+8         m_NumFailed = 0
+9         m_NumSkipped = 0
 
-20        shHiddenSheet.Unprotect
-21        shHiddenSheet.UsedRange.EntireRow.Delete
+10        RunIndicators = shTest.ListObjects("Tests").ListColumns("RunThisTest").DataBodyRange.value
+11        TestNumbers = shTest.ListObjects("Tests").ListColumns("TestNo").DataBodyRange.value
+12        For i = 1 To NRows(RunIndicators)
+13            If RunIndicators(i, 1) Then
+14                Application.StatusBar = "Running test " & CStr(TestNumbers(i, 1))
+15                On Error Resume Next
+16                Application.Run "'" & ThisWorkbook.Name & "'!Test" & CStr(TestNumbers(i, 1)), Folder
+17                EN = Err.Number: ED = Err.Description
+18                On Error GoTo ErrHandler
+19                If EN <> 0 Then AccumulateResults False, "Test " & CStr(TestNumbers(i, 1)) & " raised error " & CStr(EN) & ": " & ED
+20            Else
+21                m_NumSkipped = m_NumSkipped + 1
+22            End If
+23        Next i
 
-22        With shTest
-23            ProtectContents = .ProtectContents
-24            .Unprotect
-25            .Range("NumPassed").value = m_NumPassed
-26            .Range("NumFailed").value = m_NumFailed
-27            .Range("NumSkipped").value = m_NumSkipped
-28            PasteFailures m_NumFailed, m_Failures
-29            .Protect Contents:=ProtectContents
-30        End With
+24        Application.StatusBar = False
+25        g_Implementation = impl_VBA
 
-31        Debug.Print "NumPassed", m_NumPassed
-32        Debug.Print "NumFailed", m_NumFailed
-33        Debug.Print "NumSkipped", m_NumSkipped
+26        shHiddenSheet.Unprotect
+27        shHiddenSheet.UsedRange.EntireRow.Delete
 
-34        Exit Sub
+28        With shTest
+29            ProtectContents = .ProtectContents
+30            .Unprotect
+31            .Range("NumPassed").value = m_NumPassed
+32            .Range("NumFailed").value = m_NumFailed
+33            .Range("NumSkipped").value = m_NumSkipped
+34            PasteFailures m_NumFailed, m_Failures
+35            .Protect Contents:=ProtectContents
+36        End With
+
+37        Debug.Print "NumPassed", m_NumPassed
+38        Debug.Print "NumFailed", m_NumFailed
+39        Debug.Print "NumSkipped", m_NumSkipped
+
+40        Result = "NumPassed " & m_NumPassed & ", NumFailed " & m_NumFailed & ", NumSkipped " & m_NumSkipped
+41        For i = LBound(m_Failures) To UBound(m_Failures)
+42            Result = Result & vbLf & m_Failures(i)
+43        Next i
+44        RunTests = Result
+
+45        Exit Function
 ErrHandler:
-35        MsgBox ReThrow("RunTests", Err, True), vbCritical
-End Sub
+46        g_Implementation = impl_VBA
+47        Application.StatusBar = False
+48        If SilentMode Then
+49            RunTests = "ERROR " & ReThrow("RunTests", Err, True)
+50        Else
+51            MsgBox ReThrow("RunTests", Err, True), vbCritical
+52        End If
+End Function
 #Else
 
 Sub RunTests()
@@ -2694,7 +2719,7 @@ Public Sub Test99(Folder As String)
      to within a very small (10 microsecond) tolerance to cope with floating point inaccuracies
     TestDescription = "test good ISO8601 with DateFormat = ISO"
     FileName = "test_good_ISO8601.csv"
-    Expected = CSVRead(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, NumCols:=1, SkipToCol:=3)
+    Expected = CSVReadImpl(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, NumCols:=1, SkipToCol:=3)
     CastDoublesToDates Expected
     TestRes = TestCSVRead(99, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _
@@ -2724,7 +2749,7 @@ Public Sub Test100(Folder As String)
      to within a very small (10 microsecond) tolerance to cope with floating point inaccuracies
     TestDescription = "test good ISO8601 with DateFormat = ISOZ"
     FileName = "test_good_ISO8601.csv"
-    Expected = CSVRead(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, NumCols:=1, SkipToCol:=4)
+    Expected = CSVReadImpl(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, NumCols:=1, SkipToCol:=4)
     CastDoublesToDates Expected
     TestRes = TestCSVRead(100, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _
@@ -2753,7 +2778,7 @@ Public Sub Test101(Folder As String)
     'Test that parsing strings that almost but not correct ISO8601 does not convert to dates
     TestDescription = "test bad ISO8601"
     FileName = "test_bad_ISO8601.csv"
-    Expected = CSVRead(Folder & FileName, False, ",", SkipToRow:=2, SkipToCol:=2)
+    Expected = CSVReadImpl(Folder & FileName, False, ",", SkipToRow:=2, SkipToCol:=2)
     TestRes = TestCSVRead(101, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:="D", _
         Delimiter:=",", _
@@ -2781,7 +2806,7 @@ Public Sub Test102(Folder As String)
      to within a very small (10 microsecond) tolerance to cope with floating point inaccuracies
     TestDescription = "test good Y-M-D"
     FileName = "test_good_Y-M-D.csv"
-    Expected = CSVRead(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, NumCols:=1, SkipToCol:=2)
+    Expected = CSVReadImpl(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, NumCols:=1, SkipToCol:=2)
     CastDoublesToDates Expected
     TestRes = TestCSVRead(102, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _
@@ -2810,7 +2835,7 @@ Public Sub Test103(Folder As String)
     'Test that parsing strings that almost but not correct Y-M-D does not convert to dates
     TestDescription = "test bad Y-M-D"
     FileName = "test_bad_Y-M-D.csv"
-    Expected = CSVRead(Folder & FileName, False, ",", SkipToRow:=2, SkipToCol:=2)
+    Expected = CSVReadImpl(Folder & FileName, False, ",", SkipToRow:=2, SkipToCol:=2)
     TestRes = TestCSVRead(103, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:="D", _
         Delimiter:=",", _
@@ -2838,7 +2863,7 @@ Public Sub Test104(Folder As String)
      to within a very small (10 microsecond) tolerance to cope with floating point inaccuracies
     TestDescription = "test good D-M-Y"
     FileName = "test_good_D-M-Y.csv"
-    Expected = CSVRead(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, NumCols:=1, SkipToCol:=2)
+    Expected = CSVReadImpl(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, NumCols:=1, SkipToCol:=2)
     CastDoublesToDates Expected
     TestRes = TestCSVRead(104, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _
@@ -2867,7 +2892,7 @@ Public Sub Test105(Folder As String)
     'Test that parsing strings that almost but not correct D-M-Y does not convert to dates
     TestDescription = "test bad D-M-Y"
     FileName = "test_bad_D-M-Y.csv"
-    Expected = CSVRead(Folder & FileName, False, ",", SkipToRow:=2, SkipToCol:=2)
+    Expected = CSVReadImpl(Folder & FileName, False, ",", SkipToRow:=2, SkipToCol:=2)
     TestRes = TestCSVRead(105, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:="D", _
         Delimiter:=",", _
@@ -2895,7 +2920,7 @@ Public Sub Test106(Folder As String)
      to within a very small (10 microsecond) tolerance to cope with floating point inaccuracies
     TestDescription = "test good M-D-Y"
     FileName = "test_good_M-D-Y.csv"
-    Expected = CSVRead(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, NumCols:=1, SkipToCol:=2)
+    Expected = CSVReadImpl(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, NumCols:=1, SkipToCol:=2)
     CastDoublesToDates Expected
     TestRes = TestCSVRead(106, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _
@@ -2924,7 +2949,7 @@ Public Sub Test107(Folder As String)
     'Test that parsing strings that almost but not correct M-D-Y does not convert to dates
     TestDescription = "test bad M-D-Y"
     FileName = "test_bad_M-D-Y.csv"
-    Expected = CSVRead(Folder & FileName, False, ",", SkipToRow:=2, SkipToCol:=2)
+    Expected = CSVReadImpl(Folder & FileName, False, ",", SkipToRow:=2, SkipToCol:=2)
     TestRes = TestCSVRead(107, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:="D", _
         Delimiter:=",", _
@@ -4734,7 +4759,7 @@ Public Sub Test176(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test various time formats"
     FileName = "test_various_time_formats.csv"
-    Expected = CSVRead(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
+    Expected = CSVReadImpl(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
     CastDoublesToDates Expected
     TestRes = TestCSVRead(176, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:="D", _
@@ -4763,7 +4788,7 @@ Public Sub Test177(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test y-m-d dates with fractional seconds"
     FileName = "test_y-m-d_dates_with_fractional_seconds.csv"
-    Expected = CSVRead(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
+    Expected = CSVReadImpl(Folder & FileName, ConvertTypes:="N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
     CastDoublesToDates Expected
     TestRes = TestCSVRead(177, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:="D", _
@@ -5301,7 +5326,7 @@ Public Sub Test195(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test bad D-M-Y"
     FileName = "test_bad_D-M-Y.csv"
-    Expected = CSVRead(Folder & FileName, False)
+    Expected = CSVReadImpl(Folder & FileName, False)
     TestRes = TestCSVRead(195, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         NumRowsExpected:=776, _
         NumColsExpected:=2, _
@@ -5326,7 +5351,7 @@ Public Sub Test196(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test bad M-D-Y"
     FileName = "test_bad_M-D-Y.csv"
-    Expected = CSVRead(Folder & FileName, False)
+    Expected = CSVReadImpl(Folder & FileName, False)
     TestRes = TestCSVRead(196, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         NumRowsExpected:=776, _
         NumColsExpected:=2, _
@@ -5351,7 +5376,7 @@ Public Sub Test197(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test bad Y-M-D"
     FileName = "test_bad_Y-M-D.csv"
-    Expected = CSVRead(Folder & FileName, False)
+    Expected = CSVReadImpl(Folder & FileName, False)
     TestRes = TestCSVRead(197, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         NumRowsExpected:=776, _
         NumColsExpected:=2, _
@@ -5376,7 +5401,7 @@ Public Sub Test198(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test good D-M-Y"
     FileName = "test_good_D-M-Y.csv"
-    Expected = CSVRead(Folder & FileName, "N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
+    Expected = CSVReadImpl(Folder & FileName, "N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
     CastDoublesToDates Expected
     
     TestRes = TestCSVRead(198, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
@@ -5404,7 +5429,7 @@ Public Sub Test199(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test good M-D-Y"
     FileName = "test_good_M-D-Y.csv"
-    Expected = CSVRead(Folder & FileName, "N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
+    Expected = CSVReadImpl(Folder & FileName, "N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
     CastDoublesToDates Expected
     
     TestRes = TestCSVRead(199, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
@@ -5432,7 +5457,7 @@ Public Sub Test200(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test good Y-M-D"
     FileName = "test_good_Y-M-D.csv"
-    Expected = CSVRead(Folder & FileName, "N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
+    Expected = CSVReadImpl(Folder & FileName, "N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
     CastDoublesToDates Expected
     
     TestRes = TestCSVRead(200, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
@@ -5469,7 +5494,7 @@ Public Sub Test201(Folder As String)
     Expected = "The file has a field (row 2, column 2) of length 33,000. Excel cells cannot contain strings longer than 32,767"
     FileName = "test_32K_limit.csv"
     
-    Formula = "=CSVRead(""" & Folder & FileName & """, TRUE)"
+    Formula = "=" & CSVReadFormulaName() & "(""" & Folder & FileName & """, TRUE)"
     
     shHiddenSheet.Unprotect
     shHiddenSheet.UsedRange.Clear
@@ -5519,7 +5544,7 @@ Public Sub Test202(Folder As String)
     Expected = "Line 2 of the file is of length 33,002. Excel cells cannot contain strings longer than 32,767"
     FileName = "test_32K_limit.csv"
     
-    Formula = "=CSVRead(""" & Folder & FileName & """, FALSE,FALSE)"
+    Formula = "=" & CSVReadFormulaName() & "(""" & Folder & FileName & """, FALSE,FALSE)"
     
     shHiddenSheet.Unprotect
     shHiddenSheet.UsedRange.Clear
@@ -5623,7 +5648,7 @@ Public Sub Test205(Folder As String)
     Expected = HStack(Array("x", "z"), Array("y", String(NumQuotes, """")))
     FileName = "test_32K_limit_quote_handling.csv"
     
-    Formula = "=CSVRead(""" & Folder & FileName & """, TRUE)"
+    Formula = "=" & CSVReadFormulaName() & "(""" & Folder & FileName & """, TRUE)"
     
     shHiddenSheet.Unprotect
     shHiddenSheet.UsedRange.Clear
@@ -5676,7 +5701,7 @@ Public Sub Test206(Folder As String)
 
     FileName = "test_32K_limit_quote_handling_2.csv"
     
-    Formula = "=CSVRead(""" & Folder & FileName & """, TRUE)"
+    Formula = "=" & CSVReadFormulaName() & "(""" & Folder & FileName & """, TRUE)"
     
     shHiddenSheet.Unprotect
     shHiddenSheet.UsedRange.Clear
@@ -7155,7 +7180,7 @@ Public Sub Test266(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test two digit DMY dates"
     FileName = "test_two_digit_DMY_dates.csv"
-    Expected = CSVRead(Folder & FileName, "N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
+    Expected = CSVReadImpl(Folder & FileName, "N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
     TestRes = TestCSVRead(266, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _
         DateFormat:="D-M-Y", _
@@ -7181,7 +7206,7 @@ Public Sub Test267(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test two digit DMY dates"
     FileName = "test_two_digit_MDY_dates.csv"
-    Expected = CSVRead(Folder & FileName, "N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
+    Expected = CSVReadImpl(Folder & FileName, "N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
     TestRes = TestCSVRead(267, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _
         DateFormat:="M-D-Y", _
@@ -7207,7 +7232,7 @@ Public Sub Test268(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test two digit DMY dates"
     FileName = "test_two_digit_YMD_dates.csv"
-    Expected = CSVRead(Folder & FileName, "N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
+    Expected = CSVReadImpl(Folder & FileName, "N", SkipToRow:=2, SkipToCol:=2, NumCols:=1)
     TestRes = TestCSVRead(268, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _
         DateFormat:="Y-M-D", _
@@ -7232,7 +7257,8 @@ Public Sub Test269(Folder As String)
 
     On Error GoTo ErrHandler
     TestDescription = "test strange number formats"
-    Expected = HStack(1000000#, 0.1, 2#, 3#, ",000", 1000000#, -1000000#, 4#, "1 1")
+    'The C# add-in (g_Implementation = impl_COM) deliberately does not read thousands separators
+    Expected = HStack(IIf(g_Implementation = impl_COM, "1,000,000", 1000000#), 0.1, 2#, 3#, ",000", 1000000#, -1000000#, 4#, "1 1")
     FileName = "test_strange_number_formats.csv"
     TestRes = TestCSVRead(269, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _
@@ -7258,7 +7284,7 @@ Public Sub Test270(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test date format conflict"
     FileName = "test_date_format_conflict.csv"
-    Expected = CSVRead(Folder & FileName, ConvertTypes:=True, SkipToRow:=2, NumCols:=1, SkipToCol:=2)
+    Expected = CSVReadImpl(Folder & FileName, ConvertTypes:=True, SkipToRow:=2, NumCols:=1, SkipToCol:=2)
     TestRes = TestCSVRead(270, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         NumRowsExpected:=730, _
         NumColsExpected:=1, _
@@ -7287,7 +7313,7 @@ Public Sub Test271(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test date format conflict 2"
     FileName = "test_date_format_conflict_2.csv"
-    Expected = CSVRead(Folder & FileName, ConvertTypes:=False, SkipToRow:=1, NumCols:=1, SkipToCol:=1)
+    Expected = CSVReadImpl(Folder & FileName, ConvertTypes:=False, SkipToRow:=1, NumCols:=1, SkipToCol:=1)
     TestRes = TestCSVRead(271, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         NumRowsExpected:=730, _
         NumColsExpected:=1, _
