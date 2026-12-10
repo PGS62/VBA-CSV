@@ -1,2 +1,5 @@
 .vba-backups/
 ~$*.x*
+# .NET build output
+dotnet-addin/**/bin/
+dotnet-addin/**/obj/

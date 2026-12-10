@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DnaLibrary Name="CSVReadWrite Add-In" RuntimeVersion="v4.0" xmlns="http://schemas.excel-dna.net/addin/2020/07/dnalibrary">
+  <!-- ExplicitExports="true": only methods marked [ExcelFunction] become worksheet functions.
+       Without it, every public static method of every public static class is registered. -->
+  <ExternalLibrary Path="CSVReadWrite.AddIn.dll" ExplicitExports="true" LoadFromBytes="true" Pack="true" IncludePdb="false" />
+
+  <!-- Embeds the IntelliSense display server (see src/AddIn.cs), so no separate
+       ExcelDna.IntelliSense xll is needed. -->
+  <Reference Path="ExcelDna.IntelliSense.dll" Pack="true" />
+</DnaLibrary>

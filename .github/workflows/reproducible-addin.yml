@@ -1,0 +1,27 @@
+name: Reproducible add-in
+on: [push, pull_request]
+jobs:
+  # dotnet-addin/dist is committed, so users needn't build the add-in. Rebuild it from source
+  # here and fail if the result differs from what is committed. (CI has no Excel; the VBA test
+  # suite is run locally.)
+  reproducible-addin:
+    runs-on: windows-latest
+    steps:
+      # Line endings get into the build output, and dist/ is built from a CRLF checkout.
+      - run: git config --global core.autocrlf true
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: dotnet-addin/global.json
+      - name: Build the add-in (Release)
+        working-directory: dotnet-addin/CSVReadWrite.AddIn
+        run: dotnet build -c Release
+      - name: Compare with the committed dotnet-addin/dist
+        shell: bash
+        run: |
+          git status --porcelain -- dotnet-addin/dist
+          git diff --exit-code --stat -- dotnet-addin/dist
+          test -z "$(git status --porcelain -- dotnet-addin/dist)"
+      - name: Run the test harness
+        working-directory: dotnet-addin
+        run: dotnet run --project CSVReadWrite.AddIn.TestHarness

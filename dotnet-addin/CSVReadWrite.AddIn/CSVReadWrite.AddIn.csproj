@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- .NET Framework 4.8, not modern .NET: all net48 add-ins in an Excel process share one
+         runtime, whereas modern .NET allows one version per process, chosen by whichever
+         add-in loads first. COM registration and the type library are also simpler on net48. -->
+    <TargetFramework>net48</TargetFramework>
+    <Platforms>x64</Platforms>
+    <RootNamespace>CSVReadWrite.AddIn</RootNamespace>
+    <AssemblyName>CSVReadWrite.AddIn</AssemblyName>
+    <!-- AssemblyInfo.cs sets ComVisible(false) for the assembly; COM classes opt in one by one. -->
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Deterministic>true</Deterministic>
+    <LangVersion>7.3</LangVersion>
+    <!-- No PDB for Release: we do not ship one, and the path it embeds in the DLL depends on
+         where the repo is cloned, which would stop dist\ being reproducible. -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ExcelDna.AddIn" Version="1.9.0" />
+    <PackageReference Include="ExcelDna.IntelliSense" Version="1.9.0" />
+  </ItemGroup>
+
+  <!-- dist\ is committed; CI rebuilds it and fails if the result differs. -->
+  <Target Name="UpdateDist" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\Update-Dist.ps1&quot;" />
+  </Target>
+
+</Project>

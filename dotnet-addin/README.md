@@ -1,0 +1,49 @@
+# CSVReadWrite add-in (C#/Excel-DNA)
+
+A port of `modCSVReadWrite.bas` to C#, as an Excel-DNA add-in. Work in progress on the
+`csharp-port` branch.
+
+CSVReadWrite has two entry points into the same code:
+
+- **Worksheet functions**, from the packed `.xll`.
+- **VBA**, through the COM class `CSVReadWrite.ComServer`. VBA code can use it late-bound
+  (`CreateObject("CSVReadWrite.ComServer")`) or early-bound (Tools > References > CSVReadWrite).
+
+## Build
+
+Needs the .NET SDK version pinned in `global.json`, exactly. Build from a CRLF checkout
+(`core.autocrlf=true`).
+
+```
+cd dotnet-addin\CSVReadWrite.AddIn
+dotnet build -c Release
+```
+
+A Release build also refreshes `dist\` (see `Update-Dist.ps1`). `dist\` is committed, and CI
+rebuilds it and fails if it differs. So after any edit under `CSVReadWrite.AddIn\`, even to a
+comment, rebuild before committing.
+
+Don't add `eol=crlf` rules to `.gitattributes`. Line endings reach the build output, so
+reproducibility depends on building from a CRLF checkout.
+
+## Test
+
+```
+dotnet run --project CSVReadWrite.AddIn.TestHarness
+powershell -ExecutionPolicy Bypass -File vba\Run-SmokeTest.ps1
+```
+
+The harness tests the core without Excel. `Run-SmokeTest.ps1` needs the add-in installed. It
+runs in its own hidden Excel and checks the installed add-in from a worksheet and from VBA. It
+also needs Trust Center > Macro Settings > "Trust access to the VBA project object model".
+
+## Install
+
+Close Excel, then run:
+
+```
+powershell -ExecutionPolicy Bypass -File installer\Install.ps1
+```
+
+The install is per-user and needs no admin rights. Uninstall with `-Uninstall`, or from
+Windows' Settings > Apps. The add-in needs 64-bit Excel.

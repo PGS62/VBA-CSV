@@ -1,2 +1,6 @@
 *.bas linguist-language=VBA
 *.cls linguist-language=VBA
+
+# Update-Dist.ps1 writes this with an LF ending; check it out the same way so a rebuild
+# does not show it as modified. (No eol=crlf rules: see dotnet-addin/README.md.)
+dotnet-addin/dist/source-hash.txt text eol=lf
