@@ -21,6 +21,55 @@ Option Private Module
 
 Private m_tictime As Double
 
+'Which implementation of CSVRead the tests call: the VBA in modCSVReadWrite, or the C# add-in
+'(CSVReadWrite, see dotnet-addin\) through its COM server. Set by RunTests.
+Public Enum enmCSVImplementation
+    impl_VBA = 0
+    impl_COM = 1
+End Enum
+Public g_Implementation As enmCSVImplementation
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : CSVReadImpl
+' Purpose    : CSVRead, as implemented by g_Implementation. Same arguments as CSVRead. The C# add-in is called
+'              late-bound, so the workbook needs no reference to it.
+' -----------------------------------------------------------------------------------------------------------------------
+Public Function CSVReadImpl(ByVal FileName As String, Optional ByVal ConvertTypes As Variant = False, _
+          Optional ByVal Delimiter As Variant, Optional ByVal IgnoreRepeated As Boolean, _
+          Optional ByVal DateFormat As String = "Y-M-D", Optional ByVal Comment As String, _
+          Optional ByVal IgnoreEmptyLines As Boolean, Optional ByVal HeaderRowNum As Long, _
+          Optional ByVal SkipToRow As Long, Optional ByVal SkipToCol As Variant = 1, _
+          Optional ByVal NumRows As Long, Optional ByVal NumCols As Variant = 0, _
+          Optional ByVal TrueStrings As Variant, Optional ByVal FalseStrings As Variant, _
+          Optional ByVal MissingStrings As Variant, Optional ByVal ShowMissingsAs As Variant, _
+          Optional ByVal Encoding As Variant, Optional ByVal DecimalSeparator As String, _
+          Optional ByRef HeaderRow As Variant) As Variant
+
+          Static ComServer As Object
+          Dim Result As Variant
+
+1         If g_Implementation = impl_COM Then
+2             If ComServer Is Nothing Then Set ComServer = CreateObject("CSVReadWrite.ComServer")
+3             Result = ComServer.CSVRead(FileName, ConvertTypes, Delimiter, IgnoreRepeated, DateFormat, Comment, _
+                  IgnoreEmptyLines, HeaderRowNum, SkipToRow, SkipToCol, NumRows, NumCols, TrueStrings, FalseStrings, _
+                  MissingStrings, ShowMissingsAs, Encoding, DecimalSeparator, HeaderRow)
+4         Else
+5             Result = CSVRead(FileName, ConvertTypes, Delimiter, IgnoreRepeated, DateFormat, Comment, _
+                  IgnoreEmptyLines, HeaderRowNum, SkipToRow, SkipToCol, NumRows, NumCols, TrueStrings, FalseStrings, _
+                  MissingStrings, ShowMissingsAs, Encoding, DecimalSeparator, HeaderRow)
+6         End If
+7         CSVReadImpl = Result
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : CSVReadFormulaName
+' Purpose    : The worksheet function to use in test formulas: the add-in registers its CSVRead as CSVRead_DNA, so
+'              that it doesn't clash with this workbook's own (VBA) CSVRead.
+' -----------------------------------------------------------------------------------------------------------------------
+Public Function CSVReadFormulaName() As String
+1         CSVReadFormulaName = IIf(g_Implementation = impl_COM, "CSVRead_DNA", "CSVRead")
+End Function
+
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : TestCSVRead
 ' Purpose    : Kernel of the method RunTests, uses sArryasIdentical to check that data read by function CSVRead is
@@ -45,7 +94,7 @@ Function TestCSVRead(TestNo As Long, ByVal TestDescription As String, Expected A
     WhatDiffers = vbNullString
     TestDescription = "Test " & CStr(TestNo) & " " & TestDescription
 
-    Observed = CSVRead(FileName, ConvertTypes, Delimiter, IgnoreRepeated, DateFormat, Comment, IgnoreEmptyLines, HeaderRowNum, SkipToRow, _
+    Observed = CSVReadImpl(FileName, ConvertTypes, Delimiter, IgnoreRepeated, DateFormat, Comment, IgnoreEmptyLines, HeaderRowNum, SkipToRow, _
         SkipToCol, NumRows, NumCols, TrueStrings, FalseStrings, MissingStrings, ShowMissingsAs, Encoding, DecimalSeparator, HeaderRow)
         
     If Not IsMissing(ExpectedHeaderRow) Then
