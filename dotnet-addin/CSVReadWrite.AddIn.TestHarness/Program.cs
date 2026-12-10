@@ -11,12 +11,36 @@ namespace CSVReadWrite.AddIn.TestHarness
         private static int _pass;
         private static int _fail;
 
-        private static int Main()
+        private static int Main(string[] args)
         {
+            // "bench <file>...": times the core's CSVRead alone (no Excel, no marshalling).
+            if (args.Length > 0 && args[0] == "bench")
+            {
+                for (int a = 1; a < args.Length; a++) Bench(args[a]);
+                return 0;
+            }
             SmokeTests();
             Console.WriteLine();
             Console.WriteLine("Passed " + _pass + ", failed " + _fail);
             return _fail == 0 ? 0 : 1;
+        }
+
+        private static void Bench(string file)
+        {
+            const int reps = 5;
+            double best = double.MaxValue;
+            object result = null;
+            for (int r = 0; r < reps; r++)
+            {
+                object headerRow = null;
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                result = CsvReader.CSVRead(file, false, null, false, "Y-M-D", "", false, 0, 0, 1, 0, 0,
+                    null, null, null, null, null, "", ref headerRow, CallContext.Com);
+                best = Math.Min(best, sw.Elapsed.TotalSeconds);
+            }
+            var arr = result as Array;
+            Console.WriteLine(System.IO.Path.GetFileName(file) + "\t" +
+                (arr == null ? Describe(result) : arr.GetLength(0) + "x" + arr.GetLength(1)) + "\tcore best of " + reps + ": " + best.ToString("0.0000") + " s");
         }
 
         private static void SmokeTests()

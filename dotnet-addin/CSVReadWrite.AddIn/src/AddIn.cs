@@ -10,6 +10,9 @@ namespace CSVReadWrite.AddIn
     {
         public void AutoOpen()
         {
+            // Read once here, not on every call. Excel 2013 (version 15) and earlier can't take an
+            // array holding a string longer than 255 characters from a UDF.
+            WorksheetFunctions.Context.MaxStringLength = ExcelDnaUtil.ExcelVersion <= 15 ? 255 : 32767;
             IntelliSenseServer.Install();
         }
 

@@ -10,6 +10,15 @@ namespace CSVReadWrite.AddIn.Core
         {
             return "#" + functionName + ": " + description + "!";
         }
+
+        // The description of a failure, in VBA's words where VBA would have failed the same way.
+        internal static string Describe(System.Exception ex)
+        {
+            if (ex is CsvException) return ex.Message;
+            if (ex is System.IndexOutOfRangeException) return "Subscript out of range";
+            if (ex is System.OutOfMemoryException) return "Out of memory";
+            return ex.Message;
+        }
     }
 
     // An error to report to the caller. Thrown inside the core; the outermost function

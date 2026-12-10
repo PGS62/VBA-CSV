@@ -1,0 +1,772 @@
+using System;
+
+namespace CSVReadWrite.AddIn.Core
+{
+    // The text being parsed, with VBA string semantics: 1-based positions, and a length that
+    // may include padding beyond the part filled from the file (see GetMoreFromStream).
+    internal abstract class Buf
+    {
+        internal abstract int Length { get; }
+        // VBA's InStr(start1, Buffer, what): 1-based, 0 if not found.
+        internal abstract int InStr(int start1, string what);
+        // VBA's Mid$(Buffer, start1, length).
+        internal abstract string Mid(int start1, int length);
+
+        // VBA's Mid$(Buffer, start1, Len(what)) = what, without making a string.
+        internal abstract bool MidEquals(int start1, string what);
+
+        // As Mid, for a field of the result: a field of one ASCII character is a shared string,
+        // saving an allocation per field in files of short fields.
+        internal virtual string Field(int start1, int length)
+        {
+            return Mid(start1, length);
+        }
+
+        // A quoted field's contents: the length characters from start1, with each "" as ".
+        // (As VBA's Replace(s, """""", """"): non-overlapping, left to right.)
+        internal virtual string Undouble(int start1, int length)
+        {
+            return Mid(start1, length).Replace("\"\"", "\"");
+        }
+
+        internal abstract char CharAt(int pos1);
+
+        protected static readonly string[] OneCharStrings = MakeOneCharStrings();
+
+        private static string[] MakeOneCharStrings()
+        {
+            var a = new string[128];
+            for (int c = 0; c < 128; c++) a[c] = ((char)c).ToString();
+            return a;
+        }
+    }
+
+    // The whole text in one string: when reading all of a file, or CSV text passed in.
+    internal sealed class StringBuf : Buf
+    {
+        internal readonly string S;
+
+        internal StringBuf(string s)
+        {
+            S = s;
+        }
+
+        internal override int Length { get { return S.Length; } }
+
+        internal override int InStr(int start1, string what)
+        {
+            return Vba.InStr(start1, S, what);
+        }
+
+        internal override string Mid(int start1, int length)
+        {
+            return Vba.Mid(S, start1, length);
+        }
+
+        internal override char CharAt(int pos1)
+        {
+            return S[pos1 - 1];
+        }
+
+        // One allocation: the characters are gathered in a reused scratch array.
+        private char[] _scratch = new char[256];
+
+        internal override string Undouble(int start1, int length)
+        {
+            if (start1 < 1 || length < 0) throw new CsvException("Invalid procedure call or argument");
+            if (start1 - 1 + length > S.Length) length = Math.Max(0, S.Length - start1 + 1);
+            if (_scratch.Length < length) _scratch = new char[Math.Max(length, 2 * _scratch.Length)];
+            int n = 0, end = start1 - 1 + length;
+            for (int p = start1 - 1; p < end; p++)
+            {
+                char c = S[p];
+                _scratch[n++] = c;
+                if (c == '"' && p + 1 < end && S[p + 1] == '"') p++;
+            }
+            return new string(_scratch, 0, n);
+        }
+
+        internal override string Field(int start1, int length)
+        {
+            if (length == 1 && start1 >= 1 && start1 <= S.Length)
+            {
+                char c = S[start1 - 1];
+                if (c < 128) return OneCharStrings[c];
+            }
+            return Vba.Mid(S, start1, length);
+        }
+
+        internal override bool MidEquals(int start1, string what)
+        {
+            if (start1 < 1 || start1 - 1 + what.Length > S.Length) return false;
+            return string.CompareOrdinal(S, start1 - 1, what, 0, what.Length) == 0;
+        }
+    }
+
+    // A buffer filled from a file chunk by chunk (VBA's "streaming" mode, used when only
+    // NumRows rows are wanted). Grows as VBA's Buffer string does, padded with "?".
+    internal sealed class StreamBuf : Buf
+    {
+        private char[] _a = new char[0];
+        private int _len;
+
+        internal override int Length { get { return _len; } }
+
+        internal override char CharAt(int pos1)
+        {
+            if (pos1 < 1 || pos1 > _len) throw new IndexOutOfRangeException();
+            return _a[pos1 - 1];
+        }
+
+        // Buffer = Buffer & String(n, "?")
+        internal void Expand(int n)
+        {
+            if (_len + n > _a.Length)
+            {
+                var b = new char[Math.Max(_len + n, _a.Length * 2)];
+                Array.Copy(_a, b, _len);
+                _a = b;
+            }
+            for (int k = _len; k < _len + n; k++) _a[k] = '?';
+            _len += n;
+        }
+
+        // The statement Mid$(Buffer, start1, Len(s)) = s: replaces characters, never beyond
+        // the end of Buffer.
+        internal void SetMid(int start1, string s)
+        {
+            int n = Math.Min(s.Length, _len - start1 + 1);
+            for (int k = 0; k < n; k++) _a[start1 - 1 + k] = s[k];
+        }
+
+        internal override int InStr(int start1, string what)
+        {
+            if (start1 > _len) return 0;
+            if (what.Length == 0) return start1;
+            char first = what[0];
+            int last = _len - what.Length;
+            for (int p = start1 - 1; p <= last; p++)
+            {
+                if (_a[p] != first) continue;
+                int k = 1;
+                while (k < what.Length && _a[p + k] == what[k]) k++;
+                if (k == what.Length) return p + 1;
+            }
+            return 0;
+        }
+
+        internal override string Mid(int start1, int length)
+        {
+            if (length < 0 || start1 < 1) throw new CsvException("Invalid procedure call or argument");
+            if (start1 > _len || length == 0) return "";
+            if (start1 - 1 + length > _len) length = _len - start1 + 1;
+            return new string(_a, start1 - 1, length);
+        }
+
+        internal override bool MidEquals(int start1, string what)
+        {
+            if (start1 < 1 || start1 - 1 + what.Length > _len) return false;
+            for (int k = 0; k < what.Length; k++)
+            {
+                if (_a[start1 - 1 + k] != what[k]) return false;
+            }
+            return true;
+        }
+    }
+
+    // What ParseCSVContents returns: the buffer, and for field k (1 to NumFields) where it
+    // starts and its length in the buffer, its row and column in the return, and how many
+    // quote characters it contains. Arrays are 1-based, as in the VBA (element 0 unused).
+    internal sealed class ParseResult
+    {
+        internal Buf Buffer;
+        internal int NumRowsFound;
+        internal int NumColsFound;
+        internal int NumFields;
+        internal bool Ragged;
+        internal int[] Starts;
+        internal int[] Lengths;
+        internal int[] RowIndexes;
+        internal int[] ColIndexes;
+        internal int[] QuoteCounts;
+        // The header row, 1-based (1 To 1, 1 To n), or null (VBA's Empty).
+        internal string[,] HeaderRow;
+    }
+
+    // Port of ParseCSVContents and its sub-routines (modCSVReadWrite.bas). The logic, and
+    // its 1-based positions, follow the VBA line by line, so that results are identical,
+    // including for malformed files.
+    internal sealed class Parser
+    {
+        private const int StreamChunkSize = 5000;
+
+        private Buf _buffer;
+        private StreamBuf _streamBuf;   // = _buffer when streaming
+        private TextSource _stream;
+        private bool _streaming;
+        private int _bufferUpdatedTo;
+
+        private readonly string _quoteChar;
+        private readonly string _delimiter;
+        private readonly string _comment;
+        private readonly bool _ignoreEmptyLines;
+
+        private Parser(string quoteChar, string delimiter, string comment, bool ignoreEmptyLines)
+        {
+            _quoteChar = quoteChar;
+            _delimiter = delimiter;
+            _comment = comment;
+            _ignoreEmptyLines = ignoreEmptyLines;
+        }
+
+        // Ensures text ends with a line ending: VBA appends vbCrLf, or vbLf after a final vbCr.
+        private static string Terminate(string s)
+        {
+            if (s.Length == 0) return "\r\n";
+            char last = s[s.Length - 1];
+            if (last != '\r' && last != '\n') return s + "\r\n";
+            if (last == '\r') return s + "\n";
+            return s;
+        }
+
+        // contents is the CSV text, or null to read from stream. headerRow is the VBA's ByRef
+        // HeaderRow, set as soon as the header row is parsed (so even if parsing then fails).
+        internal static ParseResult ParseCSVContents(string contents, TextSource stream, string quoteChar,
+            string delimiter, string comment, bool ignoreEmptyLines, bool ignoreRepeated, int skipToRow,
+            int headerRowNum, int numRows, int estNumChars, ref object headerRow)
+        {
+            var p = new Parser(quoteChar, delimiter, comment, ignoreEmptyLines);
+            return p.Parse(contents, stream, ignoreRepeated, skipToRow, headerRowNum, numRows, estNumChars, ref headerRow);
+        }
+
+        private ParseResult Parse(string contents, TextSource stream, bool ignoreRepeated, int skipToRow,
+            int headerRowNum, int numRows, int estNumChars, ref object headerRowOut)
+        {
+            var r = new ParseResult();
+            headerRowOut = null;
+            string rawText = null;
+            if (contents != null)
+            {
+                rawText = contents;
+            }
+            else
+            {
+                _stream = stream;
+                if (numRows == 0)
+                {
+                    rawText = stream.ReadAll();
+                }
+                else
+                {
+                    _streaming = true;
+                    _streamBuf = new StreamBuf();
+                    _buffer = _streamBuf;
+                    GetMoreFromStream();
+                }
+            }
+
+            int lComment = _comment.Length;
+            bool doSkipping = lComment > 0 || _ignoreEmptyLines;
+
+            string[] searchFor = null;
+            string[] quoteArray = null;
+            if (_streaming)
+            {
+                searchFor = new[] { null, _delimiter, "\n", "\r", _quoteChar };
+                quoteArray = new[] { null, _quoteChar };
+            }
+
+            int lDlm = _delimiter.Length;
+            if (lDlm == 0) throw new CsvException("Delimiter must not be the null string");
+
+            int origLen;
+            if (!_streaming)
+            {
+                origLen = rawText.Length;
+                _buffer = new StringBuf(Terminate(rawText));
+                _bufferUpdatedTo = _buffer.Length;
+            }
+            else
+            {
+                origLen = _buffer.Length;
+            }
+
+            // Initial capacity only: a poor estimate costs reallocations, not correctness.
+            int initialSize = 8;
+            if (skipToRow == 1)
+            {
+                int total = _streaming ? estNumChars : _buffer.Length;
+                if (total <= 0) total = 10000;
+                int firstLineEnd = _buffer.InStr(1, "\n");
+                if (firstLineEnd == 0) firstLineEnd = _buffer.InStr(1, "\r");
+                if (firstLineEnd < 1 || firstLineEnd > _buffer.Length) firstLineEnd = Math.Max(1, _buffer.Length);
+                int estCols = 1, pos = 0;
+                while ((pos = _buffer.InStr(pos + 1, _delimiter)) > 0 && pos <= firstLineEnd) estCols++;
+                long estRows = numRows > 0 ? numRows : total / firstLineEnd;
+                if (estRows < 1) estRows = 1;
+                long est = estCols * estRows;
+                if (est > total) est = total;
+                if (est < 8) est = 8;
+                initialSize = (int)Math.Min(est, 1 << 26);
+            }
+
+            int[] starts = new int[initialSize + 1];
+            int[] lengths = new int[initialSize + 1];
+            int[] rowIndexes = new int[initialSize + 1];
+            int[] colIndexes = new int[initialSize + 1];
+            int[] quoteCounts = new int[initialSize + 1];
+            int ubound = initialSize;
+
+            int i = 0, j = 1;
+            int posDL = 0, posLF = 0, posCR = 0, posQC = 0;
+            int which = 0;
+            int quoteCount = 0;
+            int numFields = 0, numColsFound = 0;
+            bool ragged = false;
+            string[,] headerRow = null;
+
+            if (doSkipping) SkipLines(lComment, ref i, posLF, posCR);
+
+            if (ignoreRepeated)
+            {
+                // Repeated delimiters at the start of the first line. (For a delimiter of more
+                // than one character this looks at i + LDlm, not i + 1: as the VBA does.)
+                while (_buffer.MidEquals(i + lDlm, _delimiter)) i += lDlm;
+            }
+
+            int colNum = 1, rowNum = 1;
+            bool evenQuotes = true;
+            starts[1] = i + 1;
+            bool haveReachedSkipToRow = skipToRow == 1;
+
+            while (true)
+            {
+                if (evenQuotes)
+                {
+                    if (!_streaming)
+                    {
+                        if (posDL <= i) { posDL = _buffer.InStr(i + 1, _delimiter); if (posDL == 0) posDL = _bufferUpdatedTo + 1; }
+                        if (posLF <= i) { posLF = _buffer.InStr(i + 1, "\n"); if (posLF == 0) posLF = _bufferUpdatedTo + 1; }
+                        if (posCR <= i) { posCR = _buffer.InStr(i + 1, "\r"); if (posCR == 0) posCR = _bufferUpdatedTo + 1; }
+                        if (posQC <= i) { posQC = _buffer.InStr(i + 1, _quoteChar); if (posQC == 0) posQC = _bufferUpdatedTo + 1; }
+                        i = Min4(posDL, posLF, posCR, posQC, out which);
+                    }
+                    else
+                    {
+                        i = SearchInBuffer(searchFor, i + 1, ref which);
+                    }
+
+                    if (i >= _bufferUpdatedTo + 1) break;
+
+                    if (j + 1 > ubound)
+                    {
+                        ubound *= 2;
+                        Array.Resize(ref starts, ubound + 1);
+                        Array.Resize(ref lengths, ubound + 1);
+                        Array.Resize(ref rowIndexes, ubound + 1);
+                        Array.Resize(ref colIndexes, ubound + 1);
+                        Array.Resize(ref quoteCounts, ubound + 1);
+                    }
+
+                    switch (which)
+                    {
+                        case 1: // Found Delimiter
+                            lengths[j] = i - starts[j];
+                            if (ignoreRepeated)
+                            {
+                                while (_buffer.MidEquals(i + lDlm, _delimiter)) i += lDlm;
+                            }
+                            starts[j + 1] = i + lDlm;
+                            colIndexes[j] = colNum; rowIndexes[j] = rowNum;
+                            colNum++;
+                            quoteCounts[j] = quoteCount; quoteCount = 0;
+                            j++;
+                            numFields++;
+                            i = i + lDlm - 1;
+                            break;
+
+                        case 2:
+                        case 3: // Found line ending
+                            lengths[j] = i - starts[j];
+                            if (which == 3)
+                            {
+                                // Windows rather than Mac or Unix line ending
+                                if (_buffer.MidEquals(i + 1, "\n")) i++;
+                            }
+
+                            if (doSkipping) SkipLines(lComment, ref i, posLF, posCR);
+
+                            if (ignoreRepeated)
+                            {
+                                // Repeated delimiters at the end of the line: all but one are
+                                // already handled.
+                                if (lengths[j] == 0 && colNum > 1)
+                                {
+                                    j--;
+                                    colNum--;
+                                    numFields--;
+                                }
+                                // Delimiters at the start of the next line
+                                while (_buffer.MidEquals(i + lDlm, _delimiter)) i += lDlm;
+                            }
+                            starts[j + 1] = i + 1;
+
+                            if (colNum > numColsFound)
+                            {
+                                if (numColsFound > 0) ragged = true;
+                                numColsFound = colNum;
+                            }
+                            else if (colNum < numColsFound)
+                            {
+                                ragged = true;
+                            }
+
+                            colIndexes[j] = colNum; rowIndexes[j] = rowNum;
+                            quoteCounts[j] = quoteCount; quoteCount = 0;
+
+                            if (haveReachedSkipToRow ? rowNum + skipToRow - 1 == headerRowNum : rowNum == headerRowNum)
+                            {
+                                headerRow = GetLastParsedRow(starts, lengths, colIndexes, quoteCounts, j, false);
+                                headerRowOut = headerRow;
+                            }
+
+                            colNum = 1; rowNum++;
+                            j++;
+                            numFields++;
+
+                            if (haveReachedSkipToRow)
+                            {
+                                if (rowNum == numRows + 1) goto Done;
+                            }
+                            else if (rowNum == skipToRow)
+                            {
+                                haveReachedSkipToRow = true;
+                                int tmp = starts[j];
+                                ubound = 8;
+                                starts = new int[9]; lengths = new int[9]; rowIndexes = new int[9];
+                                colIndexes = new int[9]; quoteCounts = new int[9];
+                                rowNum = 1; j = 1; numFields = 0;
+                                starts[1] = tmp;
+                            }
+                            break;
+
+                        case 4: // Found QuoteChar
+                            evenQuotes = false;
+                            quoteCount++;
+                            break;
+                    }
+                }
+                else
+                {
+                    if (!_streaming)
+                    {
+                        posQC = _buffer.InStr(i + 1, _quoteChar);
+                    }
+                    else
+                    {
+                        int unused = 0;
+                        if (posQC <= i) posQC = SearchInBuffer(quoteArray, i + 1, ref unused);
+                    }
+
+                    if (posQC == 0)
+                    {
+                        // Malformed (not RFC4180 compliant): an odd number of quotes. All text
+                        // after the last quote is (part of) the last field of the last line.
+                        lengths[j] = origLen - starts[j] + 1;
+                        colIndexes[j] = colNum; rowIndexes[j] = rowNum;
+                        rowNum++;
+                        if (colNum > numColsFound) numColsFound = colNum;
+                        numFields++;
+                        goto Done;
+                    }
+                    i = posQC;
+                    evenQuotes = true;
+                    quoteCount++;
+                }
+            }
+        Done:
+
+            r.NumRowsFound = rowNum - 1;
+            int numRowsInFile = haveReachedSkipToRow ? skipToRow - 1 + rowNum - 1 : rowNum - 1;
+
+            if (skipToRow > numRowsInFile)
+            {
+                if (numRows == 0)
+                {
+                    // Reading from SkipToRow to the end of the file would be no rows at all.
+                    string rowDescription = "";
+                    if (_ignoreEmptyLines && _comment.Length > 0) rowDescription = "not commented, not empty ";
+                    else if (_ignoreEmptyLines) rowDescription = "not empty ";
+                    else if (_comment.Length > 0) rowDescription = "not commented ";
+                    throw new CsvException("SkipToRow (" + skipToRow + ") exceeds the number of " + rowDescription +
+                        "rows in the file (" + numRowsInFile + ")");
+                }
+                // A set number of rows was asked for: CSVRead returns an array of Empty values.
+                numFields = 0;
+                r.NumRowsFound = 0;
+            }
+
+            r.Buffer = _buffer;
+            r.NumColsFound = numColsFound;
+            r.NumFields = numFields;
+            r.Ragged = ragged;
+            r.Starts = starts;
+            r.Lengths = lengths;
+            r.RowIndexes = rowIndexes;
+            r.ColIndexes = colIndexes;
+            r.QuoteCounts = quoteCounts;
+            r.HeaderRow = headerRow;
+            return r;
+        }
+
+        private static int Min4(int n1, int n2, int n3, int n4, out int which)
+        {
+            int min;
+            if (n1 < n2) { min = n1; which = 1; } else { min = n2; which = 2; }
+            if (n3 < min) { min = n3; which = 3; }
+            if (n4 < min) { min = n4; which = 4; }
+            return min;
+        }
+
+        // Port of GetLastParsedRow: the row just parsed, ending at field j, trimmed and unquoted.
+        private string[,] GetLastParsedRow(int[] starts, int[] lengths, int[] colIndexes, int[] quoteCounts, int j, bool keepQuotes)
+        {
+            int nc = colIndexes[j];
+            var res = (string[,])Array.CreateInstance(typeof(string), new[] { 1, nc }, new[] { 1, 1 });
+            for (int i = j; i >= j - nc + 1; i--)
+            {
+                string field = _buffer.Mid(starts[i], lengths[i]);
+                res[1, nc + i - j] = Conversion.Unquote(Vba.Trim(field), Vba.DQ, quoteCounts[i], keepQuotes);
+            }
+            return res;
+        }
+
+        // Port of SkipLines: moves i to the end of the line before the next line that is not
+        // commented (or empty, if IgnoreEmptyLines). posLF and posCR are VBA ByVal arguments.
+        private void SkipLines(int lComment, ref int i, int posLF, int posCR)
+        {
+            while (true)
+            {
+                if (_streaming)
+                {
+                    int lookAheadBy = Math.Max(lComment, 2);
+                    if (i + lookAheadBy > _bufferUpdatedTo && !_stream.EOS) GetMoreFromStream();
+                }
+
+                bool skipThisLine = false;
+                if (lComment > 0 && _buffer.MidEquals(i + 1, _comment)) skipThisLine = true;
+                if (_ignoreEmptyLines && (_buffer.MidEquals(i + 1, "\n") || _buffer.MidEquals(i + 1, "\r"))) skipThisLine = true;
+
+                if (!skipThisLine) return;
+
+                if (posLF <= i) { posLF = _buffer.InStr(i + 1, "\n"); if (posLF == 0) posLF = _bufferUpdatedTo + 1; }
+                if (posCR <= i) { posCR = _buffer.InStr(i + 1, "\r"); if (posCR == 0) posCR = _bufferUpdatedTo + 1; }
+                if (posLF < posCR) i = posLF;
+                else if (posLF == posCR + 1) i = posLF;
+                else i = posCR;
+            }
+        }
+
+        // Port of SearchInBuffer: the position of the first of searchFor (1-based array) at or
+        // after startingAt, reading more from the stream as needed; _bufferUpdatedTo + 1 if none.
+        private int SearchInBuffer(string[] searchFor, int startingAt, ref int which)
+        {
+            int res = InStrMulti(searchFor, startingAt, _bufferUpdatedTo, ref which);
+            if (res > 0 && res <= _bufferUpdatedTo) return res;
+            if (_stream.EOS) return _bufferUpdatedTo + 1;
+
+            while (true)
+            {
+                int prev = _bufferUpdatedTo;
+                GetMoreFromStream();
+                res = InStrMulti(searchFor, prev + 1, _bufferUpdatedTo, ref which);
+                if (res > 0 && res <= _bufferUpdatedTo) return res;
+                if (_stream.EOS) return _bufferUpdatedTo + 1;
+            }
+        }
+
+        // Port of InStrMulti.
+        private int InStrMulti(string[] searchFor, int startingAt, int endingAt, ref int which)
+        {
+            int result = int.MaxValue;
+            for (int k = 1; k < searchFor.Length; k++)
+            {
+                int pos = _buffer.InStr(startingAt, searchFor[k]);
+                if (pos > 0 && pos <= endingAt && pos < result)
+                {
+                    result = pos;
+                    which = k;
+                }
+            }
+            return result == int.MaxValue ? 0 : result;
+        }
+
+        // Port of GetMoreFromStream: appends a chunk of the stream to the buffer, never
+        // stopping part-way through a CR LF pair or a multi-character delimiter, then writes
+        // vbCrLf, the quote character and the delimiter just beyond the filled part, so that
+        // searches for them stop there.
+        private void GetMoreFromStream()
+        {
+            bool firstPass = true;
+            while (true)
+            {
+                string newChars = _stream.ReadText(firstPass ? StreamChunkSize : 1);
+                bool atEndOfStream = _stream.EOS;
+                firstPass = false;
+                if (atEndOfStream) newChars = Terminate(newChars);
+
+                int nChars = newChars.Length + _delimiter.Length + 3;
+                if (_bufferUpdatedTo + nChars > _streamBuf.Length)
+                {
+                    _streamBuf.Expand(Math.Max(_streamBuf.Length, nChars));
+                }
+                _streamBuf.SetMid(_bufferUpdatedTo + 1, newChars);
+                _bufferUpdatedTo += newChars.Length;
+
+                bool okToExit = !newChars.EndsWith("\r", StringComparison.Ordinal);
+                int ld = _delimiter.Length;
+                if (ld > 1)
+                {
+                    // When the buffer holds fewer characters than the delimiter, Mid$ here gets
+                    // a start below 1 and VBA fails with "Invalid procedure call or argument";
+                    // so does Mid below.
+                    for (int k = 1; k <= ld - 1; k++)
+                    {
+                        if (_streamBuf.Mid(_bufferUpdatedTo - k + 1, k) == _delimiter.Substring(0, k))
+                        {
+                            okToExit = false;
+                            break;
+                        }
+                    }
+                    if (_streamBuf.Mid(_bufferUpdatedTo - ld + 1, ld) == _delimiter) okToExit = true;
+                }
+                if (okToExit) break;
+            }
+            _streamBuf.SetMid(_bufferUpdatedTo + 1, "\r\n" + _quoteChar + _delimiter);
+        }
+
+        // Port of ParseTextFile: each line of the text as one element of a (1 To n, 1 To 1)
+        // String array. contents is the text, or null to read from stream.
+        internal static string[,] ParseTextFile(string contents, TextSource stream, int skipToLine,
+            int numLinesToReturn, CallContext context)
+        {
+            var p = new Parser("", "", "", false);
+            return p.ParseLines(contents, stream, skipToLine, numLinesToReturn, context);
+        }
+
+        private string[,] ParseLines(string contents, TextSource stream, int skipToLine, int numLinesToReturn, CallContext context)
+        {
+            string rawText = contents;
+            if (contents == null)
+            {
+                _stream = stream;
+                if (stream.EmptyFile) throw new CsvException("File is empty");
+                if (numLinesToReturn == 0)
+                {
+                    rawText = stream.ReadAll();
+                }
+                else
+                {
+                    _streaming = true;
+                    _streamBuf = new StreamBuf();
+                    _buffer = _streamBuf;
+                    GetMoreFromStream();
+                }
+            }
+
+            string[] searchFor = _streaming ? new[] { null, "\n", "\r" } : null;
+            if (!_streaming)
+            {
+                _buffer = new StringBuf(Terminate(rawText));
+                _bufferUpdatedTo = _buffer.Length;
+            }
+
+            int ub = 8;
+            int[] starts = new int[ub + 1];
+            int[] lengths = new int[ub + 1];
+            int numLinesFound = 0;
+            int i = 0, j = 1;
+            int posLF = 0, posCR = 0;
+            bool foundCR;
+            starts[1] = i + 1;
+            bool haveReachedSkipToLine = skipToLine == 1;
+
+            while (true)
+            {
+                if (!_streaming)
+                {
+                    if (posLF <= i) { posLF = _buffer.InStr(i + 1, "\n"); if (posLF == 0) posLF = _bufferUpdatedTo + 1; }
+                    if (posCR <= i) { posCR = _buffer.InStr(i + 1, "\r"); if (posCR == 0) posCR = _bufferUpdatedTo + 1; }
+                    if (posCR < posLF) { foundCR = true; i = posCR; }
+                    else { foundCR = false; i = posLF; }
+                }
+                else
+                {
+                    int which = 0;
+                    i = SearchInBuffer(searchFor, i + 1, ref which);
+                    foundCR = which == 2;
+                }
+
+                if (i >= _bufferUpdatedTo + 1) break;
+
+                if (j + 1 > ub)
+                {
+                    ub *= 2;
+                    Array.Resize(ref starts, ub + 1);
+                    Array.Resize(ref lengths, ub + 1);
+                }
+
+                lengths[j] = i - starts[j];
+                if (foundCR && _buffer.MidEquals(i + 1, "\n")) i++;
+                starts[j + 1] = i + 1;
+                j++;
+                numLinesFound++;
+                if (!haveReachedSkipToLine)
+                {
+                    if (numLinesFound == skipToLine - 1)
+                    {
+                        haveReachedSkipToLine = true;
+                        int tmp = starts[j];
+                        ub = 8;
+                        starts = new int[ub + 1]; lengths = new int[ub + 1];
+                        j = 1; numLinesFound = 0;
+                        starts[1] = tmp;
+                    }
+                }
+                else if (numLinesToReturn > 0 && numLinesFound == numLinesToReturn)
+                {
+                    break;
+                }
+            }
+
+            if (skipToLine > numLinesFound)
+            {
+                if (numLinesToReturn == 0)
+                {
+                    throw new CsvException("SkipToLine (" + skipToLine + ") exceeds the number of lines in the file (" +
+                        numLinesFound + ")");
+                }
+                numLinesFound = 0;
+            }
+            if (numLinesToReturn == 0) numLinesToReturn = numLinesFound;
+
+            var result = (string[,])Array.CreateInstance(typeof(string), new[] { numLinesToReturn, 1 }, new[] { 1, 1 });
+            // VBA's String array starts as null strings.
+            for (int k = 1; k <= numLinesToReturn; k++) result[k, 1] = "";
+            int maxLen = context.MaxStringLength;
+            for (int k = 1; k <= Math.Min(numLinesToReturn, numLinesFound); k++)
+            {
+                if (context.FromWorksheet && lengths[k] > maxLen)
+                {
+                    string err = "Line " + Vba.FormatThousands(k) + " of the file is of length " + Vba.FormatThousands(lengths[k]);
+                    err += maxLen >= 32767
+                        ? ". Excel cells cannot contain strings longer than " + Vba.FormatThousands(maxLen)
+                        : ". An array containing a string longer than " + Vba.FormatThousands(maxLen) + " cannot be returned from VBA to an Excel worksheet";
+                    throw new CsvException(err);
+                }
+                result[k, 1] = _buffer.Mid(starts[k], lengths[k]);
+            }
+            return result;
+        }
+    }
+}

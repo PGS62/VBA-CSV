@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using CSVReadWrite.AddIn.Core;
 
 namespace CSVReadWrite.AddIn
 {
@@ -20,6 +21,29 @@ namespace CSVReadWrite.AddIn
     {
         // TEMPORARY (Phase 1): see Core\SmokeTest.cs.
         object CSVReadWriteSmokeTest([Optional] object Data);
+
+        // Same parameters, in the same order and with the same defaults, as the VBA CSVRead.
+        // (Defaults as attributes, not C# "= value", which C# won't allow before the
+        // [Optional] ref HeaderRow.)
+        object CSVRead(string FileName,
+            [Optional, DefaultParameterValue(false)] object ConvertTypes,
+            [Optional] object Delimiter,
+            [Optional, DefaultParameterValue(false)] bool IgnoreRepeated,
+            [Optional, DefaultParameterValue("Y-M-D")] string DateFormat,
+            [Optional, DefaultParameterValue("")] string Comment,
+            [Optional, DefaultParameterValue(false)] bool IgnoreEmptyLines,
+            [Optional, DefaultParameterValue(0)] int HeaderRowNum,
+            [Optional, DefaultParameterValue(0)] int SkipToRow,
+            [Optional, DefaultParameterValue(1)] object SkipToCol,
+            [Optional, DefaultParameterValue(0)] int NumRows,
+            [Optional, DefaultParameterValue(0)] object NumCols,
+            [Optional] object TrueStrings,
+            [Optional] object FalseStrings,
+            [Optional] object MissingStrings,
+            [Optional] object ShowMissingsAs,
+            [Optional] object Encoding,
+            [Optional, DefaultParameterValue("")] string DecimalSeparator,
+            [Optional] ref object HeaderRow);
     }
 
     [ComVisible(true)]
@@ -34,9 +58,29 @@ namespace CSVReadWrite.AddIn
             return ForVba(Core.SmokeTest.Run(FromVba(Data), "COM"));
         }
 
+        public object CSVRead(string FileName, object ConvertTypes, object Delimiter, bool IgnoreRepeated,
+            string DateFormat, string Comment, bool IgnoreEmptyLines, int HeaderRowNum, int SkipToRow,
+            object SkipToCol, int NumRows, object NumCols, object TrueStrings, object FalseStrings,
+            object MissingStrings, object ShowMissingsAs, object Encoding, string DecimalSeparator,
+            ref object HeaderRow)
+        {
+            object headerRow = HeaderRow;
+            object result = CsvReader.CSVRead(FileName,
+                IsOmitted(ConvertTypes) ? (object)false : FromVba(ConvertTypes),
+                FromVba(Delimiter),
+                IgnoreRepeated, DateFormat, Comment, IgnoreEmptyLines, HeaderRowNum, SkipToRow,
+                IsOmitted(SkipToCol) ? (object)1 : FromVba(SkipToCol),
+                NumRows,
+                IsOmitted(NumCols) ? (object)0 : FromVba(NumCols),
+                FromVba(TrueStrings), FromVba(FalseStrings), FromVba(MissingStrings), FromVba(ShowMissingsAs),
+                FromVba(Encoding), DecimalSeparator, ref headerRow, CallContext.Com);
+            HeaderRow = headerRow;
+            return ForVba(result);
+        }
+
         // An omitted optional argument arrives as System.Reflection.Missing when called
         // late-bound, but early-bound as the VT_ERROR DISP_E_PARAMNOTFOUND, which .NET boxes as
-        // an Int32 (a CVErr from VBA arrives the same way, as 0x800A0000 | code).
+        // an Int32. So does a VBA Variant that IsMissing, passed on explicitly.
         private const int DISP_E_PARAMNOTFOUND = unchecked((int)0x80020004);
 
         internal static bool IsOmitted(object arg)
@@ -45,12 +89,28 @@ namespace CSVReadWrite.AddIn
                 || (arg is int && (int)arg == DISP_E_PARAMNOTFOUND);
         }
 
-        // VBA values to the core's plain .NET values: omitted to null, a Range to its Value2.
+        // VBA values to the core's plain .NET values: omitted (and Empty) to null, a Range to its
+        // Value2, a CVErr value (which arrives as an Int32 0x800A0000 | code) to ErrorValue.
         // Arrays are passed on with their own bounds (VBA's are usually 1-based).
         internal static object FromVba(object value)
         {
             if (IsOmitted(value)) return null;
-            return RangeToValue(value);
+            value = RangeToValue(value);
+            if (value is int)
+            {
+                int code;
+                if (TryGetErrorCode((int)value, out code)) return new ErrorValue(code);
+            }
+            return value;
+        }
+
+        // A CVErr arrives as an Int32 0x800A0000 | code. A genuine Long of that value (around
+        // -2146826200) is not a realistic collision.
+        private static bool TryGetErrorCode(int value, out int code)
+        {
+            uint u = unchecked((uint)value);
+            code = (int)(u & 0xFFFF);
+            return (u & 0xFFFF0000u) == 0x800A0000u && code >= 2000 && code <= 2100;
         }
 
         // A Range arrives as a COM object; use its Value2. Other COM objects (with no Value2
@@ -72,25 +132,46 @@ namespace CSVReadWrite.AddIn
             }
         }
 
-        // The core's zero-based arrays rebased to 1-based, as modCSVReadWrite.bas returns them
-        // (m_LBound = 1), so existing loops keep working.
+        // The core's results for VBA: zero-based arrays rebased to 1-based, as modCSVReadWrite.bas
+        // returns them (m_LBound = 1), so existing loops keep working; ErrorValue as a VBA error
+        // value (CVErr).
         internal static object ForVba(object value)
         {
+            if (value is ErrorValue) return ToComError((ErrorValue)value);
             var arr = value as System.Array;
             if (arr == null) return value;
             int rank = arr.Rank;
             var lengths = new int[rank];
             var lowerBounds = new int[rank];
+            bool zeroBased = true;
             for (int d = 0; d < rank; d++)
             {
-                if (arr.GetLowerBound(d) != 0) return value;
+                if (arr.GetLowerBound(d) != 0) zeroBased = false;
                 lengths[d] = arr.GetLength(d);
                 lowerBounds[d] = 1;
             }
-            System.Array rebased = System.Array.CreateInstance(arr.GetType().GetElementType(), lengths, lowerBounds);
-            // The same linear order for both, so element (i, j) lands at (i+1, j+1).
-            System.Array.Copy(arr, rebased, arr.Length);
-            return rebased;
+            if (zeroBased)
+            {
+                System.Array rebased = System.Array.CreateInstance(arr.GetType().GetElementType(), lengths, lowerBounds);
+                // The same linear order for both, so element (i, j) lands at (i+1, j+1).
+                System.Array.Copy(arr, rebased, arr.Length);
+                arr = rebased;
+            }
+            var matrix = arr as object[,];
+            if (matrix != null)
+            {
+                int lb0 = matrix.GetLowerBound(0), ub0 = matrix.GetUpperBound(0);
+                int lb1 = matrix.GetLowerBound(1), ub1 = matrix.GetUpperBound(1);
+                for (int i = lb0; i <= ub0; i++)
+                    for (int j = lb1; j <= ub1; j++)
+                        if (matrix[i, j] is ErrorValue) matrix[i, j] = ToComError((ErrorValue)matrix[i, j]);
+            }
+            return arr;
+        }
+
+        private static object ToComError(ErrorValue e)
+        {
+            return new ErrorWrapper(unchecked((int)(0x800A0000u | (uint)e.Code)));
         }
     }
 }
