@@ -41,7 +41,7 @@ namespace CSVReadWrite.AddIn.TestHarness
                 Console.WriteLine("Passed " + _pass + ", failed " + _fail);
                 return _fail == 0 ? 0 : 1;
             }
-            SmokeTests();
+            ConversionTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
             Console.WriteLine();
@@ -53,7 +53,6 @@ namespace CSVReadWrite.AddIn.TestHarness
         {
             double best = double.MaxValue;
             object result = null;
-            string phases = "";
             for (int r = 0; r < reps; r++)
             {
                 result = null;
@@ -63,17 +62,12 @@ namespace CSVReadWrite.AddIn.TestHarness
                 result = CsvReader.CSVRead(file, convertTypes, null, false, "Y-M-D", "", false, 0, 0, 1, 0, 0,
                     null, null, null, null, null, "", ref headerRow, CallContext.Com);
                 double t = sw.Elapsed.TotalSeconds;
-                if (t < best)
-                {
-                    best = t;
-                    phases = "read " + CsvReader.DiagRead.ToString("0.000") + ", parse " + CsvReader.DiagParse.ToString("0.000") +
-                        ", build result " + CsvReader.DiagAssemble.ToString("0.000");
-                }
+                if (t < best) best = t;
             }
             var arr = result as Array;
             Console.WriteLine(System.IO.Path.GetFileName(file) + "\tConvertTypes " + convertTypes + "\t" +
                 (arr == null ? Describe(result) : arr.GetLength(0) + "x" + arr.GetLength(1)) + "\tcore best of " + reps + ": " +
-                best.ToString("0.000") + " s (" + phases + ")");
+                best.ToString("0.000") + " s");
         }
 
         private static void BenchWrite(int rows, int cols, bool round)
@@ -110,15 +104,22 @@ namespace CSVReadWrite.AddIn.TestHarness
             }
         }
 
-        private static void SmokeTests()
+        private static void ConversionTests()
         {
-            var result = SmokeTest.Run(null, "Harness") as object[,];
-            Check("SmokeTest returns a 4x2 array", result != null && result.GetLength(0) == 4 && result.GetLength(1) == 2, result);
-            Check("SmokeTest reports the caller", result != null && Equals(result[1, 1], "Harness"), result == null ? null : result[1, 1]);
+            string error = CsvWriter.CSVWrite(1, "", true, null, null, "", null, null, null, null, CallContext.Com);
+            Check("Error string has VBA's ReThrow format",
+                error == "#CSVWrite: Delimiter must have at least one character!", error);
 
-            object error = SmokeTest.Run("error", "Harness");
-            Check("SmokeTest error string has VBA's ReThrow format",
-                error is string && ((string)error).StartsWith("#CSVReadWriteSmokeTest: ") && ((string)error).EndsWith("!"), error);
+            // In the Function Wizard, as the VBA: invalid arguments give their error, valid ones
+            // stop before the file is read.
+            var wizard = new CallContext { FromWorksheet = true, LowerBound = 0, InFunctionWizard = true };
+            object headerRow = null;
+            object valid = CsvReader.CSVRead("no such file.csv", false, null, false, "Y-M-D", "", false, 0, 0, 1, 0, 0,
+                null, null, null, null, null, "", ref headerRow, wizard);
+            Check("Function Wizard: valid arguments give the message", Equals(valid, "#Disabled in Function Wizard!"), valid);
+            object invalid = CsvReader.CSVRead("no such file.csv", false, null, false, "Y-M-D", "", false, 0, 0, 1, -1, 0,
+                null, null, null, null, null, "", ref headerRow, wizard);
+            Check("Function Wizard: invalid arguments give their error", invalid is string && ((string)invalid).StartsWith("#CSVRead: NumRows"), invalid);
 
             var rebased = ComServer.ForVba(new object[,] { { 1, 2 }, { 3, 4 } }) as Array;
             Check("ForVba rebases to 1-based",

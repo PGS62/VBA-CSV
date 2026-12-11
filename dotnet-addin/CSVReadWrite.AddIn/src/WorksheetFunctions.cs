@@ -57,7 +57,8 @@ namespace CSVReadWrite.AddIn
             object skipToCol, object numRows, object numCols, object trueStrings, object falseStrings,
             object missingStrings, object showMissingsAs, object encoding, object decimalSeparator)
         {
-            if (ExcelDnaUtil.IsInFunctionWizard()) return FunctionWizardMessage;
+            // As the VBA, CSVRead checks its arguments before giving up in the Function Wizard.
+            Context.InFunctionWizard = ExcelDnaUtil.IsInFunctionWizard();
             try
             {
                 // Excel passes VBA a range or array as a 1-based array, and ConvertTypes insists on it.
@@ -113,9 +114,12 @@ namespace CSVReadWrite.AddIn
             [ExcelArgument(Name = "TrueString", Description = "How the Boolean value True is to be represented in the file. Optional, defaulting to \"True\".")] object TrueString,
             [ExcelArgument(Name = "FalseString", Description = "How the Boolean value False is to be represented in the file. Optional, defaulting to \"False\".")] object FalseString)
         {
-            if (ExcelDnaUtil.IsInFunctionWizard()) return FunctionWizardMessage;
             try
             {
+                string fileName = ToStringArg(FileName, "");
+                // Not in the VBA, which in the Function Wizard writes a file at every keystroke
+                // (C:\T, C:\Te, ...). Without a FileName the wizard shows the text, as the VBA's.
+                if (fileName.Length > 0 && ExcelDnaUtil.IsInFunctionWizard()) return FunctionWizardMessage;
                 object data;
                 if (Data is ExcelReference)
                 {
@@ -126,7 +130,7 @@ namespace CSVReadWrite.AddIn
                     data = FromExcelDna(Data);
                 }
                 return ToExcelDna(CsvWriter.CSVWrite(data,
-                    ToStringArg(FileName, ""),
+                    fileName,
                     // Only omitted gives TRUE: a blank cell is an error, as in VBA (Empty)
                     QuoteAllStrings is ExcelMissing ? (object)true : FromExcelDna(QuoteAllStrings),
                     ToStringArg(DateFormat, "YYYY-MM-DD"),
@@ -193,17 +197,6 @@ namespace CSVReadWrite.AddIn
             string letters = "";
             for (int c = column + 1; c > 0; c = (c - 1) / 26) letters = (char)('A' + (c - 1) % 26) + letters;
             return letters + (row + 1);
-        }
-
-        // TEMPORARY (Phase 1): see Core\SmokeTest.cs.
-        [ExcelFunction(Name = Core.SmokeTest.FunctionName, Description = "Temporary toolchain test for the CSVReadWrite port.", IsHidden = true, IsThreadSafe = false)]
-        public static object CSVReadWriteSmokeTest(
-            [ExcelArgument(Name = "Data", Description = "Any value, range or array. \"error\" returns an error string.")] object Data)
-        {
-            if (ExcelDnaUtil.IsInFunctionWizard()) return FunctionWizardMessage;
-            // An error value passed in is returned unchanged, as Excel's own functions do.
-            if (Data is ExcelError) return Data;
-            return ToExcelDna(Core.SmokeTest.Run(FromExcelDna(Data), "Worksheet"));
         }
 
         // An argument that VBA could not have coerced to its parameter's type: the function

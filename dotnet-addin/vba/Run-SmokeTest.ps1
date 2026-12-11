@@ -1,7 +1,8 @@
 # Run-SmokeTest.ps1
-# TEMPORARY (Phase 1 of the port): checks the installed add-in end to end in a fresh, invisible
-# Excel - the worksheet function CSVReadWriteSmokeTest, and the COM method of the same name
-# called from VBA both late-bound (CreateObject) and early-bound (Tools > References).
+# Checks the installed add-in end to end in a fresh, invisible Excel: the worksheet functions
+# CSVRead_DNA and CSVWrite_DNA, and the COM methods CSVRead and CSVWrite called from VBA both
+# late-bound (CreateObject) and early-bound (Tools > References). A check of the install and of
+# the marshalling on each path; the tests of CSVRead and CSVWrite themselves are in VBA-CSV.xlsm.
 #
 # Nothing is saved: the VBA is put into a new, unsaved workbook in this script's own Excel.
 #
@@ -24,44 +25,53 @@ if (-not (Test-Path $installedDll) -or
     throw "The installed CSVReadWrite.AddIn.dll differs from dotnet-addin\dist. Close Excel and run dotnet-addin\installer\Install.ps1, then re-run."
 }
 
+# Each function returns one line per check: "name|observed", checked below.
 $vba = @'
 Option Explicit
 
-' Describes a result: an error string as it is, an array as its bounds and contents.
 Private Function Describe(r As Variant) As String
     Dim i As Long, j As Long, s As String
     If Not IsArray(r) Then
-        Describe = "scalar: " & CStr(r)
+        Describe = TypeName(r) & " " & CStr(r)
         Exit Function
     End If
     s = "(" & LBound(r, 1) & " To " & UBound(r, 1) & ", " & LBound(r, 2) & " To " & UBound(r, 2) & ")"
     For i = LBound(r, 1) To UBound(r, 1)
-        s = s & " | " & r(i, 1) & "=" & r(i, 2)
+        For j = LBound(r, 2) To UBound(r, 2)
+            s = s & " " & TypeName(r(i, j)) & ":" & CStr(r(i, j))
+        Next j
     Next i
     Describe = s
 End Function
 
+Private Function Checks(o As Object) As String
+    Dim r As Variant, s As String, hr As Variant
+    r = o.CSVRead("a,b" & vbLf & "1,2024-01-31" & vbLf, True)
+    s = "read|" & Describe(r)
+    r = o.CSVRead("a,b" & vbLf & "1,2" & vbLf, True, , , , , , 1, , , , , , , , , , , hr)
+    s = s & vbLf & "headerrow|" & Describe(hr)
+    r = o.CSVWrite(Array(1, "x", True))
+    s = s & vbLf & "write|" & Replace(r, vbLf, "\n")
+    r = o.CSVWrite(1, , , , , "")
+    s = s & vbLf & "error|" & r
+    Checks = s
+End Function
+
 Public Function SmokeLate() As String
-    Dim o As Object, r As Variant, s As String
-    Set o = CreateObject("CSVReadWrite.ComServer")
-    r = o.CSVReadWriteSmokeTest(Array(1, 2, 3))
-    s = "array arg: " & Describe(r)
-    r = o.CSVReadWriteSmokeTest()
-    s = s & vbLf & "omitted: " & Describe(r)
-    r = o.CSVReadWriteSmokeTest("error")
-    s = s & vbLf & "error: " & Describe(r)
-    SmokeLate = s
+    SmokeLate = Checks(CreateObject("CSVReadWrite.ComServer"))
 End Function
 
 Public Function SmokeEarly() As String
-    Dim o As New CSVReadWrite.ComServer, r As Variant, s As String
-    Dim a(1 To 2, 1 To 3) As Variant
-    r = o.CSVReadWriteSmokeTest(a)
-    s = "array arg: " & Describe(r)
-    r = o.CSVReadWriteSmokeTest()
-    s = s & vbLf & "omitted: " & Describe(r)
-    r = o.CSVReadWriteSmokeTest("error")
-    s = s & vbLf & "error: " & Describe(r)
+    ' Early-bound calls, omitted arguments included (they arrive as DISP_E_PARAMNOTFOUND).
+    Dim o As New CSVReadWrite.ComServer, r As Variant, s As String, hr As Variant
+    r = o.CSVRead("a,b" & vbLf & "1,2024-01-31" & vbLf, True)
+    s = "read|" & Describe(r)
+    r = o.CSVRead("a,b" & vbLf & "1,2" & vbLf, True, HeaderRowNum:=1, HeaderRow:=hr)
+    s = s & vbLf & "headerrow|" & Describe(hr)
+    r = o.CSVWrite(Array(1, "x", True))
+    s = s & vbLf & "write|" & Replace(r, vbLf, "\n")
+    r = o.CSVWrite(1, Delimiter:="")
+    s = s & vbLf & "error|" & r
     SmokeEarly = s
 End Function
 '@
@@ -101,20 +111,18 @@ try {
     $ws = $wb.Worksheets.Item(1)
 
     # --- Worksheet path. Setting Formula2 returns once the cell has calculated.
-    $ws.Range("D1:F2").Value2 = 7
-    $ws.Range("A1").Formula2 = "=CSVReadWriteSmokeTest(D1:F2)"
-    $v = $ws.Range("A1:B4").Value2
-    Check "worksheet: Caller" ($v[2, 2] -eq "Worksheet") $v[2, 2]
-    Check "worksheet: Version" ($v[1, 2] -like "0.*") $v[1, 2]
-    Check "worksheet: range arrives as a 2x3 zero-based array" ($v[4, 2] -eq "(0 To 1, 0 To 2)") $v[4, 2]
-    $ws.Range("A1").Formula2 = "=CSVReadWriteSmokeTest()"
-    Check "worksheet: omitted argument arrives as null" ($ws.Range("B3").Value2 -eq "(none)") $ws.Range("B3").Value2
-    $ws.Range("A1").Formula2 = "=CSVReadWriteSmokeTest(H1)"
-    Check "worksheet: blank cell arrives as null" ($ws.Range("B3").Value2 -eq "(none)") $ws.Range("B3").Value2
-    $ws.Range("A1").Formula2 = "=CSVReadWriteSmokeTest(""error"")"
-    Check "worksheet: error string" ($ws.Range("A1").Value2 -like "#CSVReadWriteSmokeTest: *!") $ws.Range("A1").Value2
-    $ws.Range("A1").Formula2 = "=CSVReadWriteSmokeTest(1/0)"
-    Check "worksheet: #DIV/0! passed through" ($ws.Range("A1").Text -eq "#DIV/0!") $ws.Range("A1").Text
+    $ws.Range("D1").Value2 = "a"; $ws.Range("E1").Value2 = "b"
+    $ws.Range("D2").Value2 = 1.5; $ws.Range("E2").Formula = "=DATE(2024,1,31)"
+    $ws.Range("A1").Formula2 = "=CSVWrite_DNA(D1:E2)"
+    $expected = "`"a`",`"b`"`n1.5,2024-01-31`n"
+    Check "worksheet: CSVWrite_DNA of a range (date cell written as a date)" ($ws.Range("A1").Value2 -ceq $expected) $ws.Range("A1").Value2
+    $ws.Range("A3").Formula2 = "=CSVRead_DNA(A1,TRUE)"
+    $v = $ws.Range("A3:B4").Value2
+    Check "worksheet: CSVRead_DNA spills a converted 2x2" ($v[1, 1] -eq "a" -and $v[2, 1] -eq 1.5 -and $v[2, 2] -eq 45322) ($v | Out-String)
+    $ws.Range("A6").Formula2 = "=CSVWrite_DNA(1,,,,,"""")"
+    Check "worksheet: error string" ($ws.Range("A6").Value2 -eq "#CSVWrite: Delimiter must have at least one character!") $ws.Range("A6").Value2
+    $ws.Range("A7").Formula2 = "=CSVRead_DNA(1/0)"
+    Check "worksheet: an error passed to a String parameter gives #VALUE!" ($ws.Range("A7").Text -eq "#VALUE!") $ws.Range("A7").Text
 
     # --- VBA path, late- and early-bound.
     $project = $wb.VBProject
@@ -129,15 +137,12 @@ try {
 
     foreach ($binding in @("Late", "Early")) {
         $s = [string](Invoke-WhenExcelReady { $excel.Run("'" + $wb.Name + "'!$moduleName.Smoke$binding") })
-        Write-Host "--- VBA $binding-bound:"
-        Write-Host $s
-        Check "VBA ${binding}: result is 1-based" ($s -match "array arg: \(1 To 4, 1 To 2\)") $s
-        Check "VBA ${binding}: Caller is COM" ($s -match "Caller=COM") $s
-        Check "VBA ${binding}: omitted argument arrives as null" ($s -match "omitted: .*DataType=\(none\)") $s
-        Check "VBA ${binding}: error string" ($s -match "error: scalar: #CSVReadWriteSmokeTest: .*!") $s
-        # The core sees a VBA array with its own bounds: Array(1, 2, 3) is (0 To 2), a(1 To 2, 1 To 3) is 1-based.
-        $expectedShape = $(if ($binding -eq "Late") { "DataShape=\(0 To 2\)" } else { "DataShape=\(1 To 2, 1 To 3\)" })
-        Check "VBA ${binding}: array argument keeps its bounds" ($s -match $expectedShape) $s
+        $r = @{}
+        foreach ($line in $s -split "`n") { $k, $val = $line -split "\|", 2; $r[$k] = $val }
+        Check "VBA ${binding}: CSVRead result is 1-based and converted" ($r["read"] -eq "(1 To 2, 1 To 2) String:a String:b Double:1 Date:$((Get-Date -Year 2024 -Month 1 -Day 31).ToShortDateString())") $r["read"]
+        Check "VBA ${binding}: HeaderRow returned ByRef" ($r["headerrow"] -eq "(1 To 1, 1 To 2) String:a String:b") $r["headerrow"]
+        Check "VBA ${binding}: CSVWrite of a 1-D array" ($r["write"] -eq '1\n"x"\nTrue\n') $r["write"]
+        Check "VBA ${binding}: error string" ($r["error"] -eq "#CSVWrite: Delimiter must have at least one character!") $r["error"]
     }
 
     Invoke-WhenExcelReady { $wb.Close($false) }

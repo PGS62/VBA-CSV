@@ -19,9 +19,6 @@ namespace CSVReadWrite.AddIn
     [InterfaceType(ComInterfaceType.InterfaceIsDual)]
     public interface ICSVReadWriteComServer
     {
-        // TEMPORARY (Phase 1): see Core\SmokeTest.cs.
-        object CSVReadWriteSmokeTest([Optional] object Data);
-
         // Same parameters, in the same order and with the same defaults, as the VBA CSVRead.
         // (Defaults as attributes, not C# "= value", which C# won't allow before the
         // [Optional] ref HeaderRow.)
@@ -65,11 +62,6 @@ namespace CSVReadWrite.AddIn
     [ComDefaultInterface(typeof(ICSVReadWriteComServer))]
     public class ComServer : ICSVReadWriteComServer
     {
-        public object CSVReadWriteSmokeTest(object Data)
-        {
-            return ForVba(Core.SmokeTest.Run(FromVba(Data), "COM"));
-        }
-
         public object CSVRead(string FileName, object ConvertTypes, object Delimiter, bool IgnoreRepeated,
             string DateFormat, string Comment, bool IgnoreEmptyLines, int HeaderRowNum, int SkipToRow,
             object SkipToCol, int NumRows, object NumCols, object TrueStrings, object FalseStrings,

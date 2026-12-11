@@ -14,6 +14,8 @@ namespace CSVReadWrite.AddIn.Core
         internal int LowerBound;
         // Longest string a cell can hold (VBA's MaxStringLengthInArray).
         internal int MaxStringLength = 32767;
+        // Called by Excel's Function Wizard, which evaluates the formula on every keystroke.
+        internal bool InFunctionWizard;
 
         internal static readonly CallContext Com = new CallContext { FromWorksheet = false, LowerBound = 1 };
     }
@@ -22,11 +24,6 @@ namespace CSVReadWrite.AddIn.Core
     internal static class CsvReader
     {
         internal const string FunctionName = "CSVRead";
-
-        // TEMPORARY timing diagnostics (seconds) of the last call: reading and decoding the
-        // file, parsing, and building the result.
-        internal static double DiagRead, DiagParse, DiagAssemble;
-        private static readonly System.Diagnostics.Stopwatch DiagWatch = new System.Diagnostics.Stopwatch();
 
         // As the VBA: errors are returned as a string "#CSVRead: <description>!". headerRow is
         // the VBA's ByRef HeaderRow: set only where the VBA sets it.
@@ -168,6 +165,10 @@ namespace CSVReadWrite.AddIn.Core
             if (comment.IndexOf('"') >= 0 || comment.IndexOf('\n') >= 0) throw new CsvException(errComment);
             // End of input validation
 
+            // As the VBA: in the Function Wizard, invalid arguments give their error above, but
+            // the file isn't read.
+            if (context.InFunctionWizard) return "#Disabled in Function Wizard!";
+
             if (notDelimited)
             {
                 headerRow = null;
@@ -191,14 +192,10 @@ namespace CSVReadWrite.AddIn.Core
                     if (ts.EmptyFile) throw new CsvException(errFileEmpty);
                     // (The VBA reads the whole file here when SkipToRow = 1 and NumRows = 0;
                     // ParseCSVContents reads it whole whenever NumRows = 0, with the same result.)
-                    DiagWatch.Restart();
-                    DiagRead = 0;
                     pr = Parser.ParseCSVContents(null, ts, Vba.DQ, strDelimiter, comment,
                         ignoreEmptyLines, ignoreRepeated, skipToRow, headerRowNum, numRows, estNumChars, ref headerRow);
                 }
             }
-            DiagParse = DiagWatch.Elapsed.TotalSeconds - DiagRead;
-            DiagWatch.Restart();
             string[,] hr = pr.HeaderRow;
 
             int numColsInReturn;
@@ -388,7 +385,6 @@ namespace CSVReadWrite.AddIn.Core
                 }
             }
 
-            DiagAssemble = DiagWatch.Elapsed.TotalSeconds;
             return ret;
         }
 

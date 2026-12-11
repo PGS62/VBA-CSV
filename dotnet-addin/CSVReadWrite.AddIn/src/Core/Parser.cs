@@ -361,9 +361,7 @@ namespace CSVReadWrite.AddIn.Core
                 _stream = stream;
                 if (numRows == 0)
                 {
-                    var watch = System.Diagnostics.Stopwatch.StartNew();
                     text = stream.ReadAllTerminated(out origLen);
-                    CsvReader.DiagRead = watch.Elapsed.TotalSeconds;
                 }
                 else
                 {
