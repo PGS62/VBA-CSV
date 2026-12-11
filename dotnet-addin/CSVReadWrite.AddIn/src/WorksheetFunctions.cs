@@ -207,7 +207,8 @@ namespace CSVReadWrite.AddIn
         }
 
         // An argument that VBA could not have coerced to its parameter's type: the function
-        // returns Value, as Excel does for a VBA UDF (an error passed in is returned as it is).
+        // returns Value (#VALUE!), as Excel does for a VBA UDF. That includes an error value
+        // passed to a String, Boolean or Long parameter: #VALUE!, not the error itself.
         private sealed class ArgumentErrorException : Exception
         {
             internal readonly object Value;
@@ -227,7 +228,7 @@ namespace CSVReadWrite.AddIn
         {
             if (arg is ExcelMissing) return defaultValue;
             if (arg is ExcelEmpty) return "";
-            if (arg is ExcelError) throw new ArgumentErrorException(arg);
+            if (arg is ExcelError) throw new ArgumentErrorException(ExcelError.ExcelErrorValue);
             if (arg is string) return (string)arg;
             if (arg is bool) return (bool)arg ? "True" : "False";
             if (arg is double) return ((double)arg).ToString("G15", CultureInfo.CurrentCulture);
@@ -238,7 +239,7 @@ namespace CSVReadWrite.AddIn
         private static bool ToBoolArg(object arg)
         {
             if (IsOmitted(arg)) return false;
-            if (arg is ExcelError) throw new ArgumentErrorException(arg);
+            if (arg is ExcelError) throw new ArgumentErrorException(ExcelError.ExcelErrorValue);
             if (arg is bool) return (bool)arg;
             if (arg is double) return (double)arg != 0;
             bool b;
@@ -250,7 +251,7 @@ namespace CSVReadWrite.AddIn
         private static int ToLongArg(object arg, int defaultValue)
         {
             if (IsOmitted(arg)) return defaultValue;
-            if (arg is ExcelError) throw new ArgumentErrorException(arg);
+            if (arg is ExcelError) throw new ArgumentErrorException(ExcelError.ExcelErrorValue);
             double d;
             if (arg is double) d = (double)arg;
             else if (arg is bool) d = (bool)arg ? -1 : 0;
