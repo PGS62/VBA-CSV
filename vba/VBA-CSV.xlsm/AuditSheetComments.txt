@@ -1,22 +1,25 @@
 ﻿Version	Date	Time	Author	Comment
-267	11-Dec-2026	12:06	Philip Swannell	Added additional test on sheety CSVWriteTests for QuoteAllStrings bassed as a blank cell.
+270	11-Dec-2026	13:59	Philip Swannell	Fixed formulas calling CSVRead giving a #NAME? error.
+269	11-Dec-2026	13:48	Philip Swannell	Added worksheet CSVReadTests to test calling the two read functions from worksheet formulas as opposed to calling from VBA or VBA via com. The sheet was mostly written by Claude (as a tsv file).
+268	11-Dec-2026	13:06	Philip Swannell	Amended sheet DataParsingTest to test both the C# and VBA implementations.
+267	11-Dec-2026	12:06	Philip Swannell	Added additional test on sheet CSVWriteTests for QuoteAllStrings based as a blank cell.
 266	11-Dec-2026	11:48	Philip Swannell	Amended CSVWriteTests to test both the VBA and C# functions.
 265	11-Dec-2026	11:18	Philip Swannell	CSVWrite fixes: DateTimeFormat "ISOZ" no longer writes a colon after the T, and puts the time zone in the format as literal text; Encoding "UTF8NOBOM" (without hyphen) now writes UTF-8, not UTF-16; with Encoding "ANSI", characters that the system's code page can't represent now give an error instead of being silently replaced (WriteWrap and CanWriteCharToAscii removed). RoundTripTest takes SilentMode and Implementation like RunTests, and for the C# add-in also tests Doubles at full precision. Test failure messages show non-ASCII characters as \uXXXX.
 264	11-Dec-2026	09:59	Philip Swannell	Performance: CSVRead no longer copies the file's contents three times while reading it (ReadAllFromStream and ParseCSVContents are now Subs that work on the caller's string). About 4% faster on a 327 MB file, with much lower peak memory.
 263	10-Dec-2026	19:09	Philip Swannell	Fixed bug: a field starting with a non-default DecimalSeparator (e.g. ",5") was never converted to a number (AscSeparator was never set). Tests can now be run against the C# add-in as well as the VBA: RunTestsSilently(1) calls CSVRead through the add-in's COM server (CSVReadImpl, g_Implementation).
 262	10-Dec-2026	17:07	Philip Swannell	Fixed bugs in CSVRead found while porting to C#: IgnoreRepeated at the start of a line (completing the fix in version 261), TrimFields not reset for column-by-column ConvertTypes, empty and very small UTF-8/UTF-16 files, files shorter than a multi-character delimiter with NumRows, header-name lookup with SkipToCol > 1, and NumCols beyond the header row with SkipToCol > 1.
-261	10-Dec-2026	16:11	Philip Swannell	Fixed bug in method Unquote. Fixed bug in handling "ignore repeated delimiters whebn delimiter has more thanone character".
+261	10-Dec-2026	16:11	Philip Swannell	Fixed bug in method Unquote. Fixed bug in handling "ignore repeated delimiters when delimiter has more than one character".
 260	10-Dec-2026	14:22	Philip Swannell	Fixed typo in methods RegisterCSVWrite and RegisterCSVRead.
-259	26-Aug-2026	15:15	Philip Swannell	Performance improvement of approx 6% (113Mb file, mostly numeric) aided by Claude Sonnet 5.
-258	10-Sep-2025	12:55	Philip Swannell	Ran performance measurements, generating worksheet 'Performace (11)'.
+259	26-Aug-2026	15:15	Philip Swannell	Performance improvement of approx. 6% (113Mb file, mostly numeric) aided by Claude Sonnet 5.
+258	10-Sep-2025	12:55	Philip Swannell	Ran performance measurements, generating worksheet 'Performance (11)'.
 257	10-Sep-2025	11:47	Philip Swannell	Replaced use of function TypeName with TypeOf.
 256	10-Sep-2025	10:29	Philip Swannell	When NumRows or NumCols are such that the returned array has more rows or columns than the file then the additional rows/columns are now padded with ShowMissingsAs rather than Empty.
 255	01-Jul-2024	10:54	Philip Swannell	Rebased tests 145 and 221.
 254	27-Jun-2024	16:58	Philip Swannell	Can now test CSVWrite when host application is Word/Outlook.
 253	26-Jun-2024	18:01	Philip Swannell	Updated definition of constant Err_Encoding in method ParseEncoding.
-252	26-Jun-2024	16:36	Philip Swannell	Further changes to make testing on Word, Powerpoint etc. easier.
+252	26-Jun-2024	16:36	Philip Swannell	Further changes to make testing on Word, PowerPoint etc. easier.
 251	26-Jun-2024	16:02	Philip Swannell	Changes in other modules to make it simpler to run tests when the host application is not Excel. Bumped to 0.31.
-250	26-Jun-2024	14:31	Philip Swannell	Changes so that the code of modCSVReadWrite compiles when the host application is Word or Powerpoint rather than Excel.
+250	26-Jun-2024	14:31	Philip Swannell	Changes so that the code of modCSVReadWrite compiles when the host application is Word or PowerPoint rather than Excel.
 249	02-Dec-2023	09:43	Philip Swannell	Bumped to 0.30.
 248	02-Dec-2023	09:20	Philip Swannell	SCVWrite now supports UTF-8NOBOM and UTF-16NOBOM as Encoding argument.
 247	26-Oct-2023	12:18	Philip Swannell	Code comments only.
