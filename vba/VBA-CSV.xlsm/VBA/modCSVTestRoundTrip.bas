@@ -8,6 +8,9 @@ Attribute VB_Name = "modCSVTestRoundTrip"
 
 Option Explicit
 
+'Descriptions of the first few failures in the current run of RoundTripTest
+Private m_FailureLog As String
+
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : RoundTripTest
 ' Purpose    : Tests multiple times that CSVRead correctly round-trips data previously saved to disk by CSVWrite.
@@ -19,8 +22,14 @@ Option Explicit
 '           *  That Encoding is automatically detected.
 '           *  That line endings are automatically detected.
 'Results are printed to the VBA immediate window, if a difference is detected.
+' Parameters :
+'  SilentMode    : If True, no dialogs: the test runs without asking first, and an error is returned as "ERROR ..."
+'                  rather than shown.
+'  Implementation: The implementation of CSVRead and CSVWrite that the tests call: 0 = VBA, 1 = the C# add-in through
+'                  COM (see g_Implementation in modCSVTestDeps).
+' Returns    : A summary line, then the first few failures.
 ' -----------------------------------------------------------------------------------------------------------------------
-Public Sub RoundTripTest()
+Public Function RoundTripTest(Optional SilentMode As Boolean, Optional Implementation As Long = 0) As String
 
     Dim AllowLineFeed As Variant
     Dim Data As Variant
@@ -51,7 +60,11 @@ Public Sub RoundTripTest()
         "Note this will generate 4,968 files in folder" & vbLf & _
         Environ$("Temp") & "\VBA-CSV\RoundTripTests"
 
-    If MsgBox(Prompt, vbOKCancel + vbQuestion, Title) <> vbOK Then Exit Sub
+    If Not SilentMode Then
+        If MsgBox(Prompt, vbOKCancel + vbQuestion, Title) <> vbOK Then Exit Function
+    End If
+    g_Implementation = Implementation
+    m_FailureLog = ""
 
     ThrowIfError CreatePath(Folder)
     
@@ -100,7 +113,9 @@ Public Sub RoundTripTest()
                             RoundTripTestCore Folder, CStr(OS), Data, CStr(DateFormat), CStr(Encoding), CStr(OS), CStr(Delimiter), ExtraInfo, WhatDiffers, NumPassed, NumFailed
                         Next AllowLineFeed
 
-                        For k = 1 To 4
+                        'k = 5, Doubles at full precision, only for the C# add-in: it writes the shortest text that
+                        'reads back exactly, where the VBA's CStr writes 15 significant digits.
+                        For k = 1 To IIf(Implementation = impl_COM, 5, 4)
                             NumTests = NumTests + 1
                             If k = 1 Then
                                 Data = RandomBooleans(CLng(NRows), CLng(NCols))
@@ -114,6 +129,9 @@ Public Sub RoundTripTest()
                             ElseIf k = 4 Then
                                 Data = RandomLongs(CLng(NRows), CLng(NCols))
                                 ExtraInfo = "Test " & CStr(NumTests) & " " & "RandomLongs"
+                            ElseIf k = 5 Then
+                                Data = RandomDoubles(CLng(NRows), CLng(NCols), True)
+                                ExtraInfo = "Test " & CStr(NumTests) & " " & "RandomDoublesFullPrecision"
                             End If
                             RoundTripTestCore Folder, CStr(OS), Data, CStr(DateFormat), CStr(Encoding), _
                                 CStr(OS), CStr(Delimiter), ExtraInfo, WhatDiffers, NumPassed, NumFailed
@@ -124,21 +142,31 @@ Public Sub RoundTripTest()
             Next Delimiter
         Next Encoding
     Next OS
+    g_Implementation = impl_VBA
     Debug.Print "Finished. NumPassed = " & Format$(NumPassed, "###,##0") & " NumFailed = " & Format$(NumFailed, "###,##0")
-    If NumFailed = 0 Then
-        Prompt = "Finished, all " & Format$(NumPassed, "###,##0") & " tests passed"
-        MsgBox Prompt, vbOKOnly + vbInformation, Title
-    Else
-        Prompt = "Finished, " & Format$(NumPassed, "###,##0") & " tests passed, and " & Format$(NumFailed, "###,##0") & " tests failed. See VBA immediate window for details."
-        MsgBox Prompt, vbOKOnly + vbCritical, Title
+    If Not SilentMode Then
+        If NumFailed = 0 Then
+            Prompt = "Finished, all " & Format$(NumPassed, "###,##0") & " tests passed"
+            MsgBox Prompt, vbOKOnly + vbInformation, Title
+        Else
+            Prompt = "Finished, " & Format$(NumPassed, "###,##0") & " tests passed, and " & Format$(NumFailed, "###,##0") & " tests failed. See VBA immediate window for details."
+            MsgBox Prompt, vbOKOnly + vbCritical, Title
+        End If
     End If
 
     Application.StatusBar = False
+    RoundTripTest = "NumPassed " & NumPassed & ", NumFailed " & NumFailed & m_FailureLog
 
-    Exit Sub
+    Exit Function
 ErrHandler:
-    MsgBox ReThrow("RoundTripTest", Err, True), vbCritical
-End Sub
+    g_Implementation = impl_VBA
+    Application.StatusBar = False
+    If SilentMode Then
+        RoundTripTest = "ERROR " & ReThrow("RoundTripTest", Err, True)
+    Else
+        MsgBox ReThrow("RoundTripTest", Err, True), vbCritical
+    End If
+End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : RoundTripTestCore
@@ -178,7 +206,7 @@ Private Sub RoundTripTestCore(Folder As String, OS As String, ByVal Data As Vari
         DateTimeFormat = DateFormat & " hh:mm:ss"
     End If
 
-    ThrowIfError CSVWrite(Data, FileName, True, DateFormat, DateTimeFormat, Delimiter, Encoding, EOL)
+    ThrowIfError CSVWriteImpl(Data, FileName, True, DateFormat, DateTimeFormat, Delimiter, Encoding, EOL)
     
     Select Case Delimiter
         Case vbTab, ",", "|", ";", ":"
@@ -188,7 +216,7 @@ Private Sub RoundTripTestCore(Folder As String, OS As String, ByVal Data As Vari
     End Select
     
     'The Call to CSVRead has to infer both Encoding and EOL, and in most cases must infer the delimiter
-    DataReadBack = CSVRead(FileName, ConvertTypes, DelimiterForRead, DateFormat:=DateFormat, ShowMissingsAs:=Empty, TrueStrings:=CStr(True), FalseStrings:=CStr(False))
+    DataReadBack = CSVReadImpl(FileName, ConvertTypes, DelimiterForRead, DateFormat:=DateFormat, ShowMissingsAs:=Empty, TrueStrings:=CStr(True), FalseStrings:=CStr(False))
     Passed = ArraysIdentical(Data, DataReadBack, True, PermitBaseDifference, WhatDiffers)
     
     'Code to test the test
@@ -201,10 +229,14 @@ Private Sub RoundTripTestCore(Folder As String, OS As String, ByVal Data As Vari
     (the CSV spec allows a final line feed to be either present or absent)
     Dim FileName2 As String, Data2
     FileName2 = Left(FileName, Len(FileName) - 4) & "_ReadAndRewritten.csv"
-    Data2 = CSVRead(FileName, "K", Delimiter, , , , , , , , , , , , , , Encoding)
-    ThrowIfError CSVWrite(Data2, FileName2, "Raw", , , Delimiter, Encoding)
-    If Not ArraysIdentical(CSVRead(FileName, , False), CSVRead(FileName2, , False)) Then
+    Data2 = CSVReadImpl(FileName, "K", Delimiter, , , , , , , , , , , , , , Encoding)
+    ThrowIfError CSVWriteImpl(Data2, FileName2, "Raw", , , Delimiter, Encoding)
+    Dim Lines1 As Variant, Lines2 As Variant
+    Lines1 = CSVReadImpl(FileName, , False)
+    Lines2 = CSVReadImpl(FileName2, , False)
+    If Not ArraysIdentical(Lines1, Lines2) Then
         Passed = False
+        WhatDiffers = WhatDiffers & " Re-writing the file read with ConvertTypes ""K"" with QuoteAllStrings ""Raw"" changed it."
     End If
     
     If Passed Then
@@ -214,6 +246,7 @@ Private Sub RoundTripTestCore(Folder As String, OS As String, ByVal Data As Vari
         Debug.Print "Round trip failed for: '" & FileName & "'"
         Debug.Print WhatDiffers
         NumFailed = NumFailed + 1
+        If NumFailed <= 20 Then m_FailureLog = m_FailureLog & vbLf & "Round trip failed for '" & FileName & "': " & WhatDiffers
     End If
 
     NumDone = NumPassed + NumFailed
@@ -343,18 +376,27 @@ ErrHandler:
     ReThrow "RandomDouble", Err
 End Function
 
-Private Function RandomDoubles(NumRows As Long, NumCols As Long)
+Private Function RandomDoubles(NumRows As Long, NumCols As Long, Optional FullPrecision As Boolean)
 
     Dim i As Long
     Dim j As Long
     Dim Result() As Double
-    
+
     On Error GoTo ErrHandler
-    
+
     ReDim Result(1 To NumRows, 1 To NumCols)
     For i = 1 To NumRows
         For j = 1 To NumCols
-            Result(i, j) = RandomDouble()
+            If FullPrecision Then
+                'Most need 16 or 17 significant digits; also sums such as 0.1 + 0.2 (= 0.30000000000000004)
+                If Rnd() < 0.2 Then
+                    Result(i, j) = Int(Rnd() * 10) / 10 + Int(Rnd() * 10) / 10
+                Else
+                    Result(i, j) = (Rnd() - 0.5) * 2 * 10 ^ ((Rnd() - 0.5) * 20) / 3
+                End If
+            Else
+                Result(i, j) = RandomDouble()
+            End If
         Next j
     Next i
     RandomDoubles = Result

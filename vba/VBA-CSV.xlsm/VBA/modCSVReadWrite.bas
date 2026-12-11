@@ -2777,7 +2777,9 @@ Private Function ISOZFormatString() As String
 7         Else
 8             RightChars = "-" & Format$(Abs(TimeZone), "hh:mm")
 9         End If
-10        ISOZFormatString = "yyyy-mm-ddT:hh:mm:ss" & RightChars
+          'The time zone in double quotes, as literal text in the format string, else Format$ would read its digits and
+          'colon as format codes
+10        ISOZFormatString = "yyyy-mm-ddThh:mm:ss""" & RightChars & """"
 
 11        Exit Function
 ErrHandler:
@@ -3170,8 +3172,8 @@ End Function
 ' Delimiter : The delimiter string, if omitted defaults to a comma. Delimiter may have more than one
 '             character.
 ' Encoding  : Allowed entries are `ANSI` (the default), `UTF-8`, `UTF-16`, `UTF-8NOBOM` and `UTF-16NOBOM`.
-'             An error will result if this argument is `ANSI` but Data contains characters with code point
-'             above 127.
+'             An error will result if this argument is `ANSI` but Data contains characters that the
+'             system's ANSI code page (usually Windows-1252) cannot represent.
 ' EOL       : Sets the file's line endings. Enter `Windows`, `Unix` or `Mac`. Also supports the line-ending
 '             characters themselves (ascii 13 + ascii 10, ascii 10, ascii 13) or the strings `CRLF`, `LF`
 '             or `CR`. The default is `Windows` if FileName is provided, or `Unix` if not. The last line of
@@ -3341,7 +3343,7 @@ Private Function SaveTextFile(FileName As String, FileContents As String, Encodi
 12            Case "UTF8NOBOM", "UTF16NOBOM"
                   ' Adapted from https://stackoverflow.com/questions/52339439/how-to-create-utf-16-file-in-vbscript
 
-13                If UCase(Encoding) = "UTF-8NOBOM" Then
+13                If InStr(Encoding, "8") > 0 Then
 14                    CharSet = "utf-8"
 15                    BOMLength = 3
 16                Else
@@ -3377,6 +3379,19 @@ Private Function SaveTextFile(FileName As String, FileContents As String, Encodi
 37                SaveTextFile = FileName
 
 38            Case "ANSI", ""
+                  'FileSystemObject would silently replace characters that the ANSI code page lacks (e.g. Greek beta by
+                  'German sharp s), so check first: converting to the code page and back changes such characters.
+                  Dim RoundTripped As String
+                  Dim k As Long
+                  RoundTripped = StrConv(StrConv(FileContents, vbFromUnicode), vbUnicode)
+                  If RoundTripped <> FileContents Then
+                      For k = 1 To Len(FileContents)
+                          If Mid$(RoundTripped, k, 1) <> Mid$(FileContents, k, 1) Then Exit For
+                      Next k
+                      Throw "Data contains characters that cannot be written to an ascii file (first found is '" & _
+                          Mid$(FileContents, k, 1) & "' with unicode character code " & AscW(Mid$(FileContents, k, 1)) & _
+                          "). Try calling CSVWrite with argument Encoding as ""UTF-8"" or ""UTF-16"""
+                  End If
 39                If m_FSO Is Nothing Then Set m_FSO = New Scripting.FileSystemObject
                   Dim ED As String
                   Dim EN As Long
@@ -3385,7 +3400,7 @@ Private Function SaveTextFile(FileName As String, FileContents As String, Encodi
 42                EN = Err.Number: ED = Err.Description
 43                On Error GoTo ErrHandler
 44                If EN <> 0 Then Throw "Error '" & ED & "' when attempting to create file '" + FileName + "'"
-45                WriteWrap Stream, FileContents
+45                Stream.Write FileContents
 46                Stream.Close: Set Stream = Nothing
 47                SaveTextFile = FileName
 48            Case Else
@@ -3685,54 +3700,6 @@ Private Function Encode(ByVal x As Variant, QuoteSimpleStrings As Boolean, Quote
 31        Exit Function
 ErrHandler:
 32        ReThrow "Encode", Err
-End Function
-
-' -----------------------------------------------------------------------------------------------------------------------
-' Procedure  : WriteWrap
-' Purpose    : Wrapper to TextStream.Write[Line] to give more informative error message than "invalid procedure call or
-'              argument" if the error is caused by attempting to write illegal characters to a stream opened with
-'              TriStateFalse.
-' -----------------------------------------------------------------------------------------------------------------------
-Private Sub WriteWrap(t As TextStream, text As String)
-
-          Dim ErrDesc As String
-          Dim ErrNum As Long
-          Dim i As Long
-
-1         On Error GoTo ErrHandler
-2         t.Write text
-3         Exit Sub
-
-ErrHandler:
-4         ErrNum = Err.Number
-5         If ErrNum = 5 Then
-6             For i = 1 To Len(text)
-7                 If Not CanWriteCharToAscii(Mid$(text, i, 1)) Then
-8                     ErrDesc = "Data contains characters that cannot be written to an ascii file (first found is '" & _
-                          Mid$(text, i, 1) & "' with unicode character code " & AscW(Mid$(text, i, 1)) & _
-                          "). Try calling CSVWrite with argument Encoding as ""UTF-8"" or ""UTF-16"""
-9                     Throw ErrDesc
-10                    Exit For
-11                End If
-12            Next i
-13        End If
-14        ReThrow "WriteWrap", Err
-End Sub
-
-' -----------------------------------------------------------------------------------------------------------------------
-' Procedure  : CanWriteCharToAscii
-' Purpose    : Not all characters for which AscW(c) < 255 can be written to an ascii file. If AscW(c) is in the following
-'              list then they cannot:
-'             128,130,131,132,133,134,135,136,137,138,139,140,142,145,146,147,148,149,150,151,152,153,154,155,156,158,159
-' -----------------------------------------------------------------------------------------------------------------------
-Private Function CanWriteCharToAscii(c As String) As Boolean
-          Dim code As Long
-1         code = AscW(c)
-2         If code > 255 Or code < 0 Then
-3             CanWriteCharToAscii = False
-4         Else
-5             CanWriteCharToAscii = Chr$(AscW(c)) = c
-6         End If
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
@@ -4556,8 +4523,8 @@ Public Sub RegisterCSVWrite()
 8         ArgDescs(6) = "The delimiter string, if omitted defaults to a comma. Delimiter may have more than one " & _
               "character."
 9         ArgDescs(7) = "Allowed entries are `ANSI` (the default), `UTF-8`, `UTF-16`, `UTF-8NOBOM` and `UTF-16NOBOM`. An " & _
-              "error will result if this argument is `ANSI` but Data contains characters with code point above " & _
-              "127."
+              "error will result if this argument is `ANSI` but Data contains characters that the system's ANSI " & _
+              "code page cannot represent."
 10        ArgDescs(8) = "Sets the file's line endings. Enter `Windows`, `Unix` or `Mac`. Also supports the line-ending " & _
               "characters themselves or the strings `CRLF`, `LF` or `CR`. The default is `Windows` if FileName " & _
               "is provided, or `Unix` if not."

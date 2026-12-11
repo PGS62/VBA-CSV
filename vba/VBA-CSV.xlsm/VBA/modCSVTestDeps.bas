@@ -62,6 +62,30 @@ Public Function CSVReadImpl(ByVal FileName As String, Optional ByVal ConvertType
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : CSVWriteImpl
+' Purpose    : CSVWrite, as implemented by g_Implementation. Same arguments as CSVWrite.
+' -----------------------------------------------------------------------------------------------------------------------
+Public Function CSVWriteImpl(ByVal Data As Variant, Optional ByVal FileName As String, _
+          Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As String = "YYYY-MM-DD", _
+          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String = ",", _
+          Optional ByVal Encoding As String = "ANSI", Optional ByVal EOL As String = vbNullString, _
+          Optional TrueString As String = "True", Optional FalseString As String = "False") As String
+
+          Static ComServer As Object
+          Dim Result As String
+
+1         If g_Implementation = impl_COM Then
+2             If ComServer Is Nothing Then Set ComServer = CreateObject("CSVReadWrite.ComServer")
+3             Result = ComServer.CSVWrite(Data, FileName, QuoteAllStrings, DateFormat, DateTimeFormat, Delimiter, Encoding, _
+                  EOL, TrueString, FalseString)
+4         Else
+5             Result = CSVWrite(Data, FileName, QuoteAllStrings, DateFormat, DateTimeFormat, Delimiter, Encoding, EOL, _
+                  TrueString, FalseString)
+6         End If
+7         CSVWriteImpl = Result
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : CSVReadFormulaName
 ' Purpose    : The worksheet function to use in test formulas: the add-in registers its CSVRead as CSVRead_DNA, so
 '              that it doesn't clash with this workbook's own (VBA) CSVRead.
@@ -892,6 +916,33 @@ ErrHandler:
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : Printable
+' Purpose    : CStr(x), but with each character of a string that isn't printable ASCII (codes 32 to 126) shown as \u and
+'              its code in four hex digits (e.g. Greek beta as \u03B2, a line feed as \u000A), since the VBA Immediate
+'              window shows such characters as "?".
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function Printable(x As Variant) As String
+    Dim c As Long
+    Dim i As Long
+    Dim Res As String
+    Dim s As String
+    If VarType(x) <> vbString Then
+        Printable = CStr(x)
+        Exit Function
+    End If
+    s = x
+    For i = 1 To Len(s)
+        c = AscW(Mid$(s, i, 1)) And &HFFFF&
+        If c >= 32 And c <= 126 Then
+            Res = Res & Mid$(s, i, 1)
+        Else
+            Res = Res & "\u" & Right$("000" & Hex$(c), 4)
+        End If
+    Next i
+    Printable = Res
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure : ArraysIdentical
 ' Purpose   : Returns TRUE if the two input arrays are identical. That is, they are the same size and
 '             shape and every pair of elements are equal.
@@ -949,8 +1000,8 @@ Public Function ArraysIdentical(ByVal Array1 As Variant, ByVal Array2 As Variant
                     NumDiff = NumDiff + 1
                     If NumDiff = 1 Then
                         WhatDiffers = "first difference at " & CStr(i) & "," & CStr(j) & ": " & _
-                            TypeName(Array1(i, j)) & " '" & CStr(Array1(i, j)) & "' vs " & _
-                            TypeName(Array2(i + rN, j + cN)) & " '" & CStr(Array2(i + rN, j + cN)) & "' SafeSubtract = " & SafeSubtract(Array1(i, j), Array2(i + rN, j + cN))
+                            TypeName(Array1(i, j)) & " '" & Printable(Array1(i, j)) & "' vs " & _
+                            TypeName(Array2(i + rN, j + cN)) & " '" & Printable(Array2(i + rN, j + cN)) & "' SafeSubtract = " & SafeSubtract(Array1(i, j), Array2(i + rN, j + cN))
                     End If
                     ArraysIdentical = False
                 Else
