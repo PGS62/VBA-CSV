@@ -90,6 +90,11 @@ namespace CSVReadWrite.AddIn
             {
                 return ex.Value;
             }
+            catch (Exception ex)
+            {
+                // Not a bare #VALUE!: say what went wrong
+                return Errors.ErrorText(CsvReader.FunctionName, Errors.Describe(ex));
+            }
         }
 
         private const string CSVWriteDescription = "Creates a comma-separated file on disk containing Data. Any existing file of the same name is overwritten. If successful, the function returns FileName, otherwise an \"error string\" (starts with `#`, ends with `!`) describing what went wrong.";
@@ -122,7 +127,8 @@ namespace CSVReadWrite.AddIn
                 }
                 return ToExcelDna(CsvWriter.CSVWrite(data,
                     ToStringArg(FileName, ""),
-                    IsOmitted(QuoteAllStrings) ? (object)true : FromExcelDna(QuoteAllStrings),
+                    // Only omitted gives TRUE: a blank cell is an error, as in VBA (Empty)
+                    QuoteAllStrings is ExcelMissing ? (object)true : FromExcelDna(QuoteAllStrings),
                     ToStringArg(DateFormat, "YYYY-MM-DD"),
                     ToStringArg(DateTimeFormat, "ISO"),
                     ToStringArg(Delimiter, ","),
@@ -136,25 +142,57 @@ namespace CSVReadWrite.AddIn
             {
                 return ex.Value;
             }
+            catch (Exception ex)
+            {
+                // Not a bare #VALUE!: say what went wrong
+                return Errors.ErrorText(CsvWriter.FunctionName, Errors.Describe(ex));
+            }
         }
 
         // A range's Value (not Value2), read through Excel's object model as the VBA function's
         // Range argument is, so that cells formatted as dates stay dates. Errors arrive as Int32
-        // 0x800A0000 | code, as through COM.
+        // 0x800A0000 | code, as through COM. (Of a reference with several areas, the first, as
+        // Range.Value.) The address is built here: the C API's xlfReftext is only for macro-type
+        // functions, and CSVWrite_DNA isn't one.
         private static object ReferenceValue(ExcelReference reference)
         {
-            string address = (string)XlCall.Excel(XlCall.xlfReftext, reference, true);
-            object app = ExcelDnaUtil.Application;
-            object range = app.GetType().InvokeMember("Range", System.Reflection.BindingFlags.GetProperty, null, app, new object[] { address });
+            // "[Book1.xlsx]Sheet1"
+            string sheetName = (string)XlCall.Excel(XlCall.xlSheetNm, reference);
+            int close = sheetName.IndexOf(']');
+            string bookName = sheetName.Substring(1, close - 1);
+            string worksheetName = sheetName.Substring(close + 1);
+            string address = A1(reference.RowFirst, reference.ColumnFirst) + ":" + A1(reference.RowLast, reference.ColumnLast);
+
+            var toRelease = new System.Collections.Generic.List<object>();
             try
             {
+                object workbooks = Get(ExcelDnaUtil.Application, "Workbooks", toRelease);
+                object workbook = Get(workbooks, "Item", toRelease, bookName);
+                object worksheets = Get(workbook, "Worksheets", toRelease);
+                object worksheet = Get(worksheets, "Item", toRelease, worksheetName);
+                object range = Get(worksheet, "Range", toRelease, address);
                 object value = range.GetType().InvokeMember("Value", System.Reflection.BindingFlags.GetProperty, null, range, null);
                 return ComServer.FromVba(value);
             }
             finally
             {
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
+                foreach (object o in toRelease) System.Runtime.InteropServices.Marshal.ReleaseComObject(o);
             }
+        }
+
+        private static object Get(object target, string property, System.Collections.Generic.List<object> toRelease, params object[] args)
+        {
+            object result = target.GetType().InvokeMember(property, System.Reflection.BindingFlags.GetProperty, null, target, args);
+            if (result != null && result.GetType().IsCOMObject) toRelease.Add(result);
+            return result;
+        }
+
+        // Zero-based row and column to an A1-style cell address, e.g. (0, 27) to "AB1".
+        private static string A1(int row, int column)
+        {
+            string letters = "";
+            for (int c = column + 1; c > 0; c = (c - 1) / 26) letters = (char)('A' + (c - 1) % 26) + letters;
+            return letters + (row + 1);
         }
 
         // TEMPORARY (Phase 1): see Core\SmokeTest.cs.
@@ -183,9 +221,12 @@ namespace CSVReadWrite.AddIn
         }
 
         // As VBA coerces a worksheet value passed to a String parameter.
+        // Omitted gives the default, but a blank cell gives "" (as in VBA, where the default
+        // applies only to an omitted argument), so e.g. a blank Delimiter is an error.
         private static string ToStringArg(object arg, string defaultValue)
         {
-            if (IsOmitted(arg)) return defaultValue;
+            if (arg is ExcelMissing) return defaultValue;
+            if (arg is ExcelEmpty) return "";
             if (arg is ExcelError) throw new ArgumentErrorException(arg);
             if (arg is string) return (string)arg;
             if (arg is bool) return (bool)arg ? "True" : "False";
