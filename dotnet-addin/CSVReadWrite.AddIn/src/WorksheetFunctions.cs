@@ -92,6 +92,71 @@ namespace CSVReadWrite.AddIn
             }
         }
 
+        private const string CSVWriteDescription = "Creates a comma-separated file on disk containing Data. Any existing file of the same name is overwritten. If successful, the function returns FileName, otherwise an \"error string\" (starts with `#`, ends with `!`) describing what went wrong.";
+
+        // Registered as CSVWrite_DNA, not CSVWrite, for the same reason as CSVRead_DNA.
+        [ExcelFunction(Name = "CSVWrite_DNA", Description = CSVWriteDescription, IsThreadSafe = false)]
+        public static object CSVWrite(
+            [ExcelArgument(Name = "Data", Description = "An array of data, or an Excel range. Elements may be strings, numbers, dates, Booleans, empty, Excel errors or null values. Data typically has two dimensions, but if Data has only one dimension then the output file has a single column, one field per row.", AllowReference = true)] object Data,
+            [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path. Alternatively, if FileName is omitted, then the function returns Data converted CSV-style to a string.")] object FileName,
+            [ExcelArgument(Name = "QuoteAllStrings", Description = "If TRUE (the default) then elements of Data that are strings are quoted before being written to file, other elements (Numbers, Booleans, Errors) are not quoted. If FALSE then the only elements of Data that are quoted are strings containing Delimiter, line feed, carriage return or double quote. If \"Raw\" then no strings are quoted.")] object QuoteAllStrings,
+            [ExcelArgument(Name = "DateFormat", Description = "A format string that determines how dates, including cells formatted as dates, appear in the file. If omitted, defaults to `yyyy-mm-dd`.")] object DateFormat,
+            [ExcelArgument(Name = "DateTimeFormat", Description = "Format for datetimes. Defaults to `ISO` which abbreviates `yyyy-mm-ddThh:mm:ss`. Use `ISOZ` for ISO8601 format with time zone the same as the PC's clock.")] object DateTimeFormat,
+            [ExcelArgument(Name = "Delimiter", Description = "The delimiter string, if omitted defaults to a comma. Delimiter may have more than one character.")] object Delimiter,
+            [ExcelArgument(Name = "Encoding", Description = "Allowed entries are `ANSI` (the default), `UTF-8`, `UTF-16`, `UTF-8NOBOM` and `UTF-16NOBOM`.")] object Encoding,
+            [ExcelArgument(Name = "EOL", Description = "Sets the file's line endings. Enter `Windows`, `Unix` or `Mac`. The default is `Windows` if FileName is provided, or `Unix` if not.")] object EOL,
+            [ExcelArgument(Name = "TrueString", Description = "How the Boolean value True is to be represented in the file. Optional, defaulting to \"True\".")] object TrueString,
+            [ExcelArgument(Name = "FalseString", Description = "How the Boolean value False is to be represented in the file. Optional, defaulting to \"False\".")] object FalseString)
+        {
+            if (ExcelDnaUtil.IsInFunctionWizard()) return FunctionWizardMessage;
+            try
+            {
+                object data;
+                if (Data is ExcelReference)
+                {
+                    data = ReferenceValue((ExcelReference)Data);
+                }
+                else
+                {
+                    data = FromExcelDna(Data);
+                }
+                return ToExcelDna(CsvWriter.CSVWrite(data,
+                    ToStringArg(FileName, ""),
+                    IsOmitted(QuoteAllStrings) ? (object)true : FromExcelDna(QuoteAllStrings),
+                    ToStringArg(DateFormat, "YYYY-MM-DD"),
+                    ToStringArg(DateTimeFormat, "ISO"),
+                    ToStringArg(Delimiter, ","),
+                    ToStringArg(Encoding, "ANSI"),
+                    ToStringArg(EOL, ""),
+                    ToStringArg(TrueString, "True"),
+                    ToStringArg(FalseString, "False"),
+                    Context));
+            }
+            catch (ArgumentErrorException ex)
+            {
+                return ex.Value;
+            }
+        }
+
+        // A range's Value (not Value2), read through Excel's object model as the VBA function's
+        // Range argument is, so that cells formatted as dates stay dates. Errors arrive as Int32
+        // 0x800A0000 | code, as through COM.
+        private static object ReferenceValue(ExcelReference reference)
+        {
+            string address = (string)XlCall.Excel(XlCall.xlfReftext, reference, true);
+            object app = ExcelDnaUtil.Application;
+            object range = app.GetType().InvokeMember("Range", System.Reflection.BindingFlags.GetProperty, null, app, new object[] { address });
+            try
+            {
+                object value = range.GetType().InvokeMember("Value", System.Reflection.BindingFlags.GetProperty, null, range, null);
+                return ComServer.FromVba(value);
+            }
+            finally
+            {
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(range);
+            }
+        }
+
         // TEMPORARY (Phase 1): see Core\SmokeTest.cs.
         [ExcelFunction(Name = Core.SmokeTest.FunctionName, Description = "Temporary toolchain test for the CSVReadWrite port.", IsHidden = true, IsThreadSafe = false)]
         public static object CSVReadWriteSmokeTest(

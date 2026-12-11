@@ -19,6 +19,8 @@ param(
     # ConvertTypes for the timings: FALSE (the default) or a string such as "NDB"
     [string]$ConvertTypes = "",
     [switch]$SkipComparison,
+    # Compare CSVWrite (instead of CSVRead)
+    [switch]$Write,
     # Don't load the XLL (the comparison only needs the COM server; the worksheet timings need it)
     [switch]$NoXll
 )
@@ -82,7 +84,14 @@ try {
     [void]$project.VBComponents.Import((Join-Path $work "modCompare.bas"))
     $book = "'" + $wb.Name + "'!"
 
-    if (-not $SkipComparison) {
+    if ($Write) {
+        Write-Host "Comparing VBA and C# CSVWrite ..."
+        $start = Get-Date
+        $log = Invoke-WhenExcelReady { $excel.Run($book + "modCompare.RunWriteComparisons") }
+        Write-Host $log
+        Write-Host ("Comparison took {0:N0} s" -f ((Get-Date) - $start).TotalSeconds)
+    }
+    elseif (-not $SkipComparison) {
         Write-Host "Comparing VBA and C# CSVRead on $testFolder ..."
         $start = Get-Date
         $log = Invoke-WhenExcelReady { $excel.Run($book + "modCompare.RunComparisons", $testFolder, $MaxBytesForVariants) }

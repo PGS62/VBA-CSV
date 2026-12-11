@@ -67,6 +67,79 @@ namespace CSVReadWrite.AddIn.Core
             double unused;
             return CDbl(s, out unused);
         }
+
+        [System.Runtime.InteropServices.DllImport("oleaut32.dll", ExactSpelling = true)]
+        private static extern int VarBstrFromR8(double dblIn, int lcid, uint dwFlags, out IntPtr pbstrOut);
+
+        [System.Runtime.InteropServices.DllImport("oleaut32.dll", ExactSpelling = true)]
+        private static extern int VarBstrFromR4(float fltIn, int lcid, uint dwFlags, out IntPtr pbstrOut);
+
+        [System.Runtime.InteropServices.DllImport("oleaut32.dll", ExactSpelling = true)]
+        private static extern int VarBstrFromCy(long cyIn, int lcid, uint dwFlags, out IntPtr pbstrOut);
+
+        private static string TakeBstr(int hr, IntPtr bstr)
+        {
+            if (hr != 0) return null;
+            try
+            {
+                return System.Runtime.InteropServices.Marshal.PtrToStringBSTR(bstr);
+            }
+            finally
+            {
+                System.Runtime.InteropServices.Marshal.FreeBSTR(bstr);
+            }
+        }
+
+        // VBA's CStr of a Double, Single and Currency (15, 7 and up to 4 decimal places).
+        internal static string CStr(double d)
+        {
+            IntPtr b;
+            return TakeBstr(VarBstrFromR8(d, LOCALE_USER_DEFAULT, 0, out b), b);
+        }
+
+        internal static string CStr(float f)
+        {
+            IntPtr b;
+            return TakeBstr(VarBstrFromR4(f, LOCALE_USER_DEFAULT, 0, out b), b);
+        }
+
+        internal static string CStrCurrency(decimal c)
+        {
+            IntPtr b;
+            return TakeBstr(VarBstrFromCy(decimal.ToOACurrency(c), LOCALE_USER_DEFAULT, 0, out b), b);
+        }
+
+        // A VARIANT holding a Date (VT_DATE): its OLE date double, passed as it is.
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Explicit, Size = 24)]
+        private struct DateVariant
+        {
+            [System.Runtime.InteropServices.FieldOffset(0)] internal ushort VarType;
+            [System.Runtime.InteropServices.FieldOffset(8)] internal double Value;
+        }
+
+        private const ushort VT_DATE = 7;
+
+        [System.Runtime.InteropServices.DllImport("oleaut32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling = true)]
+        private static extern int VarFormat(ref DateVariant pvarIn, string pstrFormat, int iFirstDay, int iFirstWeek, uint dwFlags, out IntPtr pbstrOut);
+
+        // VBA's Format$(date, format), with Format's defaults (vbSunday, vbFirstJan1). false where
+        // VBA raises an error.
+        internal static bool FormatDate(double date, string format, out string result)
+        {
+            var v = new DateVariant { VarType = VT_DATE, Value = date };
+            IntPtr bstr;
+            result = null;
+            if (VarFormat(ref v, format, 1, 1, 0, out bstr) != 0) return false;
+            try
+            {
+                result = System.Runtime.InteropServices.Marshal.PtrToStringBSTR(bstr);
+            }
+            finally
+            {
+                System.Runtime.InteropServices.Marshal.FreeBSTR(bstr);
+            }
+            return true;
+        }
     }
 
     // Helpers that reproduce VBA's own semantics where the port depends on them. The core
@@ -127,6 +200,9 @@ namespace CSVReadWrite.AddIn.Core
             if (x is ErrorValue) return "Error";
             if (x is DateTime || x is VbaDate) return "Date";
             if (x is decimal) return "Currency";
+            if (x is byte) return "Byte";
+            if (x is long) return "LongLong";
+            if (x is DBNull) return "Null";
             var arr = x as Array;
             if (arr != null)
             {

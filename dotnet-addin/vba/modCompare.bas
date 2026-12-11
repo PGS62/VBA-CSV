@@ -364,6 +364,195 @@ Private Sub CmpNumberAndDateText(k As Long)
     Cmp "numbers/dates " & k & " N, DecimalSeparator , " & Show(s), s, "N", Delimiter:=";", DecimalSeparator:=","
 End Sub
 
+' ===================================================================================================================
+' CSVWrite
+
+' Calls both implementations of CSVWrite with the same arguments and compares what they return (the CSV text, the file
+' name, or an error string). With FileName given, also compares the files' bytes.
+Public Sub CmpWrite(Desc As String, Data As Variant, Optional FileName As String, _
+    Optional QuoteAllStrings As Variant = True, Optional DateFormat As String = "YYYY-MM-DD", _
+    Optional DateTimeFormat As String = "ISO", Optional Delimiter As String = ",", _
+    Optional Encoding As String = "ANSI", Optional EOL As String = vbNullString, _
+    Optional TrueString As String = "True", Optional FalseString As String = "False")
+
+    Dim R1 As String, R2 As String, What As String, B1 As String, B2 As String, File2 As String
+
+    File2 = IIf(FileName = "", "", FileName & ".cs")
+    Trace "VBA write " & Desc
+    R1 = modCSVReadWrite.CSVWrite(Data, FileName, QuoteAllStrings, DateFormat, DateTimeFormat, Delimiter, Encoding, EOL, TrueString, FalseString)
+    If FileName <> "" And R1 = FileName Then B1 = FileBytes(FileName)
+    Trace "C# write " & Desc
+    R2 = Csv().CSVWrite(Data, File2, QuoteAllStrings, DateFormat, DateTimeFormat, Delimiter, Encoding, EOL, TrueString, FalseString)
+    If File2 <> "" And R2 = File2 Then
+        B2 = FileBytes(File2)
+        R2 = FileName 'the C# wrote to a different name
+    ElseIf File2 <> "" Then
+        R2 = Replace(R2, File2, FileName) 'e.g. in an error message
+    End If
+
+    If R1 <> R2 Then
+        Dim p As Long
+        For p = 1 To Len(R1)
+            If Mid$(R1, p, 1) <> Mid$(R2, p, 1) Then Exit For
+        Next p
+        What = "returned text differs at character " & p & ": VBA " & Show(Mid$(R1, IIf(p > 30, p - 30, 1), 70)) & _
+            ", C# " & Show(Mid$(R2, IIf(p > 30, p - 30, 1), 70))
+    ElseIf B1 <> B2 Then
+        What = "files differ: VBA " & LenB(B1) & " bytes, C# " & LenB(B2) & " bytes, first difference at byte " & FirstDifference(B1, B2)
+    End If
+    If What = "" Then
+        m_NPass = m_NPass + 1
+    Else
+        m_NFail = m_NFail + 1
+        If m_NFail <= 400 Then LogLine "DIFF " & Desc & ": " & What
+    End If
+End Sub
+
+Private Function FileBytes(FileName As String) As String
+    Dim FileNum As Integer, b() As Byte
+    FileNum = FreeFile
+    Open FileName For Binary Access Read As #FileNum
+    If LOF(FileNum) > 0 Then
+        ReDim b(0 To LOF(FileNum) - 1)
+        Get #FileNum, , b
+        FileBytes = b
+    End If
+    Close #FileNum
+End Function
+
+Private Function FirstDifference(a As String, b As String) As Long
+    Dim i As Long
+    For i = 1 To LenB(a)
+        If i > LenB(b) Then Exit For
+        If MidB$(a, i, 1) <> MidB$(b, i, 1) Then Exit For
+    Next i
+    FirstDifference = i
+End Function
+
+' A random value of any type CSVWrite handles. Doubles need at most 15 significant digits, so VBA's CStr and the C#'s
+' shortest round-trip text agree (doubles needing more are tested by CheckNumberText).
+Private Function RandomWriteValue() As Variant
+    Dim k As Long, s As String, i As Long
+    Select Case Int(Rnd() * 16)
+        Case 0, 1
+            Dim Pieces As Variant
+            Pieces = Array("a", "b", "Z", " ", ",", ";", ":", """", vbCr, vbLf, vbTab, ChrW(233), ChrW(8364), ChrW(946), "x y", "::", _
+                ChrW(&HD800), ChrW(&HDC00), ChrW(&HD83D) & ChrW(&HDE00), ChrW(&HFFFF))
+            k = Int(Rnd() * 6)
+            For i = 1 To k
+                s = s & Pieces(Int(Rnd() * (UBound(Pieces) + 1)))
+            Next i
+            RandomWriteValue = s
+        Case 2: RandomWriteValue = CDbl(Int(Rnd() * 2000000) - 1000000)
+        Case 3: RandomWriteValue = Round((Rnd() - 0.5) * 10 ^ Int(Rnd() * 7), Int(Rnd() * 6))
+        Case 4: RandomWriteValue = CDbl(Array(0, 0.1, 0.5, -2.25, 1E+20, 1E-20, 1.5E+300, 123456789012345#, 1E+15, 1E+16, 0.0001, 0.00001, 1E-07)(Int(Rnd() * 13)))
+        Case 5: RandomWriteValue = CLng(Int(Rnd() * 200000) - 100000)
+        Case 6: RandomWriteValue = CInt(Int(Rnd() * 2000) - 1000)
+        Case 7: RandomWriteValue = CSng(Round((Rnd() - 0.5) * 1000, 2))
+        Case 8: RandomWriteValue = CCur(Round((Rnd() - 0.5) * 100000, 4))
+        Case 9: RandomWriteValue = (Rnd() < 0.5)
+        Case 10: RandomWriteValue = DateSerial(1900 + Int(Rnd() * 200), 1 + Int(Rnd() * 12), 1 + Int(Rnd() * 28))
+        Case 11: RandomWriteValue = DateSerial(1950 + Int(Rnd() * 100), 1 + Int(Rnd() * 12), 1 + Int(Rnd() * 28)) + _
+            TimeSerial(Int(Rnd() * 24), Int(Rnd() * 60), Int(Rnd() * 60))
+        Case 12: RandomWriteValue = CVErr(Array(2000, 2007, 2015, 2023, 2029, 2036, 2042, 2043, 2045, 2050)(Int(Rnd() * 10)))
+        Case 13: RandomWriteValue = Empty
+        Case 14: RandomWriteValue = Null
+        Case 15: RandomWriteValue = ""
+    End Select
+End Function
+
+Private Function RandomWriteData(NR As Long, NC As Long) As Variant
+    Dim i As Long, j As Long, d() As Variant
+    ReDim d(1 To NR, 1 To NC)
+    For i = 1 To NR
+        For j = 1 To NC
+            d(i, j) = RandomWriteValue()
+        Next j
+    Next i
+    RandomWriteData = d
+End Function
+
+' The C# writes a double as the shortest text that reads back as the same double: check that it does, for doubles that
+' need 16 or 17 significant digits (where the VBA, with 15, does not).
+Private Sub CheckNumberText(k As Long)
+    Dim d As Double, s As String, Back As Double, Digits As Long, c As Long
+    d = (Rnd() - 0.5) * 10 ^ (Int(Rnd() * 40) - 20)
+    If k Mod 3 = 0 Then d = 0.1 * Int(Rnd() * 100) + 0.2 'e.g. 0.30000000000000004
+    s = Csv().CSVWrite(d, , , , , , , vbLf)
+    s = Left$(s, Len(s) - 1)
+    Back = CDbl(s)
+    'Significant digits: those from the first non-zero digit, up to any exponent
+    For c = 1 To Len(s)
+        If Mid$(s, c, 1) = "E" Then Exit For
+        If Mid$(s, c, 1) Like "[1-9]" Or (Digits > 0 And Mid$(s, c, 1) = "0") Then Digits = Digits + 1
+    Next c
+    If Back = d And Digits <= 17 Then
+        m_NPass = m_NPass + 1
+    Else
+        m_NFail = m_NFail + 1
+        If m_NFail <= 400 Then LogLine "DIFF number text " & k & ": C# wrote '" & s & "' for " & CStr(d) & ", which reads back as " & CStr(Back)
+    End If
+End Sub
+
+' Comparisons of CSVWrite: random data with a range of arguments, returned as text and written to files.
+Public Function RunWriteComparisons(Optional NumData As Long = 300) As String
+    Dim k As Long, Data As Variant, Folder As String, f As String, Enc As Variant, Q As Variant, d As Variant
+    m_Log = "": m_NPass = 0: m_NFail = 0: m_NSkip = 0: m_Skips = "": m_NRounding = 0: m_NIntended = 0
+    Rnd -1
+    Randomize 7
+    Folder = Environ$("Temp") & "\CSVReadWrite-compare\write\"
+    If Dir(Folder, vbDirectory) = "" Then MkDir Folder
+
+    For k = 1 To NumData
+        Data = RandomWriteData(1 + Int(Rnd() * 6), 1 + Int(Rnd() * 6))
+        For Each Q In Array(True, False, "Raw")
+            CmpWrite "data " & k & " QuoteAllStrings " & CStr(Q), Data, , Q
+        Next Q
+        For Each d In Array(";", "::", vbTab, "ab")
+            CmpWrite "data " & k & " Delimiter " & Show(d), Data, Delimiter:=CStr(d)
+        Next d
+        CmpWrite "data " & k & " EOL Windows", Data, EOL:="Windows"
+        CmpWrite "data " & k & " EOL CR", Data, EOL:=vbCr
+        CmpWrite "data " & k & " dates dd-mmm-yyyy, d/m/yy h:mm AM/PM", Data, DateFormat:="dd-mmm-yyyy", DateTimeFormat:="d/m/yy h:mm AM/PM"
+        CmpWrite "data " & k & " dates ISO, ISOZ", Data, DateFormat:="ISO", DateTimeFormat:="ISOZ"
+        CmpWrite "data " & k & " TrueString Yes, FalseString No", Data, TrueString:="Yes", FalseString:="No"
+        For Each Enc In Array("ANSI", "UTF-8", "UTF-16", "UTF-8NOBOM", "UTF-16NOBOM", "utf8nobom")
+            f = Folder & "data" & k & "_" & Enc & ".csv"
+            CmpWrite "data " & k & " file " & Enc, Data, f, Encoding:=CStr(Enc)
+        Next Enc
+        CheckNumberText k
+    Next k
+
+    ' Shapes and arguments that are errors
+    CmpWrite "scalar", 3.5
+    CmpWrite "Empty", Empty
+    CmpWrite "1-D", Array(1, "a", True)
+    CmpWrite "1-D 1-based", RandomWriteData(1, 1)
+    Dim ThreeD(1 To 2, 1 To 2, 1 To 2) As Variant
+    CmpWrite "3-D", ThreeD
+    CmpWrite "nested array", Array(Array(1, 2), 3)
+    CmpWrite "Byte", CByte(5)
+    CmpWrite "Delimiter empty", 1, Delimiter:=""
+    CmpWrite "Delimiter quote", 1, Delimiter:=""""
+    CmpWrite "QuoteAllStrings bad", 1, QuoteAllStrings:="yes"
+    CmpWrite "QuoteAllStrings number", 1, QuoteAllStrings:=1
+    CmpWrite "EOL bad", 1, EOL:="dos"
+    CmpWrite "Encoding bad", 1, Folder & "bad.csv", Encoding:="ASCII"
+    CmpWrite "TrueString number", True, TrueString:="1", FalseString:="0"
+    CmpWrite "TrueString date", True, TrueString:="2021-01-01", FalseString:="no"
+    CmpWrite "TrueString delimiter", True, TrueString:="a,b", FalseString:="no"
+    CmpWrite "TrueString equal", True, TrueString:="yes", FalseString:="yes"
+    CmpWrite "TrueString false", True, TrueString:="FALSE", FalseString:="no"
+    CmpWrite "TrueString quoted", True, TrueString:="""Y""", FalseString:="""N"""
+    CmpWrite "TrueString badly quoted", True, TrueString:="Y""", FalseString:="N"
+    CmpWrite "TrueString empty", True, TrueString:="", FalseString:="N"
+    CmpWrite "not ANSI", ChrW(8364) & ChrW(946), Folder & "notansi.csv"
+    CmpWrite "bad folder", 1, "Z:\no such folder\x.csv"
+
+    LogLine "PASSED " & m_NPass & ", FAILED " & m_NFail
+    RunWriteComparisons = m_Log
+End Function
+
 ' Times VBA, COM early-bound and COM late-bound CSVRead on one file, interleaved.
 Public Function TimeFile(FileName As String, Reps As Long, Optional ConvertTypes As Variant = False) As String
     Dim r As Long, t As Double, tV As Double, tE As Double, tL As Double, R1 As Variant, R2 As Variant, R3 As Variant

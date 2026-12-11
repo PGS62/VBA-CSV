@@ -44,6 +44,18 @@ namespace CSVReadWrite.AddIn
             [Optional] object Encoding,
             [Optional, DefaultParameterValue("")] string DecimalSeparator,
             [Optional] ref object HeaderRow);
+
+        // Same parameters, in the same order and with the same defaults, as the VBA CSVWrite.
+        string CSVWrite(object Data,
+            [Optional, DefaultParameterValue("")] string FileName,
+            [Optional, DefaultParameterValue(true)] object QuoteAllStrings,
+            [Optional, DefaultParameterValue("YYYY-MM-DD")] string DateFormat,
+            [Optional, DefaultParameterValue("ISO")] string DateTimeFormat,
+            [Optional, DefaultParameterValue(",")] string Delimiter,
+            [Optional, DefaultParameterValue("ANSI")] string Encoding,
+            [Optional, DefaultParameterValue("")] string EOL,
+            [Optional, DefaultParameterValue("True")] string TrueString,
+            [Optional, DefaultParameterValue("False")] string FalseString);
     }
 
     [ComVisible(true)]
@@ -76,6 +88,16 @@ namespace CSVReadWrite.AddIn
                 FromVba(Encoding), DecimalSeparator, ref headerRow, CallContext.Com);
             HeaderRow = headerRow;
             return ForVba(result);
+        }
+
+        public string CSVWrite(object Data, string FileName, object QuoteAllStrings, string DateFormat,
+            string DateTimeFormat, string Delimiter, string Encoding, string EOL, string TrueString, string FalseString)
+        {
+            // A Range's Value rather than Value2, as the VBA reads it, so cells holding dates stay dates.
+            object data = IsOmitted(Data) ? null : FromVba(RangeToValue(Data, "Value"));
+            return CsvWriter.CSVWrite(data, FileName,
+                IsOmitted(QuoteAllStrings) ? (object)true : FromVba(QuoteAllStrings),
+                DateFormat, DateTimeFormat, Delimiter, Encoding, EOL, TrueString, FalseString, CallContext.Com);
         }
 
         // An omitted optional argument arrives as System.Reflection.Missing when called
@@ -156,12 +178,12 @@ namespace CSVReadWrite.AddIn
 
         // A Range arrives as a COM object; use its Value2. Other COM objects (with no Value2
         // property) are returned unchanged.
-        private static object RangeToValue(object value)
+        private static object RangeToValue(object value, string property = "Value2")
         {
-            if (!value.GetType().IsCOMObject) return value;
+            if (value == null || !value.GetType().IsCOMObject) return value;
             try
             {
-                return value.GetType().InvokeMember("Value2", System.Reflection.BindingFlags.GetProperty, null, value, null);
+                return value.GetType().InvokeMember(property, System.Reflection.BindingFlags.GetProperty, null, value, null);
             }
             catch (COMException)
             {
