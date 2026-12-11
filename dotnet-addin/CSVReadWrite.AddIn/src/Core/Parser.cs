@@ -31,6 +31,10 @@ namespace CSVReadWrite.AddIn.Core
 
         internal abstract char CharAt(int pos1);
 
+        // The characters, for reading a field without making a string of it (position p is
+        // Chars[p - 1]).
+        internal abstract char[] Chars { get; }
+
         protected static readonly string[] OneCharStrings = MakeOneCharStrings();
 
         private static string[] MakeOneCharStrings()
@@ -41,31 +45,126 @@ namespace CSVReadWrite.AddIn.Core
         }
     }
 
-    // The whole text in one string: when reading all of a file, or CSV text passed in.
-    internal sealed class StringBuf : Buf
+    // The whole text in one array: when reading all of a file, or CSV text passed in. Already
+    // ends with the line ending VBA appends (see Terminate).
+    internal sealed class TextBuf : Buf
     {
-        internal readonly string S;
+        private readonly char[] _a;
+        private readonly int _len;
 
-        internal StringBuf(string s)
+        internal TextBuf(char[] a, int len)
         {
-            S = s;
+            _a = a;
+            _len = len;
         }
 
-        internal override int Length { get { return S.Length; } }
+        // A copy of s, with the line ending VBA appends.
+        internal static TextBuf FromString(string s)
+        {
+            var a = new char[s.Length + 2];
+            s.CopyTo(0, a, 0, s.Length);
+            return new TextBuf(a, Terminate(a, s.Length));
+        }
+
+        // Ensures the first len characters of a end with a line ending, as the VBA does: it
+        // appends vbCrLf, or vbLf after a final vbCr. a needs room for two more characters.
+        // Returns the new length.
+        internal static int Terminate(char[] a, int len)
+        {
+            if (len == 0 || (a[len - 1] != '\r' && a[len - 1] != '\n'))
+            {
+                a[len] = '\r';
+                a[len + 1] = '\n';
+                return len + 2;
+            }
+            if (a[len - 1] == '\r')
+            {
+                a[len] = '\n';
+                return len + 1;
+            }
+            return len;
+        }
+
+        internal override int Length { get { return _len; } }
+
+        internal override char[] Chars { get { return _a; } }
 
         internal override int InStr(int start1, string what)
         {
-            return Vba.InStr(start1, S, what);
+            if (start1 > _len) return 0;
+            if (what.Length == 0) return start1;
+            char first = what[0];
+            int last = _len - what.Length;
+            for (int p = start1 - 1; p <= last; p++)
+            {
+                if (_a[p] != first) continue;
+                int k = 1;
+                while (k < what.Length && _a[p + k] == what[k]) k++;
+                if (k == what.Length) return p + 1;
+            }
+            return 0;
+        }
+
+        // The position (1-based) of the first delimiter, line feed, carriage return or quote at
+        // or after start1, with which = 1, 2, 3 or 4 respectively (as Min4 of the four InStr
+        // results in the VBA: they can't start with the same character, so the first found is
+        // the minimum); Length + 1 if there's none.
+        internal int NextSpecial(int start1, string delimiter, char quote, out int which)
+        {
+            char d0 = delimiter[0];
+            int dl = delimiter.Length;
+            char[] a = _a;
+            int len = _len;
+            for (int p = start1 - 1; p < len; p++)
+            {
+                char c = a[p];
+                if (c == d0)
+                {
+                    if (dl == 1 || MidEquals(p + 1, delimiter))
+                    {
+                        which = 1;
+                        return p + 1;
+                    }
+                }
+                else if (c == '\n')
+                {
+                    which = 2;
+                    return p + 1;
+                }
+                else if (c == '\r')
+                {
+                    which = 3;
+                    return p + 1;
+                }
+                else if (c == quote)
+                {
+                    which = 4;
+                    return p + 1;
+                }
+            }
+            which = 0;
+            return len + 1;
+        }
+
+        // InStr(start1, Buffer, c): 1-based, 0 if not found.
+        internal int IndexOf(int start1, char c)
+        {
+            if (start1 > _len) return 0;
+            return Array.IndexOf(_a, c, start1 - 1, _len - start1 + 1) + 1;
         }
 
         internal override string Mid(int start1, int length)
         {
-            return Vba.Mid(S, start1, length);
+            if (length < 0 || start1 < 1) throw new CsvException("Invalid procedure call or argument");
+            if (start1 > _len || length == 0) return "";
+            if (start1 - 1 + length > _len) length = _len - start1 + 1;
+            return new string(_a, start1 - 1, length);
         }
 
         internal override char CharAt(int pos1)
         {
-            return S[pos1 - 1];
+            if (pos1 < 1 || pos1 > _len) throw new IndexOutOfRangeException();
+            return _a[pos1 - 1];
         }
 
         // One allocation: the characters are gathered in a reused scratch array.
@@ -74,32 +173,36 @@ namespace CSVReadWrite.AddIn.Core
         internal override string Undouble(int start1, int length)
         {
             if (start1 < 1 || length < 0) throw new CsvException("Invalid procedure call or argument");
-            if (start1 - 1 + length > S.Length) length = Math.Max(0, S.Length - start1 + 1);
+            if (start1 - 1 + length > _len) length = Math.Max(0, _len - start1 + 1);
             if (_scratch.Length < length) _scratch = new char[Math.Max(length, 2 * _scratch.Length)];
             int n = 0, end = start1 - 1 + length;
             for (int p = start1 - 1; p < end; p++)
             {
-                char c = S[p];
+                char c = _a[p];
                 _scratch[n++] = c;
-                if (c == '"' && p + 1 < end && S[p + 1] == '"') p++;
+                if (c == '"' && p + 1 < end && _a[p + 1] == '"') p++;
             }
             return new string(_scratch, 0, n);
         }
 
         internal override string Field(int start1, int length)
         {
-            if (length == 1 && start1 >= 1 && start1 <= S.Length)
+            if (length == 1 && start1 >= 1 && start1 <= _len)
             {
-                char c = S[start1 - 1];
+                char c = _a[start1 - 1];
                 if (c < 128) return OneCharStrings[c];
             }
-            return Vba.Mid(S, start1, length);
+            return Mid(start1, length);
         }
 
         internal override bool MidEquals(int start1, string what)
         {
-            if (start1 < 1 || start1 - 1 + what.Length > S.Length) return false;
-            return string.CompareOrdinal(S, start1 - 1, what, 0, what.Length) == 0;
+            if (start1 < 1 || start1 - 1 + what.Length > _len) return false;
+            for (int k = 0; k < what.Length; k++)
+            {
+                if (_a[start1 - 1 + k] != what[k]) return false;
+            }
+            return true;
         }
     }
 
@@ -111,6 +214,8 @@ namespace CSVReadWrite.AddIn.Core
         private int _len;
 
         internal override int Length { get { return _len; } }
+
+        internal override char[] Chars { get { return _a; } }
 
         internal override char CharAt(int pos1)
         {
@@ -219,7 +324,7 @@ namespace CSVReadWrite.AddIn.Core
             _ignoreEmptyLines = ignoreEmptyLines;
         }
 
-        // Ensures text ends with a line ending: VBA appends vbCrLf, or vbLf after a final vbCr.
+        // As TextBuf.Terminate, for a chunk read from a stream.
         private static string Terminate(string s)
         {
             if (s.Length == 0) return "\r\n";
@@ -244,17 +349,21 @@ namespace CSVReadWrite.AddIn.Core
         {
             var r = new ParseResult();
             headerRowOut = null;
-            string rawText = null;
+            TextBuf text = null;
+            int origLen = 0;
             if (contents != null)
             {
-                rawText = contents;
+                origLen = contents.Length;
+                text = TextBuf.FromString(contents);
             }
             else
             {
                 _stream = stream;
                 if (numRows == 0)
                 {
-                    rawText = stream.ReadAll();
+                    var watch = System.Diagnostics.Stopwatch.StartNew();
+                    text = stream.ReadAllTerminated(out origLen);
+                    CsvReader.DiagRead = watch.Elapsed.TotalSeconds;
                 }
                 else
                 {
@@ -279,17 +388,16 @@ namespace CSVReadWrite.AddIn.Core
             int lDlm = _delimiter.Length;
             if (lDlm == 0) throw new CsvException("Delimiter must not be the null string");
 
-            int origLen;
             if (!_streaming)
             {
-                origLen = rawText.Length;
-                _buffer = new StringBuf(Terminate(rawText));
+                _buffer = text;
                 _bufferUpdatedTo = _buffer.Length;
             }
             else
             {
                 origLen = _buffer.Length;
             }
+            char quote = _quoteChar[0];
 
             // Initial capacity only: a poor estimate costs reallocations, not correctness.
             int initialSize = 8;
@@ -318,7 +426,9 @@ namespace CSVReadWrite.AddIn.Core
             int ubound = initialSize;
 
             int i = 0, j = 1;
-            int posDL = 0, posLF = 0, posCR = 0, posQC = 0;
+            // (posLF and posCR stay 0: the main loop no longer caches them, so SkipLines, which
+            // takes them ByVal, always searches afresh, with the same result.)
+            int posLF = 0, posCR = 0, posQC = 0;
             int which = 0;
             int quoteCount = 0;
             int numFields = 0, numColsFound = 0;
@@ -345,11 +455,8 @@ namespace CSVReadWrite.AddIn.Core
                 {
                     if (!_streaming)
                     {
-                        if (posDL <= i) { posDL = _buffer.InStr(i + 1, _delimiter); if (posDL == 0) posDL = _bufferUpdatedTo + 1; }
-                        if (posLF <= i) { posLF = _buffer.InStr(i + 1, "\n"); if (posLF == 0) posLF = _bufferUpdatedTo + 1; }
-                        if (posCR <= i) { posCR = _buffer.InStr(i + 1, "\r"); if (posCR == 0) posCR = _bufferUpdatedTo + 1; }
-                        if (posQC <= i) { posQC = _buffer.InStr(i + 1, _quoteChar); if (posQC == 0) posQC = _bufferUpdatedTo + 1; }
-                        i = Min4(posDL, posLF, posCR, posQC, out which);
+                        // The VBA's four cached InStr calls and Min4, as one scan
+                        i = text.NextSpecial(i + 1, _delimiter, quote, out which);
                     }
                     else
                     {
@@ -461,7 +568,7 @@ namespace CSVReadWrite.AddIn.Core
                 {
                     if (!_streaming)
                     {
-                        posQC = _buffer.InStr(i + 1, _quoteChar);
+                        posQC = text.IndexOf(i + 1, quote);
                     }
                     else
                     {
@@ -518,15 +625,6 @@ namespace CSVReadWrite.AddIn.Core
             r.QuoteCounts = quoteCounts;
             r.HeaderRow = headerRow;
             return r;
-        }
-
-        private static int Min4(int n1, int n2, int n3, int n4, out int which)
-        {
-            int min;
-            if (n1 < n2) { min = n1; which = 1; } else { min = n2; which = 2; }
-            if (n3 < min) { min = n3; which = 3; }
-            if (n4 < min) { min = n4; which = 4; }
-            return min;
         }
 
         // Port of GetLastParsedRow: the row just parsed, ending at field j, trimmed and unquoted.
@@ -656,14 +754,18 @@ namespace CSVReadWrite.AddIn.Core
 
         private string[,] ParseLines(string contents, TextSource stream, int skipToLine, int numLinesToReturn, CallContext context)
         {
-            string rawText = contents;
-            if (contents == null)
+            if (contents != null)
+            {
+                _buffer = TextBuf.FromString(contents);
+            }
+            else
             {
                 _stream = stream;
                 if (stream.EmptyFile) throw new CsvException("File is empty");
                 if (numLinesToReturn == 0)
                 {
-                    rawText = stream.ReadAll();
+                    int unused;
+                    _buffer = stream.ReadAllTerminated(out unused);
                 }
                 else
                 {
@@ -675,11 +777,7 @@ namespace CSVReadWrite.AddIn.Core
             }
 
             string[] searchFor = _streaming ? new[] { null, "\n", "\r" } : null;
-            if (!_streaming)
-            {
-                _buffer = new StringBuf(Terminate(rawText));
-                _bufferUpdatedTo = _buffer.Length;
-            }
+            if (!_streaming) _bufferUpdatedTo = _buffer.Length;
 
             int ub = 8;
             int[] starts = new int[ub + 1];

@@ -12,6 +12,8 @@ namespace CSVReadWrite.AddIn.Core
     {
         private readonly FileStream _file;
         private readonly StreamReader _reader;
+        private readonly int _bomLength;
+        private readonly string _charSet;
 
         // A file of zero bytes. (CSVRead reports an empty file before opening it; the VBA's
         // checks of Stream.EOS after LoadFromFile are kept for parity.)
@@ -53,6 +55,8 @@ namespace CSVReadWrite.AddIn.Core
                     throw new CsvException("Unrecognised character set '" + charSet + "'");
             }
             _file.Position = bomLength;
+            _bomLength = bomLength;
+            _charSet = charSet;
             _reader = new StreamReader(_file, encoding, false, 65536);
         }
 
@@ -76,10 +80,25 @@ namespace CSVReadWrite.AddIn.Core
             return new string(chars, 0, total);
         }
 
-        // Everything not yet read.
-        internal string ReadAll()
+        // Everything not yet read, straight into one array with room for the line ending VBA
+        // appends (added here, see TextBuf.Terminate): no intermediate string, and no copy to
+        // append the line ending. origLength is the length before that line ending.
+        internal TextBuf ReadAllTerminated(out int origLength)
         {
-            return _reader.ReadToEnd();
+            // The number of characters, or (for UTF-8) an upper bound
+            long remaining = _file.Length - _bomLength;
+            long estimate = _charSet == "utf-16" ? remaining / 2 : remaining;
+            char[] a = new char[Math.Max(16, estimate + 2)];
+            int n = 0;
+            while (true)
+            {
+                if (a.Length - 2 - n <= 0) Array.Resize(ref a, a.Length * 2);
+                int got = _reader.Read(a, n, a.Length - 2 - n);
+                if (got == 0) break;
+                n += got;
+            }
+            origLength = n;
+            return new TextBuf(a, TextBuf.Terminate(a, n));
         }
 
         public void Dispose()

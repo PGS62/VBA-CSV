@@ -23,6 +23,11 @@ namespace CSVReadWrite.AddIn.Core
     {
         internal const string FunctionName = "CSVRead";
 
+        // TEMPORARY timing diagnostics (seconds) of the last call: reading and decoding the
+        // file, parsing, and building the result.
+        internal static double DiagRead, DiagParse, DiagAssemble;
+        private static readonly System.Diagnostics.Stopwatch DiagWatch = new System.Diagnostics.Stopwatch();
+
         // As the VBA: errors are returned as a string "#CSVRead: <description>!". headerRow is
         // the VBA's ByRef HeaderRow: set only where the VBA sets it.
         internal static object CSVRead(string fileName, object convertTypes, object delimiter, bool ignoreRepeated,
@@ -184,11 +189,16 @@ namespace CSVReadWrite.AddIn.Core
                 using (var ts = new TextSource(fileName, charSet))
                 {
                     if (ts.EmptyFile) throw new CsvException(errFileEmpty);
-                    string contents = skipToRow == 1 && numRows == 0 ? ts.ReadAll() : null;
-                    pr = Parser.ParseCSVContents(contents, contents == null ? ts : null, Vba.DQ, strDelimiter, comment,
+                    // (The VBA reads the whole file here when SkipToRow = 1 and NumRows = 0;
+                    // ParseCSVContents reads it whole whenever NumRows = 0, with the same result.)
+                    DiagWatch.Restart();
+                    DiagRead = 0;
+                    pr = Parser.ParseCSVContents(null, ts, Vba.DQ, strDelimiter, comment,
                         ignoreEmptyLines, ignoreRepeated, skipToRow, headerRowNum, numRows, estNumChars, ref headerRow);
                 }
             }
+            DiagParse = DiagWatch.Elapsed.TotalSeconds - DiagRead;
+            DiagWatch.Restart();
             string[,] hr = pr.HeaderRow;
 
             int numColsInReturn;
@@ -233,6 +243,12 @@ namespace CSVReadWrite.AddIn.Core
             // With no conversion, trimming, sentinels or special treatment of quotes, ConvertField
             // only unquotes; FieldWithoutConversion does that straight from the buffer.
             bool plain = !colByColFormatting && !anyConversion && !anySentinels && !flags.KeepQuotes && !flags.ConvertQuoted;
+            // ConvertField tries an unquoted field as a number first when TryNumberFirst; that
+            // can be done straight from the buffer, making a string only for non-numbers. (Its
+            // trimming of spaces first can't change the result: the grammar allows spaces.)
+            bool numbersFirst = !colByColFormatting && settings.TryNumberFirst;
+            char[] chars = buffer.Chars;
+            double number;
             for (int k = 1; k <= pr.NumFields; k++)
             {
                 int i = rowIndexes[k];
@@ -259,6 +275,11 @@ namespace CSVReadWrite.AddIn.Core
                     else if (colByColFormatting)
                     {
                         ret[i + adj, j + adj] = buffer.Mid(starts[k], lengths[k]);
+                    }
+                    else if (numbersFirst && quoteCounts[k] == 0 &&
+                        Conversion.CastToDouble(chars, starts[k] - 1, lengths[k], settings, out number))
+                    {
+                        ret[i + adj, j + adj] = number;
                     }
                     else
                     {
@@ -367,6 +388,7 @@ namespace CSVReadWrite.AddIn.Core
                 }
             }
 
+            DiagAssemble = DiagWatch.Elapsed.TotalSeconds;
             return ret;
         }
 

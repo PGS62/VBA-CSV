@@ -22,8 +22,15 @@ namespace CSVReadWrite.AddIn.Core
 
         internal static Result TryParse(string s, string decimalSeparator, out double value)
         {
+            return TryParse(s.ToCharArray(), 0, s.Length, decimalSeparator, out value);
+        }
+
+        // The text s[start] .. s[start + length - 1]: for reading a field straight from the
+        // parser's buffer, without making a string of it.
+        internal static Result TryParse(char[] s, int start, int length, string decimalSeparator, out double value)
+        {
             value = 0;
-            int n = s.Length, p = 0;
+            int n = start + length, p = start;
             while (p < n && s[p] == ' ') p++;
             bool negative = false;
             if (p < n && (s[p] == '+' || s[p] == '-'))
@@ -38,19 +45,48 @@ namespace CSVReadWrite.AddIn.Core
             bool truncated = false;
             int intDigits = 0, fracDigits = 0;
 
-            while (p < n && s[p] >= '0' && s[p] <= '9')
+            // Digits before the decimal point. (Accumulate's rules, inlined: this loop runs for
+            // every digit of every number.)
+            while (p < n)
             {
-                Accumulate(s[p], ref w, ref sigDigits, ref exp10, ref truncated, false);
+                uint d = (uint)(s[p] - '0');
+                if (d > 9) break;
+                if (sigDigits < MaxDigits)
+                {
+                    if (sigDigits > 0 || d != 0)
+                    {
+                        w = w * 10 + d;
+                        sigDigits++;
+                    }
+                }
+                else
+                {
+                    Accumulate(s[p], ref w, ref sigDigits, ref exp10, ref truncated, false);
+                }
                 intDigits++;
                 p++;
             }
             int sepLen = decimalSeparator.Length;
-            if (sepLen > 0 && p + sepLen <= n && string.CompareOrdinal(s, p, decimalSeparator, 0, sepLen) == 0)
+            if (sepLen > 0 && p + sepLen <= n && Matches(s, p, decimalSeparator))
             {
                 p += sepLen;
-                while (p < n && s[p] >= '0' && s[p] <= '9')
+                while (p < n)
                 {
-                    Accumulate(s[p], ref w, ref sigDigits, ref exp10, ref truncated, true);
+                    uint d = (uint)(s[p] - '0');
+                    if (d > 9) break;
+                    if (sigDigits < MaxDigits)
+                    {
+                        if (sigDigits > 0 || d != 0)
+                        {
+                            w = w * 10 + d;
+                            sigDigits++;
+                        }
+                        exp10--;
+                    }
+                    else
+                    {
+                        Accumulate(s[p], ref w, ref sigDigits, ref exp10, ref truncated, true);
+                    }
                     fracDigits++;
                     p++;
                 }
@@ -84,9 +120,18 @@ namespace CSVReadWrite.AddIn.Core
                 return Result.Number;
             }
 
-            Result r = Convert(w, exp10, truncated, s, decimalSeparator, out value);
+            Result r = Convert(w, exp10, truncated, s, start, length, decimalSeparator, out value);
             if (negative) value = -value;
             return r;
+        }
+
+        private static bool Matches(char[] s, int p, string what)
+        {
+            for (int k = 0; k < what.Length; k++)
+            {
+                if (s[p + k] != what[k]) return false;
+            }
+            return true;
         }
 
         // Adds digit c. Leading zeros are not significant; a digit beyond MaxDigits only moves
@@ -119,7 +164,7 @@ namespace CSVReadWrite.AddIn.Core
             1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22,
         };
 
-        private static Result Convert(ulong w, int q, bool truncated, string s, string sep, out double value)
+        private static Result Convert(ulong w, int q, bool truncated, char[] s, int start, int length, string sep, out double value)
         {
             // Clinger's fast path: w and 10^|q| both exact doubles, so one rounding.
             if (!truncated && w <= (1UL << 53) && q >= -22 && q <= 22)
@@ -143,7 +188,7 @@ namespace CSVReadWrite.AddIn.Core
             }
             else
             {
-                value = Exact(s, sep);
+                value = Exact(new string(s, start, length), sep);
             }
             if (double.IsInfinity(value)) return Result.Overflow;
             if (value == 0) return Result.Underflow;

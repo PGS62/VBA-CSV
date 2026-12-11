@@ -134,12 +134,18 @@ namespace CSVReadWrite.AddIn.Core
         // too small becomes 0.
         internal static bool CastToDouble(string strIn, ConvertSettings s, out double dblOut)
         {
+            return CastToDouble(strIn.ToCharArray(), 0, strIn.Length, s, out dblOut);
+        }
+
+        // As above, for the text a[start] .. a[start + length - 1].
+        internal static bool CastToDouble(char[] a, int start, int length, ConvertSettings s, out double dblOut)
+        {
             dblOut = 0;
-            if (strIn.Length == 0) return false;
-            char c = strIn[0];
+            if (length == 0) return false;
+            char c = a[start];
             if (!(c == ' ' || c == '+' || c == '-' || c == '.' || (c >= '0' && c <= '9') ||
                 (s.DecimalSeparator.Length > 0 && c == s.DecimalSeparator[0]))) return false;
-            switch (NumberParser.TryParse(strIn, s.DecimalSeparator, out dblOut))
+            switch (NumberParser.TryParse(a, start, length, s.DecimalSeparator, out dblOut))
             {
                 case NumberParser.Result.Number:
                 case NumberParser.Result.Underflow:

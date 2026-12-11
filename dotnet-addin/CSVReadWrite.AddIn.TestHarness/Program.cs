@@ -13,10 +13,18 @@ namespace CSVReadWrite.AddIn.TestHarness
 
         private static int Main(string[] args)
         {
-            // "bench <file>...": times the core's CSVRead alone (no Excel, no marshalling).
+            // "bench [-ct NDB] [-reps n] <file>...": times the core's CSVRead alone (no Excel, no
+            // marshalling), with the given ConvertTypes (default FALSE).
             if (args.Length > 0 && args[0] == "bench")
             {
-                for (int a = 1; a < args.Length; a++) Bench(args[a]);
+                object ct = false;
+                int reps = 5;
+                for (int a = 1; a < args.Length; a++)
+                {
+                    if (args[a] == "-ct") ct = args[++a];
+                    else if (args[a] == "-reps") reps = int.Parse(args[++a]);
+                    else Bench(args[a], ct, reps);
+                }
                 return 0;
             }
             SmokeTests();
@@ -26,22 +34,31 @@ namespace CSVReadWrite.AddIn.TestHarness
             return _fail == 0 ? 0 : 1;
         }
 
-        private static void Bench(string file)
+        private static void Bench(string file, object convertTypes, int reps)
         {
-            const int reps = 5;
             double best = double.MaxValue;
             object result = null;
+            string phases = "";
             for (int r = 0; r < reps; r++)
             {
+                result = null;
+                GC.Collect();
                 object headerRow = null;
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                result = CsvReader.CSVRead(file, false, null, false, "Y-M-D", "", false, 0, 0, 1, 0, 0,
+                result = CsvReader.CSVRead(file, convertTypes, null, false, "Y-M-D", "", false, 0, 0, 1, 0, 0,
                     null, null, null, null, null, "", ref headerRow, CallContext.Com);
-                best = Math.Min(best, sw.Elapsed.TotalSeconds);
+                double t = sw.Elapsed.TotalSeconds;
+                if (t < best)
+                {
+                    best = t;
+                    phases = "read " + CsvReader.DiagRead.ToString("0.000") + ", parse " + CsvReader.DiagParse.ToString("0.000") +
+                        ", build result " + CsvReader.DiagAssemble.ToString("0.000");
+                }
             }
             var arr = result as Array;
-            Console.WriteLine(System.IO.Path.GetFileName(file) + "\t" +
-                (arr == null ? Describe(result) : arr.GetLength(0) + "x" + arr.GetLength(1)) + "\tcore best of " + reps + ": " + best.ToString("0.0000") + " s");
+            Console.WriteLine(System.IO.Path.GetFileName(file) + "\tConvertTypes " + convertTypes + "\t" +
+                (arr == null ? Describe(result) : arr.GetLength(0) + "x" + arr.GetLength(1)) + "\tcore best of " + reps + ": " +
+                best.ToString("0.000") + " s (" + phases + ")");
         }
 
         private static void SmokeTests()
