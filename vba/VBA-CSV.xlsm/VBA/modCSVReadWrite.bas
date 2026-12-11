@@ -411,7 +411,7 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
                 
 72        If SourceType = st_String Then
 73            CSVContents = FileName
-74            ParseCSVContents CSVContents, DQ, strDelimiter, Comment, IgnoreEmptyLines, _
+74            ParseCSVContents CSVContents, Nothing, DQ, strDelimiter, Comment, IgnoreEmptyLines, _
                   IgnoreRepeated, SkipToRow, HeaderRowNum, NumRows, NumRowsFound, NumColsFound, _
                   NumFields, Ragged, Starts, Lengths, RowIndexes, ColIndexes, QuoteCounts, HeaderRow, EstNumChars
 75        Else
@@ -424,15 +424,15 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 81            If Stream.EOS Then Throw Err_FileEmpty
 
 82            If SkipToRow = 1 And NumRows = 0 Then
-83                CSVContents = ReadAllFromStream(Stream, EstNumChars)
+83                ReadAllFromStream Stream, CSVContents, EstNumChars
 84                Stream.Close
-85                ParseCSVContents CSVContents, DQ, strDelimiter, Comment, IgnoreEmptyLines, _
+85                ParseCSVContents CSVContents, Nothing, DQ, strDelimiter, Comment, IgnoreEmptyLines, _
                       IgnoreRepeated, SkipToRow, HeaderRowNum, NumRows, NumRowsFound, NumColsFound, NumFields, _
                       Ragged, Starts, Lengths, RowIndexes, ColIndexes, QuoteCounts, HeaderRow, EstNumChars
 86            Else
-87                CSVContents = ParseCSVContents(Stream, DQ, strDelimiter, Comment, IgnoreEmptyLines, _
+87                ParseCSVContents CSVContents, Stream, DQ, strDelimiter, Comment, IgnoreEmptyLines, _
                       IgnoreRepeated, SkipToRow, HeaderRowNum, NumRows, NumRowsFound, NumColsFound, NumFields, _
-                      Ragged, Starts, Lengths, RowIndexes, ColIndexes, QuoteCounts, HeaderRow, EstNumChars)
+                      Ragged, Starts, Lengths, RowIndexes, ColIndexes, QuoteCounts, HeaderRow, EstNumChars
 88                Stream.Close
 89            End If
 90        End If
@@ -701,16 +701,18 @@ End Function
 '              280067 at https://mskb.pkisolutions.com/kb/280067. The article suggests a chunk size of 131072 (2^17),
 '              but my tests (on a 134Mb file) suggested 32768 (2^15). A further optimisation is to know the number of
 '              characters in the stream, to avoid string concatenation inside the loop, hence the EstNumChars argument.
+'              The text is written into the caller's variable Contents rather than returned, since returning a string
+'              copies it, and for a large file that's hundreds of megabytes.
 ' Parameters :
 '  Stream     : An ADODB.Stream
+'  Contents   : Set to the contents of the stream.
 '  EstNumChars: An estimate of the number of characters in the stream. Performance is improved if this estimate is
 '               accurate.
 ' -----------------------------------------------------------------------------------------------------------------------
-Private Function ReadAllFromStream(Stream As ADODB.Stream, Optional ByVal EstNumChars As Long) As String
-            
+Private Sub ReadAllFromStream(Stream As ADODB.Stream, ByRef Contents As String, Optional ByVal EstNumChars As Long)
+
           Const ChunkSize As Long = 32768
           Dim Chunk As String
-          Dim Contents As String
           Dim i As Long
 
 1         If EstNumChars <= 0 Then EstNumChars = 10000
@@ -733,12 +735,10 @@ Private Function ReadAllFromStream(Stream As ADODB.Stream, Optional ByVal EstNum
 14            Contents = Left$(Contents, i - 1)
 15        End If
 
-16        ReadAllFromStream = Contents
-
-17        Exit Function
+17        Exit Sub
 ErrHandler:
 18        ReThrow "ReadAllFromStream", Err
-End Function
+End Sub
 
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : ParseEncoding
@@ -1433,10 +1433,13 @@ End Sub
 
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : ParseCSVContents
-' Purpose    : Parse the contents of a CSV file. Returns a string Buffer together with arrays which assist splitting
-'              Buffer into a two-dimensional array.
+' Purpose    : Parse the contents of a CSV file. Sets Buffer, together with arrays which assist splitting Buffer into a
+'              two-dimensional array.
 ' Parameters :
-'  ContentsOrStream: The contents of a CSV file as either a string, a Scripting.TextStream or an ADODB.Stream.
+'  Buffer          : The contents of the CSV file, if Stream is Nothing. Otherwise set (from Stream) to what is read.
+'                    Passed ByRef, and never copied, since for a large file it's hundreds of megabytes. A line ending
+'                    is appended if the contents don't end with one.
+'  Stream          : Nothing, or an ADODB.Stream from which to read the contents.
 '  QuoteChar       : The quote character, usually ascii 34 ("), which allow fields to contain characters that would
 '                    otherwise be significant to parsing, such as delimiters or new line characters.
 '  Delimiter       : The string that separates fields within each line. Typically a single character, but needn't be.
@@ -1466,15 +1469,14 @@ End Sub
 '  HeaderRow       : Set equal to the contents of the header row in the file, no type conversion, but quoted fields are
 '                    unquoted and leading and trailing spaces are removed.
 ' -----------------------------------------------------------------------------------------------------------------------
-Private Function ParseCSVContents(ContentsOrStream As Variant, QuoteChar As String, _
+Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, QuoteChar As String, _
           Delimiter As String, Comment As String, IgnoreEmptyLines As Boolean, _
           IgnoreRepeated As Boolean, SkipToRow As Long, HeaderRowNum As Long, NumRows As Long, _
           ByRef NumRowsFound As Long, ByRef NumColsFound As Long, ByRef NumFields As Long, ByRef Ragged As Boolean, _
           ByRef Starts() As Long, ByRef Lengths() As Long, ByRef RowIndexes() As Long, ByRef ColIndexes() As Long, _
-          ByRef QuoteCounts() As Long, ByRef HeaderRow As Variant, EstNumChars As Long) As String
+          ByRef QuoteCounts() As Long, ByRef HeaderRow As Variant, EstNumChars As Long)
 
           Const Err_Delimiter As String = "Delimiter must not be the null string"
-          Dim Buffer As String
           Dim BufferUpdatedTo As Long
           Dim ColNum As Long
           Dim DoSkipping As Boolean
@@ -1499,7 +1501,6 @@ Private Function ParseCSVContents(ContentsOrStream As Variant, QuoteChar As Stri
           Dim quoteCount As Long
           Dim RowNum As Long
           Dim SearchFor() As String
-          Dim Stream As Object
           Dim Streaming As Boolean
           Dim Tmp As Long
           Dim TotalCharsForEstimate As Long
@@ -1507,14 +1508,13 @@ Private Function ParseCSVContents(ContentsOrStream As Variant, QuoteChar As Stri
 
 1         On Error GoTo ErrHandler
 2         HeaderRow = Empty
-          
-3         If VarType(ContentsOrStream) = vbString Then
-4             Buffer = ContentsOrStream
+
+3         If Stream Is Nothing Then
+              'Buffer already holds the contents
 5             Streaming = False
 6         Else
-7             Set Stream = ContentsOrStream
 8             If NumRows = 0 Then
-9                 Buffer = ReadAllFromStream(Stream)
+9                 ReadAllFromStream Stream, Buffer
 10                Streaming = False
 11            Else
 12                GetMoreFromStream Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo
@@ -1784,12 +1784,10 @@ Private Function ParseCSVContents(ContentsOrStream As Variant, QuoteChar As Stri
 217           End If
 218       End If
 
-219       ParseCSVContents = Buffer
-
-220       Exit Function
+220       Exit Sub
 ErrHandler:
 221       ReThrow "ParseCSVContents", Err
-End Function
+End Sub
 
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : GetLastParsedRow
@@ -3020,7 +3018,7 @@ Private Function ParseTextFile(FileNameOrContents As String, isFile As Boolean, 
 7             If Stream.EOS Then Throw Err_FileEmpty
           
 8             If NumLinesToReturn = 0 Then
-9                 Buffer = ReadAllFromStream(Stream)
+9                 ReadAllFromStream Stream, Buffer
 10                Streaming = False
 11            Else
 12                GetMoreFromStream Stream, vbNullString, vbNullString, Buffer, BufferUpdatedTo
