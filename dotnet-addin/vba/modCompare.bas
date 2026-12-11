@@ -585,3 +585,55 @@ Public Function TimeFormula(Formula As String, Reps As Long) As String
     TimeFormula = Format$(tot / Reps, "0.0000") & vbTab & ws.Range("A1").Text
     ws.Cells.ClearContents
 End Function
+
+' Times CSVWrite of a NR x NC block of data of the given Kind ("random": Doubles in [0,1) to full
+' precision, "round": Doubles with 2 decimals, "text": short strings), written to file: VBA and
+' COM given the range, then the array, and the worksheet formulas =CSVWrite / =CSVWrite_DNA.
+' Mean seconds of Reps. (Rnd() is a Single, hence the CDbls.)
+Public Function TimeWrite(Kind As String, NR As Long, NC As Long, Reps As Long) As String
+    Dim Arr() As Variant, i As Long, j As Long, ws As Worksheet, rng As Range, Folder As String
+    Dim r As Long, t As Double, T1 As Double, T2 As Double, T3 As Double, T4 As Double, T5 As Double, T6 As Double
+    Dim FV As String, FC As String, FD As String, Same As String, Res As Variant
+
+    Rnd -1: Randomize 1
+    ReDim Arr(1 To NR, 1 To NC)
+    For i = 1 To NR
+        For j = 1 To NC
+            Select Case Kind
+                Case "random": Arr(i, j) = CDbl(Rnd()) + CDbl(Rnd()) / 16777216#
+                Case "round": Arr(i, j) = CDbl(Int(Rnd() * 100000)) / 100#
+                Case Else: Arr(i, j) = "abc" & (i * j Mod 1000)
+            End Select
+        Next j
+    Next i
+    If ThisWorkbook.Worksheets.Count < 2 Then ThisWorkbook.Worksheets.Add After:=ThisWorkbook.Worksheets(1)
+    Set ws = ThisWorkbook.Worksheets(2)
+    ws.Cells.ClearContents
+    Set rng = ws.Range(ws.Cells(1, 1), ws.Cells(NR, NC))
+    rng.Value = Arr
+
+    Folder = Environ$("TEMP") & "\CSVReadWrite-compare\"
+    FV = Folder & "w_vba.csv": FC = Folder & "w_com.csv": FD = Folder & "w_dna.csv"
+    For r = 1 To Reps
+        t = Seconds(): Res = modCSVReadWrite.CSVWrite(rng, FV): T1 = T1 + Seconds() - t
+        t = Seconds(): Res = Csv().CSVWrite(rng, FC): T2 = T2 + Seconds() - t
+        t = Seconds(): Res = modCSVReadWrite.CSVWrite(Arr, FV): T3 = T3 + Seconds() - t
+        t = Seconds(): Res = Csv().CSVWrite(Arr, FC): T4 = T4 + Seconds() - t
+        ThisWorkbook.Worksheets(1).Cells.ClearContents
+        t = Seconds()
+        ThisWorkbook.Worksheets(1).Range("A1").Formula2 = "=CSVWrite(" & ws.Name & "!" & rng.Address & ",""" & FV & """)"
+        T5 = T5 + Seconds() - t
+        t = Seconds()
+        ThisWorkbook.Worksheets(1).Range("A2").Formula2 = "=CSVWrite_DNA(" & ws.Name & "!" & rng.Address & ",""" & FD & """)"
+        T6 = T6 + Seconds() - t
+    Next r
+    Same = IIf(CreateObject("Scripting.FileSystemObject").OpenTextFile(FV).ReadAll = _
+        CreateObject("Scripting.FileSystemObject").OpenTextFile(FD).ReadAll, "files identical", "files differ")
+    TimeWrite = Kind & " " & NR & "x" & NC & vbTab & "range: VBA " & Format$(T1 / Reps, "0.000") & _
+        ", COM " & Format$(T2 / Reps, "0.000") & vbTab & "array: VBA " & Format$(T3 / Reps, "0.000") & _
+        ", COM " & Format$(T4 / Reps, "0.000") & vbTab & "formula: VBA " & Format$(T5 / Reps, "0.000") & _
+        ", DNA " & Format$(T6 / Reps, "0.000") & vbTab & Same & vbTab & "(" & _
+        ThisWorkbook.Worksheets(1).Range("A1").Text & " | " & ThisWorkbook.Worksheets(1).Range("A2").Text & ")"
+    ThisWorkbook.Worksheets(1).Cells.ClearContents
+    ws.Cells.ClearContents
+End Function

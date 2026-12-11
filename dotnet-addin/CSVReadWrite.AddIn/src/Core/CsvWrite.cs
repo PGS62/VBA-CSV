@@ -371,7 +371,9 @@ namespace CSVReadWrite.AddIn.Core
                 if (x == null) return;   // Empty: CStr(Empty) is ""
                 if (x is double)
                 {
-                    sb.Append(Shortest((double)x));
+                    double d = (double)x;
+                    // Zero (CStr gives "-0" for minus zero), NaN, infinities: as CStr
+                    if (!DoubleToText.TryAppendShortest(sb, d, _decimalSeparator)) sb.Append(OleAut.CStr(d) ?? d.ToString(_numberFormat));
                     return;
                 }
                 if (x is int || x is short || x is long)
@@ -439,20 +441,8 @@ namespace CSVReadWrite.AddIn.Core
                 }
             }
 
-            // VBA's CStr(d) (15 significant digits) when that reads back as d, as it does for most
-            // numbers in practice; otherwise the shortest of 16 and 17 digits that does (17
-            // always suffice).
-            private string Shortest(double d)
-            {
-                string s = OleAut.CStr(d);
-                if (s == null || double.IsNaN(d) || double.IsInfinity(d)) return s ?? d.ToString(_numberFormat);
-                if (ReadsBack(s, d)) return s;
-                s = d.ToString("G16", _numberFormat);
-                if (ReadsBack(s, d)) return s;
-                return d.ToString("G17", _numberFormat);
-            }
-
-            // As above, for a Single: CStr gives 7 digits, 9 always suffice.
+            // A Single: CStr (7 digits) if that reads back, otherwise the shortest of 8 and 9 digits
+            // that does (9 always suffice).
             private string Shortest(float f)
             {
                 string s = OleAut.CStr(f);
@@ -465,13 +455,6 @@ namespace CSVReadWrite.AddIn.Core
                     if ((r == NumberParser.Result.Number || r == NumberParser.Result.Underflow) && (float)v == f) return s;
                 }
                 return s;
-            }
-
-            private bool ReadsBack(string s, double d)
-            {
-                double v;
-                var r = NumberParser.TryParse(s, _decimalSeparator, out v);
-                return (r == NumberParser.Result.Number || r == NumberParser.Result.Underflow) && v == d;
             }
 
             // MakeEncoder's error values; other codes are not in its dictionary, whose Item then

@@ -22,7 +22,9 @@ param(
     # Compare CSVWrite (instead of CSVRead)
     [switch]$Write,
     # Don't load the XLL (the comparison only needs the COM server; the worksheet timings need it)
-    [switch]$NoXll
+    [switch]$NoXll,
+    # Time CSVWrite (VBA, COM, worksheet) on generated data
+    [switch]$WriteBenchmark
 )
 
 $ErrorActionPreference = "Stop"
@@ -148,6 +150,14 @@ try {
             $tV = Invoke-WhenExcelReady { $excel.Run($book + "modCompare.TimeFormula", $vbaF, $Reps) }
             $tD = Invoke-WhenExcelReady { $excel.Run($book + "modCompare.TimeFormula", $dnaF, $Reps) }
             Write-Host "$leaf`tVBA $tV`tC# $tD"
+        }
+    }
+
+    if ($WriteBenchmark) {
+        Write-Host ""
+        Write-Host "CSVWrite to file, seconds per call, mean of ${Reps}:"
+        foreach ($spec in @(@("random", 1000, 1000), @("round", 1000, 1000), @("text", 1000, 1000), @("round", 10, 10))) {
+            Write-Host (Invoke-WhenExcelReady { $excel.Run($book + "modCompare.TimeWrite", $spec[0], $spec[1], $spec[2], $Reps) })
         }
     }
 

@@ -27,8 +27,23 @@ namespace CSVReadWrite.AddIn.TestHarness
                 }
                 return 0;
             }
+            // "benchwrite [rows cols]": times the core's CSVWrite of random doubles, and its parts.
+            if (args.Length > 0 && args[0] == "benchwrite")
+            {
+                BenchWrite(args.Length > 2 ? int.Parse(args[1]) : 1000, args.Length > 2 ? int.Parse(args[2]) : 1000, false);
+                BenchWrite(args.Length > 2 ? int.Parse(args[1]) : 1000, args.Length > 2 ? int.Parse(args[2]) : 1000, true);
+                return 0;
+            }
+            // "doubletext n": DoubleToText against the algorithm it replaced, n doubles of each kind
+            if (args.Length > 1 && args[0] == "doubletext")
+            {
+                DoubleToTextTests.Run(Check, int.Parse(args[1]));
+                Console.WriteLine("Passed " + _pass + ", failed " + _fail);
+                return _fail == 0 ? 0 : 1;
+            }
             SmokeTests();
             NumberParserTests.Run(Check);
+            DoubleToTextTests.Run(Check, 100000);
             Console.WriteLine();
             Console.WriteLine("Passed " + _pass + ", failed " + _fail);
             return _fail == 0 ? 0 : 1;
@@ -59,6 +74,40 @@ namespace CSVReadWrite.AddIn.TestHarness
             Console.WriteLine(System.IO.Path.GetFileName(file) + "\tConvertTypes " + convertTypes + "\t" +
                 (arr == null ? Describe(result) : arr.GetLength(0) + "x" + arr.GetLength(1)) + "\tcore best of " + reps + ": " +
                 best.ToString("0.000") + " s (" + phases + ")");
+        }
+
+        private static void BenchWrite(int rows, int cols, bool round)
+        {
+            var rng = new Random(1);
+            var grid = (object[,])Array.CreateInstance(typeof(object), new[] { rows, cols }, new[] { 1, 1 });
+            for (int i = 1; i <= rows; i++)
+                for (int j = 1; j <= cols; j++)
+                    grid[i, j] = round ? rng.Next(100000) / 100.0 : rng.NextDouble();
+            string file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "benchwrite.csv");
+            Console.WriteLine(rows + "x" + cols + (round ? " 2-decimal doubles" : " random doubles"));
+            for (int rep = 0; rep < 3; rep++)
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                string r = CsvWriter.CSVWrite(grid, file, true, null, null, null, null, null, null, null, CallContext.Com);
+                double tAll = sw.Elapsed.TotalSeconds;
+
+                sw.Restart();
+                long len = 0;
+                foreach (object x in grid) len += OleAut.CStr((double)x).Length;
+                double tCStr = sw.Elapsed.TotalSeconds;
+
+                sw.Restart();
+                double v;
+                foreach (object x in grid) NumberParser.TryParse(OleAut.CStr((double)x), ".", out v);
+                double tCStrParse = sw.Elapsed.TotalSeconds - tCStr;
+
+                sw.Restart();
+                foreach (object x in grid) len += ((double)x).ToString("R", System.Globalization.CultureInfo.InvariantCulture).Length;
+                double tR = sw.Elapsed.TotalSeconds;
+
+                Console.WriteLine("CSVWrite to file " + tAll.ToString("0.000") + " s; CStr alone " + tCStr.ToString("0.000") +
+                    ", parse back " + tCStrParse.ToString("0.000") + ", .NET \"R\" alone " + tR.ToString("0.000") + "  (" + r + ")");
+            }
         }
 
         private static void SmokeTests()

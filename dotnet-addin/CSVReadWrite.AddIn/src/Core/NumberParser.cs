@@ -288,7 +288,7 @@ namespace CSVReadWrite.AddIn.Core
         }
 
         // 64 x 64 -> 128-bit product.
-        private static void Mul64(ulong a, ulong b, out ulong hi, out ulong lo)
+        internal static void Mul64(ulong a, ulong b, out ulong hi, out ulong lo)
         {
             ulong aLo = (uint)a, aHi = a >> 32, bLo = (uint)b, bHi = b >> 32;
             ulong p0 = aLo * bLo, p1 = aLo * bHi, p2 = aHi * bLo, p3 = aHi * bHi;
