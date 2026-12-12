@@ -7812,5 +7812,49 @@ ErrHandler:
     ReThrow "Test289", Err
 End Sub
 
+Public Sub Test290(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    'MissingStrings applies even when ConvertTypes asks for no conversion. The quoted "NA" is not a missing
+    'string, since quoted fields are converted only with ConvertTypes Q.
+    TestDescription = "MissingStrings with ConvertTypes FALSE"
+    FileName = "test_missingstrings_without_conversion.csv"
+    Expected = HStack(Array("h", "x", "#"), Array("#", "#", "NA"))
+    TestRes = TestCSVRead(290, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, ConvertTypes:=False, MissingStrings:="NA", ShowMissingsAs:="#")
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test290", Err
+End Sub
+
+Public Sub Test291(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    'Streamed read (NumRows > 0) with ConvertTypes FALSE: MissingStrings applies, but not to the header row, which
+    'is returned unchanged when HeaderRowNum = SkipToRow.
+    TestDescription = "MissingStrings with ConvertTypes FALSE, header row returned"
+    FileName = "test_missingstrings_without_conversion.csv"
+    Expected = HStack(Array("h", "x", "#"), Array("NA", "#", "NA"))
+    TestRes = TestCSVRead(291, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, ConvertTypes:=False, HeaderRowNum:=1, SkipToRow:=1, NumRows:=3, MissingStrings:="NA", ShowMissingsAs:="#")
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test291", Err
+End Sub
+
 
 

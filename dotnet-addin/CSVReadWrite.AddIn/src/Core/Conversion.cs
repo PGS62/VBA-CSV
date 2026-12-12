@@ -80,13 +80,15 @@ namespace CSVReadWrite.AddIn.Core
             // can't change the result); saves a dictionary lookup on each numeric field.
             if (s.TryNumberFirst && quoteCount == 0 && CastToDouble(field, s, out d)) return d;
 
-            if (!s.AnyConversion && quoteCount == 0) return field;
-
+            // Sentinels before the no-conversion exit, so that MissingStrings applies even when
+            // ConvertTypes asks for no conversion.
             if (s.AnySentinels && fieldLength <= s.MaxSentinelLength)
             {
                 object item;
                 if (s.Sentinels.TryGetValue(field, out item)) return item;
             }
+
+            if (!s.AnyConversion && quoteCount == 0) return field;
 
             if (quoteCount > 0)
             {

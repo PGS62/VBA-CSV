@@ -544,9 +544,10 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 182           End If
 183       End If
           
-          'In this case no type conversion should be applied to the top row of the return
+          'In this case no type conversion should be applied to the top row of the return (nor should
+          'header fields matching MissingStrings become ShowMissingsAs)
 184       If HeaderRowNum = SkipToRow Then
-185           If AnyConversion Then
+185           If AnyConversion Or AnySentinels Then
 186               For i = 1 To MinLngs(NCols(HeaderRow), NumColsInReturn)
 187                   ReturnArray(1 + Adj, i + Adj) = HeaderRow(1, i)
 188               Next
@@ -2189,19 +2190,21 @@ Private Function ConvertField(Field As String, FieldLength As Long, quoteCount A
 21            End If
 22        End If
 
-23        If Not Settings.AnyConversion Then
-24            If quoteCount = 0 Then
-25                ConvertField = Field
-26                Exit Function
-27            End If
-28        End If
+          'Sentinels before the no-conversion exit below, so that MissingStrings applies even when
+          'ConvertTypes asks for no conversion.
+23        If Settings.AnySentinels Then
+24            If FieldLength <= Settings.MaxSentinelLength Then
+25                If Settings.Sentinels.Exists(Field) Then
+26                    ConvertField = Settings.Sentinels.item(Field)
+27                    Exit Function
+28                End If
+29            End If
+30        End If
 
-29        If Settings.AnySentinels Then
-30            If FieldLength <= Settings.MaxSentinelLength Then
-31                If Settings.Sentinels.Exists(Field) Then
-32                    ConvertField = Settings.Sentinels.item(Field)
-33                    Exit Function
-34                End If
+31        If Not Settings.AnyConversion Then
+32            If quoteCount = 0 Then
+33                ConvertField = Field
+34                Exit Function
 35            End If
 36        End If
 

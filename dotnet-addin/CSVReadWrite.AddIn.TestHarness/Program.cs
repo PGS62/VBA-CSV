@@ -95,6 +95,7 @@ namespace CSVReadWrite.AddIn.TestHarness
                 return _fail == 0 ? 0 : 1;
             }
             ConversionTests();
+            MissingStringsTests();
             StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
@@ -405,6 +406,35 @@ namespace CSVReadWrite.AddIn.TestHarness
                 new object[,] { { a4986, "b" }, { "c", "d" } });
             test("IgnoreRepeated, repeated delimiter across chunks", "test_stream_ignorerepeated_across_chunks.csv", ",", "", true,
                 new object[,] { { a4999, "b" }, { "c", "d" } });
+        }
+
+        // MissingStrings applies whatever ConvertTypes is, FALSE included, but never to the header
+        // row when it is returned (HeaderRowNum = SkipToRow), and to quoted fields only as Q says.
+        private static void MissingStringsTests()
+        {
+            Action<string, string, object, int, int, object[,]> test = (name, csv, convertTypes, headerRowNum, skipToRow, expected) =>
+            {
+                foreach (int numRows in new[] { 0, expected.GetLength(0) })
+                {
+                    object hr = null;
+                    object observed = CsvReader.CSVRead(csv, convertTypes, null, false, "Y-M-D", "", false, headerRowNum, skipToRow, 1,
+                        numRows, 0, null, null, "NA", "#", null, "", ref hr, CallContext.Com);
+                    // CallContext.Com returns 1-based arrays; expected is written 0-based.
+                    var obs = observed as object[,];
+                    bool ok = obs != null && obs.GetLength(0) == expected.GetLength(0) && obs.GetLength(1) == expected.GetLength(1);
+                    for (int i = 0; ok && i < expected.GetLength(0); i++)
+                        for (int j = 0; ok && j < expected.GetLength(1); j++)
+                            ok = Equals(obs[i + 1, j + 1], expected[i, j]);
+                    Check("MissingStrings: " + name + (numRows == 0 ? ", whole read" : ", streamed"), ok, Describe(observed));
+                }
+            };
+            test("ConvertTypes FALSE", "a,NA\nNA,b\n", false, 0, 0, new object[,] { { "a", "#" }, { "#", "b" } });
+            test("ConvertTypes T", "a, NA\n", "T", 0, 0, new object[,] { { "a", "#" } });
+            test("ConvertTypes N", "1,NA\n", "N", 0, 0, new object[,] { { 1.0, "#" } });
+            test("ConvertTypes FALSE, quoted field kept", "a,\"NA\"\n", false, 0, 0, new object[,] { { "a", "NA" } });
+            test("ConvertTypes Q, quoted field missing", "a,\"NA\"\n", "NQ", 0, 0, new object[,] { { "a", "#" } });
+            test("ConvertTypes FALSE, header row returned unchanged", "h,NA\nx,NA\n", false, 1, 1,
+                new object[,] { { "h", "NA" }, { "x", "#" } });
         }
 
         private static void ConversionTests()

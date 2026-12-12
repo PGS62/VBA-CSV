@@ -1,5 +1,5 @@
 ﻿,"Test",,,,,,,,,,,,,,,,,,,,,,,,,,,,
-,"Folder","C:\Projects\VBA-CSV\testfiles\",,,"NumPassed",289,,,,,,,,,,,,,,,,,,,,,,,
+,"Folder","C:\Projects\VBA-CSV\testfiles\",,,"NumPassed",291,,,,,,,,,,,,,,,,,,,,,,,
 ,"FileName","C:\Projects\VBA-CSV\testfiles\test_stream_overlapping_delimiter.csv",,,"NumFailed",0,"<-- see TestResults worksheet.",,,,,,,,,,,,,,,,,,,,,,
 ,"TestNo",287,,,"NumSkipped",0,,,,,,,,,,,,,,,,,,,,,,,
 ,"RowNo",287,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -349,3 +349,5 @@ True,False
 ,,287,True,"test_stream_overlapping_delimiter.csv",True,"::",,,,,,,,2,,,,,,,," ",,,,,,,
 ,,288,True,"test_stream_comment_across_chunks.csv",True,",",,,"#",,,,,2,,,,,,,," ",,,,,,,
 ,,289,True,"test_stream_ignorerepeated_across_chunks.csv",True,",",True,,,,,,,2,,,,,,,," ",,,,,,,
+,,290,True,"test_missingstrings_without_conversion.csv",False,,,,,,,,,,,,,"NA",,,,,,,,,,,
+,,291,True,"test_missingstrings_without_conversion.csv",False,,,,,,1,1,,3,,,,"NA",,,,,,,,,,,

@@ -402,7 +402,8 @@ namespace CSVReadWrite.AddIn.Core
             }
 
             // No type conversion for the top row of the return in this case
-            if (headerRowNum == skipToRow && anyConversion)
+            // (nor should header fields matching MissingStrings become ShowMissingsAs)
+            if (headerRowNum == skipToRow && (anyConversion || anySentinels))
             {
                 // VBA's NCols(Empty) is 1, and HeaderRow(1, 1) of Empty is a Type mismatch.
                 if (hr == null) throw new CsvException("Type mismatch");
