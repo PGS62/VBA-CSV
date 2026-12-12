@@ -1,4 +1,7 @@
 ﻿Version	Date	Time	Author	Comment
+30	12-Dec-2026	19:25	Philip Swannell	Added claude-writtenVBA code to generate the C# method signatures.
+29	12-Dec-2026	18:26	Philip Swannell	Claude re-writes of function and argument help.
+28	12-Dec-2026	17:41	Philip Swannell	Updates to bring help in line with that in SolumAddin.
 27	02-Dec-2023	09:41	Philip Swannell	CSVWrite now supports Encoding agument UTF-8NOBOM and UTF-16NOBOM.
 26	26-Oct-2023	11:51	Philip Swannell	CSVWrite now supports "Raw" as value for QuoteAllStrings.
 25	26-Oct-2023	09:44	Philip Swannell	Added "Usage" text box.

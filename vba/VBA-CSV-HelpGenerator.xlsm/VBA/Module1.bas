@@ -41,7 +41,7 @@ Attribute VB_Name = "Module1"
 '
 '    For Each ws In ThisWorkbook.Worksheets
 '        If ws.Visible = xlSheetVisible Then
-'            Application.GoTo ws.Cells(1, 1)
+'            Application.Goto ws.Cells(1, 1)
 '            ActiveWindow.DisplayGridlines = False
 '            ActiveWindow.DisplayHeadings = False
 '        End If
@@ -49,7 +49,7 @@ Attribute VB_Name = "Module1"
 '    Next
 '    For i = 1 To ThisWorkbook.Worksheets.Count
 '        If ThisWorkbook.Worksheets(i).Visible Then
-'            Application.GoTo ThisWorkbook.Worksheets(i).Cells(1, 1)
+'            Application.Goto ThisWorkbook.Worksheets(i).Cells(1, 1)
 '            Exit For
 '        End If
 '    Next i

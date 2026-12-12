@@ -1,4 +1,6 @@
 ﻿Version	Date	Time	Author	Comment
+278	12-Dec-2026	18:59	Philip Swannell	Ran methods RegisterCSVRead and RegisterCSVWrite to update VB_Description attributes.
+277	12-Dec-2026	18:32	Philip Swannell	Used Claude to re-write the function help.
 276	12-Dec-2026	16:53	Philip Swannell	All tests pass for both VBA and C#.
 275	12-Dec-2026	16:36	Philip Swannell	Tets 287, 288 and 289 now pass for the C# code, fail for the VBA.
 274	12-Dec-2026	15:52	Philip Swannell	Imported tests 287, 288 and 289 and edited worksheetTests as appropriate.

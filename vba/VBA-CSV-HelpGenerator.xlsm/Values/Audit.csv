@@ -1,8 +1,11 @@
 ﻿,"Audit",,,,
 ,,,,,
-,,,,,
-,,,,,
+,"All 30 rows shown.",,,,
+,"Dbl-click","Double-click","Dbl-click","Double-click","Double-click to filter"
 ,"Version","Date","Time","Author","Comment"
+,30,2026-12-12,0.809490740743058,"Philip Swannell","Added claude-writtenVBA code to generate the C# method signatures."
+,29,2026-12-12,0.768125000002328,"Philip Swannell","Claude re-writes of function and argument help."
+,28,2026-12-12,0.737013888887304,"Philip Swannell","Updates to bring help in line with that in SolumAddin."
 ,27,2023-12-02,0.403888888889924,"Philip Swannell","CSVWrite now supports Encoding agument UTF-8NOBOM and UTF-16NOBOM."
 ,26,2023-10-26,0.494143518517376,"Philip Swannell","CSVWrite now supports ""Raw"" as value for QuoteAllStrings."
 ,25,2023-10-26,0.405879629630363,"Philip Swannell","Added ""Usage"" text box."

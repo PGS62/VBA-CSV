@@ -1,9 +1,8 @@
 ﻿AuditSheetComments.txt
-Formulas\Help.txt
+Formulas\Help.tsv
 Values\Audit.csv
 Values\Help.csv
 VBA\modCSVHelp.bas
 VBA\modDependencies.bas
 VBA\modIntellisense.bas
 VBA\Module1.bas
-VBA-CVS-HelpGenerator.xlsm

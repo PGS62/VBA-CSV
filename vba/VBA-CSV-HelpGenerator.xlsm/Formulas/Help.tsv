@@ -1,0 +1,12 @@
+﻿Address	Formula
+D9:D27	=LEN(C9:C27)
+D31	=LEN(C31)
+D33:D42	=LEN(C33:C42)
+B47:B109	=CodeToRegister(B7,C7,C9:C27)
+B110:B151	=CodeToRegister(B31,C31,C33:C42)
+B158:B258	=HelpForVBE(B7,C7,CSVReadArgs,E9:E27,C28)
+B262:B310	=HelpForVBE(B31,C31,CSVWriteArgs,E33:E42,C43)
+B313:B348	=MarkdownHelp(SourceFile,B7,C7,CSVReadArgs,E9:E27,I6:J8)
+B350:B371	=MarkdownHelp(SourceFile,B31,C31,CSVWriteArgs,E33:E42)
+B374:B393	=CSharp(B7,CSVReadArgs,C9:C27)
+B395:B405	"=CSharp(B31,CSVWriteArgs,C33:C42,""Data"")"

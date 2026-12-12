@@ -35,7 +35,11 @@ Function CodeToRegister(FunctionName, Description As String, ArgDescs)
         code = code & "    " & "ArgDescs(" & CStr(i) & ") = " & InsertBreaksInStringLiteral(DQ & Replace(ArgDescs(i, 1), DQ, DQ & DQ) & DQ, IIf(i < 10, 18, 19)) & vbLf
     Next i
 
-    code = code & "    Application.MacroOptions """ & FunctionName & """, Description, , , , , , , , , ArgDescs" & vbLf
+    code = code & "    If Application.Name = ""Microsoft Excel"" Then" & vbLf
+    code = code & "        Dim o As Object" & vbLf
+    code = code & "        Set o = Application" & vbLf
+    code = code & "        o.MacroOptions """ & FunctionName & """, Description, , , , , , , , , ArgDescs" & vbLf
+    code = code & "    End If" & vbLf
     
     code = code & "    Exit Sub" & vbLf & vbLf
     
@@ -309,3 +313,76 @@ ErrHandler:
     Throw "#RawFileContents (line " & CStr(Erl) + "): " & Err.Description & "!"
 End Function
 
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : CSharp
+' Purpose    : Generate the C# method signature of an Excel-DNA worksheet function, as in
+'              dotnet-addin\CSVReadWrite.AddIn\src\WorksheetFunctions.cs: one [ExcelArgument] attribute per argument,
+'              carrying that argument's Function Wizard help. Returns a column of lines, from "public static object
+'              FunctionName(" to the last argument, which ends with ")".
+' Parameters :
+'  FunctionName    : The method name, such as CSVRead (the worksheet function is registered as CSVRead_DNA).
+'  ArgNames        : The argument names, a one-column range or array.
+'  ArgDescriptions : The argument descriptions, same shape as ArgNames, each 255 characters at most.
+'  AllowReference  : Optional. Comma-separated names of arguments to declare with AllowReference = true, so that
+'                    Excel passes a range reference rather than its values (CSVWrite's Data needs this).
+' -----------------------------------------------------------------------------------------------------------------------
+Function CSharp(FunctionName As String, ArgNames, ArgDescriptions, Optional AllowReference As String)
+
+    Const DQ = """"
+    Dim Escaped As String
+    Dim i As Long
+    Dim Lines() As String
+    Dim NumArgs As Long
+    Dim Ref As String
+    Dim Result() As String
+
+    On Error GoTo ErrHandler
+
+    If TypeName(ArgNames) = "Range" Then ArgNames = ArgNames.value
+    If TypeName(ArgDescriptions) = "Range" Then ArgDescriptions = ArgDescriptions.value
+
+    NumArgs = UBound(ArgNames, 1) - LBound(ArgNames, 1) + 1
+    If UBound(ArgDescriptions, 1) - LBound(ArgDescriptions, 1) + 1 <> NumArgs Then
+        Throw "ArgNames has " & CStr(NumArgs) & " rows but ArgDescriptions has " & _
+            CStr(UBound(ArgDescriptions, 1) - LBound(ArgDescriptions, 1) + 1)
+    End If
+
+    ReDim Lines(0 To NumArgs)
+    Lines(0) = "        public static object " & FunctionName & "("
+
+    For i = 1 To NumArgs
+        If Len(ArgNames(LBound(ArgNames, 1) + i - 1, LBound(ArgNames, 2))) = 0 Then Throw "ArgNames element " & CStr(i) & " is empty"
+        Escaped = ArgDescriptions(LBound(ArgDescriptions, 1) + i - 1, LBound(ArgDescriptions, 2))
+        If Len(Escaped) > 255 Then
+            Throw "ArgDescriptions element " & CStr(i) & " is of length " & CStr(Len(Escaped)) & _
+                " but must be of length 255 or less."
+        End If
+        'As a C# string literal: backslash first, then the characters it introduces
+        Escaped = Replace(Escaped, "\", "\\")
+        Escaped = Replace(Escaped, DQ, "\" & DQ)
+        Escaped = Replace(Escaped, vbCr, "\r")
+        Escaped = Replace(Escaped, vbLf, "\n")
+        Escaped = Replace(Escaped, vbTab, "\t")
+
+        If InStr("," & Replace(AllowReference, " ", "") & ",", "," & ArgNames(LBound(ArgNames, 1) + i - 1, LBound(ArgNames, 2)) & ",") > 0 Then
+            Ref = ", AllowReference = true"
+        Else
+            Ref = ""
+        End If
+
+        Lines(i) = "            [ExcelArgument(Name = " & DQ & ArgNames(LBound(ArgNames, 1) + i - 1, LBound(ArgNames, 2)) & DQ & _
+            ", Description = " & DQ & Escaped & DQ & Ref & ")] object " & _
+            ArgNames(LBound(ArgNames, 1) + i - 1, LBound(ArgNames, 2)) & IIf(i < NumArgs, ",", ")")
+    Next i
+
+    'A column of lines, built directly: WorksheetFunction.Transpose fails on strings longer than 255 characters
+    ReDim Result(1 To NumArgs + 1, 1 To 1)
+    For i = 0 To NumArgs
+        Result(i + 1, 1) = Lines(i)
+    Next i
+    CSharp = Result
+
+    Exit Function
+ErrHandler:
+    CSharp = "#CSharp: " & Err.Description & "!"
+End Function

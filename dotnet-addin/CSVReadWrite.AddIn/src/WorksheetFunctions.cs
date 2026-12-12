@@ -25,29 +25,29 @@ namespace CSVReadWrite.AddIn
 
         internal static readonly CallContext Context = new CallContext { FromWorksheet = true, LowerBound = 0, MaxStringLength = 32767, NameSuffix = NameSuffix };
 
-        private const string CSVReadDescription = "Returns the contents of a comma-separated file on disk as an array.";
+        private const string CSVReadDescription = "Returns the contents of a CSV file, a file at a URL, or a string of CSV text, as an array.";
 
         [ExcelFunction(Name = CsvReader.FunctionName + NameSuffix, Description = CSVReadDescription, IsThreadSafe = false)]
         public static object CSVRead(
-            [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path, or else a URL of a file, or else a string in CSV format.")] object FileName,
-            [ExcelArgument(Name = "ConvertTypes", Description = "Type conversion: Boolean or string. Allowed letters NDBETQK. N = Numbers, D = Dates, B = Booleans, E = Excel errors, T = trim leading & trailing spaces, Q = quoted fields also converted, K = quotes kept. TRUE = NDB, FALSE = no conversion.")] object ConvertTypes,
-            [ExcelArgument(Name = "Delimiter", Description = "Delimiter string. Defaults to the first instance of comma, tab, semi-colon, colon or pipe found outside quoted regions within the first 10,000 characters. Enter FALSE to  see the file's contents as would be displayed in a text editor.")] object Delimiter,
-            [ExcelArgument(Name = "IgnoreRepeated", Description = "Whether delimiters which appear at the start of a line, the end of a line or immediately after another delimiter should be ignored while parsing; useful for fixed-width files with delimiter padding between fields.")] object IgnoreRepeated,
-            [ExcelArgument(Name = "DateFormat", Description = "The format of dates in the file such as `Y-M-D` (the default), `M-D-Y` or `Y/M/D`. Also `ISO` for ISO8601 (e.g., 2021-08-26T09:11:30) or `ISOZ` (time zone given e.g. 2021-08-26T13:11:30+05:00), in which case dates-with-time are returned in UTC time.")] object DateFormat,
-            [ExcelArgument(Name = "Comment", Description = "Rows that start with this string will be skipped while parsing.")] object Comment,
-            [ExcelArgument(Name = "IgnoreEmptyLines", Description = "Whether empty rows/lines in the file should be skipped while parsing (if `FALSE`, each column will be assigned ShowMissingsAs for that empty row).")] object IgnoreEmptyLines,
-            [ExcelArgument(Name = "HeaderRowNum", Description = "The row in the file containing headers. Optional and defaults to 0. Type conversion is not applied to fields in the header row, though leading and trailing spaces are trimmed.")] object HeaderRowNum,
-            [ExcelArgument(Name = "SkipToRow", Description = "The first row in the file that's included in the return. Optional and defaults to one more than HeaderRowNum.")] object SkipToRow,
-            [ExcelArgument(Name = "SkipToCol", Description = "The column in the file at which reading starts, as a number or a string matching one of the file's headers. Optional and defaults to 1 to read from the first column.")] object SkipToCol,
-            [ExcelArgument(Name = "NumRows", Description = "The number of rows to read from the file. If omitted (or zero), all rows from SkipToRow to the end of the file are read.")] object NumRows,
-            [ExcelArgument(Name = "NumCols", Description = "If a number, sets the number of columns to read from the file. If a string matching one of the file's headers, sets the last column to be read. If omitted (or zero), all columns from SkipToCol are read.")] object NumCols,
-            [ExcelArgument(Name = "TrueStrings", Description = "Indicates how `TRUE` values are represented in the file. May be a string, an array of strings or a range containing strings; by default, `TRUE`, `True` and `true` are recognised.")] object TrueStrings,
-            [ExcelArgument(Name = "FalseStrings", Description = "Indicates how `FALSE` values are represented in the file. May be a string, an array of strings or a range containing strings; by default, `FALSE`, `False` and `false` are recognised.")] object FalseStrings,
-            [ExcelArgument(Name = "MissingStrings", Description = "Indicates how missing values are represented in the file. May be a string, an array of strings or a range containing strings. By default, only an empty field (consecutive delimiters) is considered missing.")] object MissingStrings,
-            [ExcelArgument(Name = "ShowMissingsAs", Description = "Fields which are missing in the file (consecutive delimiters) or match one of the MissingStrings are returned in the array as ShowMissingsAs. Defaults to Empty, but the null string or `#N/A!` error value can be good alternatives.")] object ShowMissingsAs,
-            [ExcelArgument(Name = "Encoding", Description = "Allowed entries are `ASCII`, `ANSI`, `UTF-8`, or `UTF-16`. For most files this argument can be omitted and CSVRead will detect the file's encoding.")] object Encoding,
-            [ExcelArgument(Name = "DecimalSeparator", Description = "The character that represents a decimal point. If omitted, then the value from Windows regional settings is used.")] object DecimalSeparator,
-            [ExcelArgument(Name = "HeaderRow", Description = "For use from VBA only.")] object HeaderRow)
+            [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path; or the URL of a file (http:// or https://); or a string of CSV text.")] object FileName,
+            [ExcelArgument(Name = "ConvertTypes", Description = "Letters from NDBETQK: N numbers, D dates, B Booleans, E Excel errors, T trim spaces, Q convert quoted fields too, K keep quotes. TRUE = NDB; FALSE (the default) = none. Or an array pairing columns with letters.")] object ConvertTypes,
+            [ExcelArgument(Name = "Delimiter", Description = "The delimiter. If omitted, the first comma, tab, semicolon, colon or pipe outside quotes in the first 10,000 characters, else comma. FALSE returns the file's lines, one per element, as a text editor shows them.")] object Delimiter,
+            [ExcelArgument(Name = "IgnoreRepeated", Description = "TRUE to ignore delimiters at the start or end of a line or straight after another delimiter, as in fixed-width files padded with delimiters. Defaults to FALSE.")] object IgnoreRepeated,
+            [ExcelArgument(Name = "DateFormat", Description = "The format of dates in the file, for ConvertTypes D: Y-M-D (the default), D-M-Y or M-D-Y, with -, / or a space. Or ISO for ISO 8601 dates-with-time without a time zone, or ISOZ for those with one (returned in UTC).")] object DateFormat,
+            [ExcelArgument(Name = "Comment", Description = "Lines that start with this string are skipped.")] object Comment,
+            [ExcelArgument(Name = "IgnoreEmptyLines", Description = "TRUE to skip empty lines. If FALSE (the default), each empty line gives a row of ShowMissingsAs values.")] object IgnoreEmptyLines,
+            [ExcelArgument(Name = "HeaderRowNum", Description = "The row that contains headers, or 0 (the default) for none. Header fields are trimmed but not type-converted. SkipToRow defaults to the row after it.")] object HeaderRowNum,
+            [ExcelArgument(Name = "SkipToRow", Description = "The first row to return. Defaults to HeaderRowNum + 1. Lines skipped by Comment or IgnoreEmptyLines are not counted as rows.")] object SkipToRow,
+            [ExcelArgument(Name = "SkipToCol", Description = "The first column to return: a number, or a string matching a header (in row HeaderRowNum, or row 1 if that is 0). Defaults to 1.")] object SkipToCol,
+            [ExcelArgument(Name = "NumRows", Description = "The number of rows to return. If omitted or 0, all rows from SkipToRow to the end of the file. If the file has fewer, the return is padded with ShowMissingsAs.")] object NumRows,
+            [ExcelArgument(Name = "NumCols", Description = "The number of columns to return, or a header (as for SkipToCol) to return up to that column. If omitted or 0, all columns from SkipToCol. If the file has fewer, the return is padded with ShowMissingsAs.")] object NumCols,
+            [ExcelArgument(Name = "TrueStrings", Description = "For ConvertTypes B: the strings that mean TRUE, as a string (comma-separated for several), an array or a range. Defaults to TRUE, True and true.")] object TrueStrings,
+            [ExcelArgument(Name = "FalseStrings", Description = "For ConvertTypes B: the strings that mean FALSE, as a string (comma-separated for several), an array or a range. Defaults to FALSE, False and false.")] object FalseStrings,
+            [ExcelArgument(Name = "MissingStrings", Description = "The strings that mean a missing value, as a string (comma-separated for several), an array or a range. Matching fields, like empty fields, are returned as ShowMissingsAs.")] object MissingStrings,
+            [ExcelArgument(Name = "ShowMissingsAs", Description = "The value returned for missing fields, and as padding for short lines and for NumRows or NumCols beyond the file. Defaults to Empty; the empty string or #N/A are common alternatives.")] object ShowMissingsAs,
+            [ExcelArgument(Name = "Encoding", Description = "ASCII, ANSI, UTF-8 or UTF-16. Usually best omitted: UTF-8 and UTF-16 files are recognised by their byte order mark, and other files are read as ANSI.")] object Encoding,
+            [ExcelArgument(Name = "DecimalSeparator", Description = "The decimal point used in the file's numbers, such as a comma in 3,14. Defaults to the Windows regional setting.")] object DecimalSeparator,
+            [ExcelArgument(Name = "HeaderRow", Description = "For use from VBA only: receives the header row.")] object HeaderRow)
         {
             return CSVReadImpl(FileName, ConvertTypes, Delimiter, IgnoreRepeated, DateFormat, Comment, IgnoreEmptyLines,
                 HeaderRowNum, SkipToRow, SkipToCol, NumRows, NumCols, TrueStrings, FalseStrings, MissingStrings,
@@ -100,20 +100,21 @@ namespace CSVReadWrite.AddIn
             }
         }
 
-        private const string CSVWriteDescription = "Creates a comma-separated file on disk containing Data. Any existing file of the same name is overwritten. If successful, the function returns FileName, otherwise an \"error string\" (starts with `#`, ends with `!`) describing what went wrong.";
+        private const string CSVWriteDescription = "Writes Data to a CSV file, overwriting any existing file, and returns FileName; or, if FileName is omitted, returns Data as CSV text. If it fails, returns an error string starting with # and ending with !.";
 
         [ExcelFunction(Name = CsvWriter.FunctionName + NameSuffix, Description = CSVWriteDescription, IsThreadSafe = false)]
         public static object CSVWrite(
-            [ExcelArgument(Name = "Data", Description = "An array of data, or an Excel range. Elements may be strings, numbers, dates, Booleans, empty, Excel errors or null values. Data typically has two dimensions, but if Data has only one dimension then the output file has a single column, one field per row.", AllowReference = true)] object Data,
-            [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path. Alternatively, if FileName is omitted, then the function returns Data converted CSV-style to a string.")] object FileName,
-            [ExcelArgument(Name = "QuoteAllStrings", Description = "If TRUE (the default) then elements of Data that are strings are quoted before being written to file, other elements (Numbers, Booleans, Errors) are not quoted. If FALSE then the only elements of Data that are quoted are strings containing Delimiter, line feed, carriage return or double quote. If \"Raw\" then no strings are quoted.")] object QuoteAllStrings,
-            [ExcelArgument(Name = "DateFormat", Description = "A format string that determines how dates, including cells formatted as dates, appear in the file. If omitted, defaults to `yyyy-mm-dd`.")] object DateFormat,
-            [ExcelArgument(Name = "DateTimeFormat", Description = "Format for datetimes. Defaults to `ISO` which abbreviates `yyyy-mm-ddThh:mm:ss`. Use `ISOZ` for ISO8601 format with time zone the same as the PC's clock.")] object DateTimeFormat,
-            [ExcelArgument(Name = "Delimiter", Description = "The delimiter string, if omitted defaults to a comma. Delimiter may have more than one character.")] object Delimiter,
-            [ExcelArgument(Name = "Encoding", Description = "Allowed entries are `ANSI` (the default), `UTF-8`, `UTF-16`, `UTF-8NOBOM` and `UTF-16NOBOM`.")] object Encoding,
-            [ExcelArgument(Name = "EOL", Description = "Sets the file's line endings. Enter `Windows`, `Unix` or `Mac`. The default is `Windows` if FileName is provided, or `Unix` if not.")] object EOL,
-            [ExcelArgument(Name = "TrueString", Description = "How the Boolean value True is to be represented in the file. Optional, defaulting to \"True\".")] object TrueString,
-            [ExcelArgument(Name = "FalseString", Description = "How the Boolean value False is to be represented in the file. Optional, defaulting to \"False\".")] object FalseString)
+            [ExcelArgument(Name = "Data", Description = "An array, a range or a single value. Elements may be strings, numbers, dates, Booleans, Empty, Excel errors or Null. A one-dimensional array is written as one column.", AllowReference = true)] object Data,
+            [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path. Any existing file is overwritten. If omitted, the function returns the CSV text instead.")] object FileName,
+            [ExcelArgument(Name = "QuoteAllStrings", Description = "TRUE (the default) quotes all strings; FALSE only strings containing Delimiter, a double quote or a line break; \"Raw\" none, so the file may not be valid CSV. Other values are never quoted.")] object QuoteAllStrings,
+            [ExcelArgument(Name = "DateFormat", Description = "The format for dates without a time, as a VBA Format string. Defaults to yyyy-mm-dd.")] object DateFormat,
+            [ExcelArgument(Name = "DateTimeFormat", Description = "The format for dates with a time: ISO (the default, yyyy-mm-ddThh:mm:ss), ISOZ (adds the PC's current offset from UTC, which may be wrong for other daylight-saving periods), or a VBA Format string.")] object DateTimeFormat,
+            [ExcelArgument(Name = "Delimiter", Description = "The delimiter, a comma by default; it may have several characters. Numbers use the Windows decimal separator, so if that is a comma, choose another delimiter.")] object Delimiter,
+            [ExcelArgument(Name = "Encoding", Description = "ANSI (the default), UTF-8 or UTF-16 (with a byte order mark), UTF-8NOBOM or UTF-16NOBOM. With ANSI, characters outside the system's ANSI code page give an error.")] object Encoding,
+            [ExcelArgument(Name = "EOL", Description = "Windows (CR LF), Unix (LF) or Mac (CR), or CRLF, LF or CR. Defaults to Windows when writing a file, Unix when returning text. The last line also ends with it.")] object EOL,
+            [ExcelArgument(Name = "TrueString", Description = "How TRUE is written. Defaults to True.")] object TrueString,
+            [ExcelArgument(Name = "FalseString", Description = "How FALSE is written. Defaults to False.")] object FalseString)
+
         {
             try
             {

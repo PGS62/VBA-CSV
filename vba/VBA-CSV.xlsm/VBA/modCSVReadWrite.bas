@@ -107,105 +107,89 @@ End Type
 
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure : CSVRead
-' Purpose   : Returns the contents of a comma-separated file on disk as an array.
+' Purpose   : Returns the contents of a CSV file, a file at a URL, or a string of CSV text, as an
+'             array.
 ' Arguments
-' FileName  : The full name of the file, including the path, or else a URL of a file, or else a string in
-'             CSV format.
-' ConvertTypes: Controls whether fields in the file are converted to typed values or remain as strings, and
-'             sets the treatment of "quoted fields" and space characters.
+' FileName  : The full name of the file, including the path; or the URL of a file (`http://` or `https://`);
+'             or a string of CSV text.
+' ConvertTypes: Which fields to convert from strings to numbers, dates, Booleans or errors. Give a string of
+'             letters from `NDBETQK`, in any order:
+'             1) `N` numbers, returned as Doubles.
+'             2) `D` dates that match DateFormat, returned as Dates.
+'             3) `B` fields that match TrueStrings or FalseStrings, returned as Booleans.
+'             4) `E` Excel errors, such as `#N/A` and `#VALUE!`, returned as error values.
+'             5) `T` leading and trailing spaces trimmed (spaces inside quotes are kept).
+'             6) `Q` quoted fields converted too (otherwise only unquoted fields are). Needs at least one
+'             of `NDBE`.
+'             7) `K` quoted fields returned with their quotes. Cannot be combined with `Q`.
 '
-'             ConvertTypes should be a string of zero or more letters from allowed characters `NDBETQK`.
+'             `TRUE` means `NDB`; `FALSE` (the default) means no conversion.
 '
-'             The most commonly useful letters are:
-'             1) `N` number fields are returned as numbers (Doubles).
-'             2) `D` date fields (that respect DateFormat) are returned as Dates.
-'             3) `B` fields matching TrueStrings or FalseStrings are returned as Booleans.
+'             To convert columns differently, give an array or range with two columns (or two rows):
+'             columns on the left (or top) and letters on the right (or bottom). Identify each column by
+'             number, by header (this needs HeaderRowNum), or as 0 for all other columns. From VBA, an
+'             array of pairs also works: `Array(Array(0,"N"),Array(3,""),Array("Phone",""))` converts
+'             numbers in every column except column 3 and the column headed "Phone".
+' Delimiter : The string that separates fields. It may have several characters, but cannot start with a
+'             double quote, line feed or carriage return.
 '
-'             ConvertTypes is optional and defaults to the null string for no type conversion. `TRUE` is
-'             equivalent to `NDB` and `FALSE` to the null string.
+'             If omitted, the delimiter is the first comma, tab, semicolon, colon or pipe found outside
+'             quotes in the first 10,000 characters, skipping the DecimalSeparator and any colons in a
+'             date-with-time first field. If there is none, it is comma, or semicolon if DecimalSeparator
+'             is a comma.
 '
-'             Four further options are available:
-'             4) `E` fields that match Excel errors are converted to error values. There are fourteen of
-'             these, including `#N/A`, `#NAME?`, `#VALUE!` and `#DIV/0!`.
-'             5) `T` leading and trailing spaces are trimmed from fields. In the case of quoted fields,
-'             this will not remove spaces between the quotes.
-'             6) `Q` conversion happens for both quoted and unquoted fields; otherwise only unquoted fields
-'             are converted.
-'             7) `K` quoted fields are returned with their quotes kept in place.
+'             Enter `FALSE` to read the file as plain text, as a text editor shows it: one line per
+'             element, split at every line break, inside quotes or not.
+' IgnoreRepeated: If `TRUE`, delimiters at the start or end of a line, or straight after another delimiter,
+'             are ignored. Useful for fixed-width files padded with delimiters. Defaults to `FALSE`.
+' DateFormat: The format of dates in the file, used by ConvertTypes `D`: `Y-M-D` (the default), `D-M-Y` or
+'             `M-D-Y`, with `-`, `/` or a space between the parts (letters may be repeated, as in
+'             `DD/MM/YYYY`). Dates may include a time.
 '
-'             For most files, correct type conversion can be achieved with ConvertTypes as a string which
-'             applies for all columns, but type conversion can also be specified on a per-column basis.
+'             Alternatively, `ISO` converts ISO 8601 dates-with-time without a time zone, such as
+'             `2021-08-26T09:11:30`, and `ISOZ` those with one, such as `2021-08-26T13:11:30+05:00`,
+'             returned in UTC.
+' Comment   : Lines that start with this string are skipped.
+' IgnoreEmptyLines: If `TRUE`, empty lines are skipped. If `FALSE` (the default), each empty line gives a
+'             row of ShowMissingsAs values.
+' HeaderRowNum: The row that contains headers, or 0 (the default) if there are none. Header fields are
+'             trimmed but never type-converted.
 '
-'             Enter an array (or range) with two columns or two rows, column numbers on the left/top and
-'             type conversion (subset of `NDBETQK`) on the right/bottom. Instead of column numbers, you can
-'             enter strings matching the contents of the header row, and a column number of zero applies to
-'             all columns not otherwise referenced.
+'             By default SkipToRow is the row after HeaderRowNum, so the header row is not returned; from
+'             VBA, it is available through HeaderRow. If SkipToRow equals HeaderRowNum, the header row is
+'             the first row of the return.
 '
-'             For convenience when calling from VBA, you can pass an array of two element arrays such as
-'             `Array(Array(0,"N"),Array(3,""),Array("Phone",""))` to convert all numbers in a file into
-'             numbers in the return except for those in column 3 and in the column(s) headed "Phone".
-' Delimiter : By default, CSVRead will try to detect a file's delimiter as the first instance of comma, tab,
-'             semi-colon, colon or pipe found in the first 10,000 characters of the file, searching only
-'             outside of quoted regions and outside of date-with-time fields (since these contain colons).
-'             If it can't auto-detect the delimiter, it will assume comma. If your file includes a
-'             different character or string delimiter you should pass that as the Delimiter argument.
-'
-'             Alternatively, enter `FALSE` as the delimiter to treat the file as "not a delimited file". In
-'             this case the return will mimic how the file would appear in a text editor such as NotePad.
-'             The file will be split into lines at all line breaks (irrespective of double quotes) and each
-'             element of the return will be a line of the file.
-' IgnoreRepeated: Whether delimiters which appear at the start of a line, the end of a line or immediately
-'             after another delimiter should be ignored while parsing; useful for fixed-width files with
-'             delimiter padding between fields.
-' DateFormat: The format of dates in the file such as `Y-M-D` (the default), `M-D-Y` or `Y/M/D`. Also `ISO`
-'             for ISO8601 (e.g., 2021-08-26T09:11:30) or `ISOZ` (time zone given e.g.
-'             2021-08-26T13:11:30+05:00), in which case dates-with-time are returned in UTC time.
-' Comment   : Rows that start with this string will be skipped while parsing.
-' IgnoreEmptyLines: Whether empty rows/lines in the file should be skipped while parsing (if `FALSE`, each
-'             column will be assigned ShowMissingsAs for that empty row).
-' HeaderRowNum: The row in the file containing headers. Type conversion is not applied to fields in the
-'             header row, though leading and trailing spaces are trimmed.
-'
-'             This argument is most useful when calling from VBA, with SkipToRow set to one more than
-'             HeaderRowNum. In that case the function returns the rows starting from SkipToRow, and the
-'             header row is returned via the by-reference argument HeaderRow. Optional and defaults to 0.
-' SkipToRow : The first row in the file that's included in the return. Optional and defaults to one more
-'             than HeaderRowNum.
-' SkipToCol : The column in the file at which reading starts, as a number or a string matching one of the
-'             file's headers. Optional and defaults to 1 to read from the first column.
-' NumRows   : The number of rows to read from the file. If omitted (or zero), all rows from SkipToRow to the
-'             end of the file are read.
-' NumCols   : If a number, sets the number of columns to read from the file. If a string matching one of the
-'             file's headers, sets the last column to be read. If omitted (or zero), all columns from
-'             SkipToCol are read.
-' TrueStrings: Indicates how `TRUE` values are represented in the file. May be a string, an array of strings
-'             or a range containing strings; by default, `TRUE`, `True` and `true` are recognised.
-' FalseStrings: Indicates how `FALSE` values are represented in the file. May be a string, an array of
-'             strings or a range containing strings; by default, `FALSE`, `False` and `false` are
-'             recognised.
-' MissingStrings: Indicates how missing values are represented in the file. May be a string, an array of
-'             strings or a range containing strings. By default, only an empty field (consecutive
-'             delimiters) is considered missing.
-' ShowMissingsAs: Fields which are missing in the file (consecutive delimiters) or match one of the
-'             MissingStrings are returned in the array as ShowMissingsAs. Defaults to Empty, but the null
-'             string or `#N/A!` error value can be good alternatives.
-'
-'             If NumRows is greater than the number of rows in the file then the return is "padded" with
-'             the value of ShowMissingsAs. Likewise, if NumCols is greater than the number of columns in
-'             the file.
-' Encoding  : Allowed entries are `ASCII`, `ANSI`, `UTF-8`, or `UTF-16`. For most files this argument can be
-'             omitted and CSVRead will detect the file's encoding. If auto-detection does not work, then
-'             it's possible that the file is encoded `UTF-8` or `UTF-16` but without a byte order mark to
-'             identify the encoding. Experiment with Encoding as each of `UTF-8` and `UTF-16`.
-'
-'             `ANSI` is taken to mean `Windows-1252` encoding.
-' DecimalSeparator: In many places in the world, floating point number decimals are separated with a comma
-'             instead of a period (3,14 vs. 3.14). CSVRead can correctly parse these numbers by passing in
-'             the DecimalSeparator as a comma, in which case comma ceases to be a candidate if the parser
-'             needs to guess the Delimiter.
-' HeaderRow : This by-reference argument is for use from VBA (as opposed to from Excel formulas). It is
-'             populated with the contents of the header row, with no type conversion, though leading and
-'             trailing spaces are removed.
+'             ConvertTypes can identify columns by header only if HeaderRowNum is set.
+' SkipToRow : The first row of the file to return. Defaults to HeaderRowNum + 1, which is row 1 if there is
+'             no header row. Rows are counted after skipping lines removed by Comment or IgnoreEmptyLines;
+'             HeaderRowNum is counted the same way.
+' SkipToCol : The first column to return: a number, or a string matching a header (in row HeaderRowNum, or
+'             row 1 if HeaderRowNum is 0). Defaults to 1.
+' NumRows   : The number of rows to return. If omitted or 0, all rows from SkipToRow to the end of the file
+'             are returned. If the file has fewer rows, the return is padded with ShowMissingsAs.
+' NumCols   : The number of columns to return, or a string matching a header (as for SkipToCol) to return
+'             columns up to that one. If omitted or 0, all columns from SkipToCol are returned. If the file
+'             has fewer columns, the return is padded with ShowMissingsAs.
+' TrueStrings: The strings that represent `TRUE` in the file: a string, an array or a range. A string with
+'             commas, such as `"Yes,Y"`, gives several. Defaults to `TRUE`, `True` and `true`. Allowed only
+'             when ConvertTypes includes `B`.
+' FalseStrings: The strings that represent `FALSE` in the file: a string, an array or a range. A string with
+'             commas, such as `"No,N"`, gives several. Defaults to `FALSE`, `False` and `false`. Allowed
+'             only when ConvertTypes includes `B`.
+' MissingStrings: The strings that represent missing values in the file, given as for TrueStrings. Fields
+'             that match them are returned as ShowMissingsAs, as are empty fields.
+' ShowMissingsAs: The value returned for missing fields: empty fields, fields that match MissingStrings, and
+'             the padding added for short lines or when NumRows or NumCols exceed the file's size. Defaults
+'             to Empty; the empty string or `#N/A` are common alternatives.
+' Encoding  : `ASCII`, `ANSI` (meaning `Windows-1252`), `UTF-8` or `UTF-16`. Usually best omitted: CSVRead
+'             recognises UTF-8 and UTF-16 files by their byte order mark and otherwise assumes ANSI. Give
+'             `UTF-8` or `UTF-16` for a file in that encoding that has no byte order mark.
+' DecimalSeparator: The character used as the decimal point in the file's numbers, such as a comma in
+'             `3,14`. Defaults to the Windows regional setting. When it is a comma, comma is not considered
+'             when detecting the Delimiter.
+' HeaderRow : For use from VBA only: a variable passed by reference that receives the header row (row
+'             HeaderRowNum), trimmed and unquoted but not type-converted. Set to Empty if HeaderRowNum is
+'             0.
 '
 ' Notes     : See also companion function CSVWrite.
 '
@@ -232,7 +216,7 @@ Public Function CSVRead(ByVal FileName As String, Optional ByVal ConvertTypes As
           Optional ByVal MissingStrings As Variant, Optional ByVal ShowMissingsAs As Variant, _
           Optional ByVal Encoding As Variant, Optional ByVal DecimalSeparator As String, _
           Optional ByRef HeaderRow As Variant) As Variant
-Attribute CSVRead.VB_Description = "Returns the contents of a comma-separated file on disk as an array."
+Attribute CSVRead.VB_Description = "Returns the contents of a CSV file, a file at a URL, or a string of CSV text, as an array."
 Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 
           Const Err_Delimiter As String = "Delimiter character must be passed as a string, FALSE for no delimiter. " & _
@@ -3202,38 +3186,47 @@ End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure : CSVWrite
-' Purpose   : Creates a comma-separated file on disk containing Data. Any existing file of the same
-'             name is overwritten. If successful, the function returns FileName, otherwise an "error
-'             string" (starts with `#`, ends with `!`) describing what went wrong.
+' Purpose   : Writes Data to a CSV file, overwriting any existing file, and returns FileName; or, if
+'             FileName is omitted, returns Data as CSV text. If it fails, returns an error string starting
+'             with # and ending with !.
 ' Arguments
-' Data      : An array of data, or an Excel range. Elements may be strings, numbers, dates, Booleans, empty,
-'             Excel errors or null values. Data typically has two dimensions, but if Data has only one
-'             dimension then the output file has a single column, one field per row.
-' FileName  : The full name of the file, including the path. Alternatively, if FileName is omitted, then the
-'             function returns Data converted CSV-style to a string.
-' QuoteAllStrings: If `TRUE` (the default) then elements of Data that are strings are quoted before being
-'             written to file, other elements (Numbers, Booleans, Errors) are not quoted. If `FALSE` then
-'             the only elements of Data that are quoted are strings containing Delimiter, line feed,
-'             carriage return or double quote. In both cases, double quotes are escaped by another double
-'             quote. If "Raw" then no strings are quoted. Use this option with care, the file written may
-'             not be in valid CSV format.
-' DateFormat: A format string that determines how dates, including cells formatted as dates, appear in the
-'             file. If omitted, defaults to `yyyy-mm-dd`.
-' DateTimeFormat: Format for datetimes. Defaults to `ISO` which abbreviates `yyyy-mm-ddThh:mm:ss`. Use
-'             `ISOZ` for ISO8601 format with time zone the same as the PC's clock. Use with care, daylight
-'             saving may be inconsistent across the datetimes in data.
-' Delimiter : The delimiter string, if omitted defaults to a comma. Delimiter may have more than one
-'             character.
-' Encoding  : Allowed entries are `ANSI` (the default), `UTF-8`, `UTF-16`, `UTF-8NOBOM` and `UTF-16NOBOM`.
-'             An error will result if this argument is `ANSI` but Data contains characters that the
-'             system's ANSI code page (usually Windows-1252) cannot represent.
-' EOL       : Sets the file's line endings. Enter `Windows`, `Unix` or `Mac`. Also supports the line-ending
-'             characters themselves (ascii 13 + ascii 10, ascii 10, ascii 13) or the strings `CRLF`, `LF`
-'             or `CR`. The default is `Windows` if FileName is provided, or `Unix` if not. The last line of
-'             the file is written with a line ending.
-' TrueString: How the Boolean value True is to be represented in the file. Optional, defaulting to "True".
-' FalseString: How the Boolean value False is to be represented in the file. Optional, defaulting to
-'             "False".
+' Data      : The data to write: an array, a range or a single value. Elements may be strings, numbers,
+'             dates, Booleans, Empty, Excel errors or Null (written as `NULL`). Errors are written with
+'             their English names, such as `#N/A`. A one-dimensional array is written as a single column.
+' FileName  : The full name of the file to write, including the path. Any existing file is overwritten. If
+'             omitted, CSVWrite returns the CSV text instead of writing a file.
+' QuoteAllStrings: How strings are quoted. Other values (numbers, dates, Booleans and errors) are never
+'             quoted.
+'             1) `TRUE` (the default): every string is quoted.
+'             2) `FALSE`: only strings containing Delimiter, a double quote, a line feed or a carriage
+'             return are quoted.
+'             3) `"Raw"`: no string is quoted, and double quotes are not doubled, so the file may not be
+'             valid CSV.
+'
+'             With `TRUE` or `FALSE`, double quotes within strings are doubled.
+' DateFormat: The format for dates without a time, as a VBA `Format` string. Defaults to `yyyy-mm-dd`, which
+'             `ISO` also means. Dates with a time use DateTimeFormat.
+' DateTimeFormat: The format for dates with a time, as a VBA `Format` string. Defaults to `ISO`, meaning
+'             `yyyy-mm-ddThh:mm:ss`. `ISOZ` adds the PC's current offset from UTC, such as `+01:00`,
+'             without converting the times, so the offset is wrong for datetimes in the other
+'             daylight-saving period.
+' Delimiter : The string that separates fields. Defaults to a comma. It may have several characters, but
+'             cannot start with a double quote, line feed or carriage return.
+'
+'             Numbers are written with the Windows decimal separator and are not quoted, so where that
+'             separator is a comma, use another delimiter, such as `;`.
+' Encoding  : `ANSI` (the default); `UTF-8` or `UTF-16`, written with a byte order mark; or `UTF-8NOBOM` or
+'             `UTF-16NOBOM`, without one. With `ANSI`, Data must contain only characters in the system's
+'             ANSI code page (Windows-1252 on Western-locale PCs), or CSVWrite returns an error.
+' EOL       : The line ending: `Windows` (CR LF), `Unix` (LF) or `Mac` (CR); `CRLF`, `LF`, `CR` or the
+'             characters themselves also work. Defaults to `Windows` when writing a file and `Unix` when
+'             returning text. Every line, including the last, ends with it.
+' TrueString: How `TRUE` is written. Defaults to `True`. It must not be empty, contain Delimiter or a line
+'             break, or look like a number or a date, and may contain double quotes only at its start and
+'             end.
+' FalseString: How `FALSE` is written. Defaults to `False`. It must not be empty, contain Delimiter or a
+'             line break, or look like a number or a date, and may contain double quotes only at its start
+'             and end.
 '
 ' Notes     : See also companion function CSVRead.
 '
@@ -3245,7 +3238,7 @@ Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As Strin
           Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String = ",", _
           Optional ByVal Encoding As String = "ANSI", Optional ByVal EOL As String = vbNullString, _
           Optional TrueString As String = "True", Optional FalseString As String = "False") As String
-Attribute CSVWrite.VB_Description = "Creates a comma-separated file on disk containing Data. Any existing file of the same name is overwritten. If successful, the function returns FileName, otherwise an ""error string"" (starts with `#`, ends with `!`) describing what went wrong."
+Attribute CSVWrite.VB_Description = "Writes Data to a CSV file, overwriting any existing file, and returns FileName; or, if FileName is omitted, returns Data as CSV text. If it fails, returns an error string starting with # and ending with !."
 Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
 
           Const Err_Delimiter1 = "Delimiter must have at least one character"
@@ -4484,56 +4477,53 @@ End Sub
 '              WorkBook_Open event.
 ' -----------------------------------------------------------------------------------------------------------------------
 Public Sub RegisterCSVRead()
-          Const Description As String = "Returns the contents of a comma-separated file on disk as an array."
+          Const Description As String = "Returns the contents of a CSV file, a file at a URL, or a string of CSV text, " & _
+                                        "as an array."
           Dim ArgDescs() As String
 
 1         On Error GoTo ErrHandler
 
 2         ReDim ArgDescs(1 To 19)
-3         ArgDescs(1) = "The full name of the file, including the path, or else a URL of a file, or else a string in CSV " & _
-              "format."
-4         ArgDescs(2) = "Type conversion: Boolean or string. Allowed letters NDBETQK. N = Numbers, D = Dates, B = " & _
-              "Booleans, E = Excel errors, T = trim leading & trailing spaces, Q = quoted fields also " & _
-              "converted, K = quotes kept. TRUE = NDB, FALSE = no conversion."
-5         ArgDescs(3) = "Delimiter string. Defaults to the first instance of comma, tab, semi-colon, colon or pipe found " & _
-              "outside quoted regions within the first 10,000 characters. Enter FALSE to  see the file's " & _
-              "contents as would be displayed in a text editor."
-6         ArgDescs(4) = "Whether delimiters which appear at the start of a line, the end of a line or immediately after " & _
-              "another delimiter should be ignored while parsing; useful for fixed-width files with delimiter " & _
-              "padding between fields."
-7         ArgDescs(5) = "The format of dates in the file such as `Y-M-D` (the default), `M-D-Y` or `Y/M/D`. Also `ISO` " & _
-              "for ISO8601 (e.g., 2021-08-26T09:11:30) or `ISOZ` (time zone given e.g. " & _
-              "2021-08-26T13:11:30+05:00), in which case dates-with-time are returned in UTC time."
-8         ArgDescs(6) = "Rows that start with this string will be skipped while parsing."
-9         ArgDescs(7) = "Whether empty rows/lines in the file should be skipped while parsing (if `FALSE`, each column " & _
-              "will be assigned ShowMissingsAs for that empty row)."
-10        ArgDescs(8) = "The row in the file containing headers. Optional and defaults to 0. Type conversion is not " & _
-              "applied to fields in the header row, though leading and trailing spaces are trimmed."
-11        ArgDescs(9) = "The first row in the file that's included in the return. Optional and defaults to one more than " & _
-              "HeaderRowNum."
-12        ArgDescs(10) = "The column in the file at which reading starts, as a number or a string matching one of the " & _
-              "file's headers. Optional and defaults to 1 to read from the first column."
-13        ArgDescs(11) = "The number of rows to read from the file. If omitted (or zero), all rows from SkipToRow to the " & _
-              "end of the file are read."
-14        ArgDescs(12) = "If a number, sets the number of columns to read from the file. If a string matching one of the " & _
-              "file's headers, sets the last column to be read. If omitted (or zero), all columns from " & _
-              "SkipToCol are read."
-15        ArgDescs(13) = "Indicates how `TRUE` values are represented in the file. May be a string, an array of strings " & _
-              "or a range containing strings; by default, `TRUE`, `True` and `true` are recognised."
-16        ArgDescs(14) = "Indicates how `FALSE` values are represented in the file. May be a string, an array of strings " & _
-              "or a range containing strings; by default, `FALSE`, `False` and `false` are recognised."
-17        ArgDescs(15) = "Indicates how missing values are represented in the file. May be a string, an array of strings " & _
-              "or a range containing strings. By default, only an empty field (consecutive delimiters) is " & _
-              "considered missing."
-18        ArgDescs(16) = "Fields which are missing in the file (consecutive delimiters) or match one of the " & _
-              "MissingStrings are returned in the array as ShowMissingsAs. Defaults to Empty, but the null " & _
-              "string or `#N/A!` error value can be good alternatives."
-19        ArgDescs(17) = "Allowed entries are `ASCII`, `ANSI`, `UTF-8`, or `UTF-16`. For most files this argument can be " & _
-              "omitted and CSVRead will detect the file's encoding."
-20        ArgDescs(18) = "The character that represents a decimal point. If omitted, then the value from Windows " & _
-              "regional settings is used."
-21        ArgDescs(19) = "For use from VBA only."
-          'Code below written to not give compile error when host application is not Excel
+3         ArgDescs(1) = "The full name of the file, including the path; or the URL of a file (http:// or https://); or a " & _
+                        "string of CSV text."
+4         ArgDescs(2) = "Letters from NDBETQK: N numbers, D dates, B Booleans, E Excel errors, T trim spaces, Q convert " & _
+                        "quoted fields too, K keep quotes. TRUE = NDB; FALSE (the default) = none. Or an array pairing " & _
+                        "columns with letters."
+5         ArgDescs(3) = "The delimiter. If omitted, the first comma, tab, semicolon, colon or pipe outside quotes in the " & _
+                        "first 10,000 characters, else comma. FALSE returns the file's lines, one per element, as a text " & _
+                        "editor shows them."
+6         ArgDescs(4) = "TRUE to ignore delimiters at the start or end of a line or straight after another delimiter, as " & _
+                        "in fixed-width files padded with delimiters. Defaults to FALSE."
+7         ArgDescs(5) = "The format of dates in the file, for ConvertTypes D: Y-M-D (the default), D-M-Y or M-D-Y, with " & _
+                        "-, / or a space. Or ISO for ISO 8601 dates-with-time without a time zone, or ISOZ for those with " & _
+                        "one (returned in UTC)."
+8         ArgDescs(6) = "Lines that start with this string are skipped."
+9         ArgDescs(7) = "TRUE to skip empty lines. If FALSE (the default), each empty line gives a row of ShowMissingsAs " & _
+                        "values."
+10        ArgDescs(8) = "The row that contains headers, or 0 (the default) for none. Header fields are trimmed but not " & _
+                        "type-converted. SkipToRow defaults to the row after it."
+11        ArgDescs(9) = "The first row to return. Defaults to HeaderRowNum + 1. Lines skipped by Comment or " & _
+                        "IgnoreEmptyLines are not counted as rows."
+12        ArgDescs(10) = "The first column to return: a number, or a string matching a header (in row HeaderRowNum, or " & _
+                         "row 1 if that is 0). Defaults to 1."
+13        ArgDescs(11) = "The number of rows to return. If omitted or 0, all rows from SkipToRow to the end of the file. " & _
+                         "If the file has fewer, the return is padded with ShowMissingsAs."
+14        ArgDescs(12) = "The number of columns to return, or a header (as for SkipToCol) to return up to that column. " & _
+                         "If omitted or 0, all columns from SkipToCol. If the file has fewer, the return is padded with " & _
+                         "ShowMissingsAs."
+15        ArgDescs(13) = "For ConvertTypes B: the strings that mean TRUE, as a string (comma-separated for several), an " & _
+                         "array or a range. Defaults to TRUE, True and true."
+16        ArgDescs(14) = "For ConvertTypes B: the strings that mean FALSE, as a string (comma-separated for several), an " & _
+                         "array or a range. Defaults to FALSE, False and false."
+17        ArgDescs(15) = "The strings that mean a missing value, as a string (comma-separated for several), an array or " & _
+                         "a range. Matching fields, like empty fields, are returned as ShowMissingsAs."
+18        ArgDescs(16) = "The value returned for missing fields, and as padding for short lines and for NumRows or " & _
+                         "NumCols beyond the file. Defaults to Empty; the empty string or #N/A are common alternatives."
+19        ArgDescs(17) = "ASCII, ANSI, UTF-8 or UTF-16. Usually best omitted: UTF-8 and UTF-16 files are recognised by " & _
+                         "their byte order mark, and other files are read as ANSI."
+20        ArgDescs(18) = "The decimal point used in the file's numbers, such as a comma in 3,14. Defaults to the Windows " & _
+                         "regional setting."
+21        ArgDescs(19) = "For use from VBA only: receives the header row."
 22        If Application.Name = "Microsoft Excel" Then
               Dim o As Object
 23            Set o = Application
@@ -4544,47 +4534,38 @@ Public Sub RegisterCSVRead()
 ErrHandler:
 27        Debug.Print "Warning: Registration of function CSVRead failed with error: " & Err.Description
 End Sub
-
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : RegisterCSVWrite
 ' Purpose    : Register the function CSVWrite with the Excel function wizard. Suggest this function is called from a
 '              WorkBook_Open event.
 ' -----------------------------------------------------------------------------------------------------------------------
 Public Sub RegisterCSVWrite()
-          Const Description As String = "Creates a comma-separated file on disk containing Data. Any existing file of " & _
-              "the same name is overwritten. If successful, the function returns FileName, " & _
-              "otherwise an ""error string"" (starts with `#`, ends with `!`) describing what " & _
-              "went wrong."
+          Const Description As String = "Writes Data to a CSV file, overwriting any existing file, and returns FileName; " & _
+                                        "or, if FileName is omitted, returns Data as CSV text. If it fails, returns an " & _
+                                        "error string starting with # and ending with !."
           Dim ArgDescs() As String
 
 1         On Error GoTo ErrHandler
 
 2         ReDim ArgDescs(1 To 10)
-3         ArgDescs(1) = "An array of data, or an Excel range. Elements may be strings, numbers, dates, Booleans, empty, " & _
-              "Excel errors or null values. Data typically has two dimensions, but if Data has only one " & _
-              "dimension then the output file has a single column, one field per row."
-4         ArgDescs(2) = "The full name of the file, including the path. Alternatively, if FileName is omitted, then the " & _
-              "function returns Data converted CSV-style to a string."
-5         ArgDescs(3) = "If TRUE (the default) then all strings in Data are quoted before being written to file. If " & _
-              "FALSE only strings containing Delimiter, line feed, carriage return or quote are quoted. If " & _
-              """Raw"" no strings are quoted. The file may not be valid csv format."
-6         ArgDescs(4) = "A format string that determines how dates, including cells formatted as dates, appear in the " & _
-              "file. If omitted, defaults to `yyyy-mm-dd`."
-7         ArgDescs(5) = "Format for datetimes. Defaults to `ISO` which abbreviates `yyyy-mm-ddThh:mm:ss`. Use `ISOZ` for " & _
-              "ISO8601 format with time zone the same as the PC's clock. Use with care, daylight saving may be " & _
-              "inconsistent across the datetimes in data."
-8         ArgDescs(6) = "The delimiter string, if omitted defaults to a comma. Delimiter may have more than one " & _
-              "character."
-9         ArgDescs(7) = "Allowed entries are `ANSI` (the default), `UTF-8`, `UTF-16`, `UTF-8NOBOM` and `UTF-16NOBOM`. An " & _
-              "error will result if this argument is `ANSI` but Data contains characters that the system's ANSI " & _
-              "code page cannot represent."
-10        ArgDescs(8) = "Sets the file's line endings. Enter `Windows`, `Unix` or `Mac`. Also supports the line-ending " & _
-              "characters themselves or the strings `CRLF`, `LF` or `CR`. The default is `Windows` if FileName " & _
-              "is provided, or `Unix` if not."
-11        ArgDescs(9) = "How the Boolean value True is to be represented in the file. Optional, defaulting to ""True""."
-12        ArgDescs(10) = "How the Boolean value False is to be represented in the file. Optional, defaulting to " & _
-              """False""."
-          'Code below written to not give compile error when host application is not Excel
+3         ArgDescs(1) = "An array, a range or a single value. Elements may be strings, numbers, dates, Booleans, Empty, " & _
+                        "Excel errors or Null. A one-dimensional array is written as one column."
+4         ArgDescs(2) = "The full name of the file, including the path. Any existing file is overwritten. If omitted, " & _
+                        "the function returns the CSV text instead."
+5         ArgDescs(3) = "TRUE (the default) quotes all strings; FALSE only strings containing Delimiter, a double quote " & _
+                        "or a line break; ""Raw"" none, so the file may not be valid CSV. Other values are never quoted."
+6         ArgDescs(4) = "The format for dates without a time, as a VBA Format string. Defaults to yyyy-mm-dd."
+7         ArgDescs(5) = "The format for dates with a time: ISO (the default, yyyy-mm-ddThh:mm:ss), ISOZ (adds the PC's " & _
+                        "current offset from UTC, which may be wrong for other daylight-saving periods), or a VBA Format " & _
+                        "string."
+8         ArgDescs(6) = "The delimiter, a comma by default; it may have several characters. Numbers use the Windows " & _
+                        "decimal separator, so if that is a comma, choose another delimiter."
+9         ArgDescs(7) = "ANSI (the default), UTF-8 or UTF-16 (with a byte order mark), UTF-8NOBOM or UTF-16NOBOM. With " & _
+                        "ANSI, characters outside the system's ANSI code page give an error."
+10        ArgDescs(8) = "Windows (CR LF), Unix (LF) or Mac (CR), or CRLF, LF or CR. Defaults to Windows when writing a " & _
+                        "file, Unix when returning text. The last line also ends with it."
+11        ArgDescs(9) = "How TRUE is written. Defaults to True."
+12        ArgDescs(10) = "How FALSE is written. Defaults to False."
 13        If Application.Name = "Microsoft Excel" Then
               Dim o As Object
 14            Set o = Application
