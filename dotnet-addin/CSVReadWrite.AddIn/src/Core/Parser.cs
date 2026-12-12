@@ -732,20 +732,33 @@ namespace CSVReadWrite.AddIn.Core
             }
         }
 
-        // Port of InStrMulti.
+        // Port of InStrMulti: the first position from startingAt to endingAt at which one of
+        // searchFor(1 To ...) starts (the first of them, if several start there), with which set
+        // to its index; 0 if none. As the minimum of an InStr for each, but in one scan: an InStr
+        // for a string that's absent (a quote, or a carriage return in a file of line feeds)
+        // scanned to the end of the buffer for every field.
         private int InStrMulti(string[] searchFor, int startingAt, int endingAt, ref int which)
         {
-            int result = int.MaxValue;
-            for (int k = 1; k < searchFor.Length; k++)
+            char[] a = _buffer.Chars;
+            int len = _buffer.Length;
+            int last = Math.Min(endingAt, len);
+            for (int p = startingAt - 1; p < last; p++)
             {
-                int pos = _buffer.InStr(startingAt, searchFor[k]);
-                if (pos > 0 && pos <= endingAt && pos < result)
+                char c = a[p];
+                for (int k = 1; k < searchFor.Length; k++)
                 {
-                    result = pos;
-                    which = k;
+                    string what = searchFor[k];
+                    if (what[0] != c || p > len - what.Length) continue;
+                    int m = 1;
+                    while (m < what.Length && a[p + m] == what[m]) m++;
+                    if (m == what.Length)
+                    {
+                        which = k;
+                        return p + 1;
+                    }
                 }
             }
-            return result == int.MaxValue ? 0 : result;
+            return 0;
         }
 
         // Port of GetMoreFromStream: appends a chunk of the stream to the buffer, never

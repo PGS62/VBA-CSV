@@ -37,6 +37,14 @@ namespace CSVReadWrite.AddIn.TestHarness
                 Console.WriteLine("Passed " + _pass + ", failed " + _fail);
                 return _fail == 0 ? 0 : 1;
             }
+            // "streamcheck <folder>": CSVRead of every file in folder read whole must equal the same
+            // rows read through the streaming path (NumRows = the number of rows returned).
+            if (args.Length > 1 && args[0] == "streamcheck")
+            {
+                StreamCheck(args[1]);
+                Console.WriteLine("Passed " + _pass + ", failed " + _fail);
+                return _fail == 0 ? 0 : 1;
+            }
             // "phases <file>": times reading the file alone, and reading plus parsing (ANSI file).
             if (args.Length > 1 && args[0] == "phases")
             {
@@ -160,6 +168,36 @@ namespace CSVReadWrite.AddIn.TestHarness
                 CsvReader.MinChunkSize = savedChunk;
             }
             Check("parallelcheck compared " + compared + " reads three ways, " + errors + " of them errors", compared > 0, compared);
+        }
+
+        private static void StreamCheck(string folder)
+        {
+            object[] convertTypes = { false, true, "NDBETQ", "K" };
+            int compared = 0, errors = 0;
+            foreach (string file in System.IO.Directory.GetFiles(folder))
+                foreach (object ct in convertTypes)
+                    foreach (bool commentsAndEmpty in new[] { false, true })
+                        foreach (int skipToRow in new[] { 0, 3 })
+                        {
+                            Func<int, Tuple<object, object>> read = numRows =>
+                            {
+                                object hr = null;
+                                object data = CsvReader.CSVRead(file, ct, null, false, "Y-M-D", commentsAndEmpty ? "#" : "",
+                                    commentsAndEmpty, 0, skipToRow, 1, numRows, 0, null, null, null, null, null, "", ref hr, CallContext.Com);
+                                return Tuple.Create(data, hr);
+                            };
+                            var whole = read(0);
+                            compared++;
+                            var wholeArray = whole.Item1 as Array;
+                            if (wholeArray == null) { errors++; continue; }
+                            // The rows the whole read returned, read through the streaming path
+                            // (NumRows > 0), whose result has exactly NumRows rows.
+                            var streamed = read(wholeArray.GetLength(0));
+                            if (!SameValue(whole.Item1, streamed.Item1) || !SameValue(whole.Item2, streamed.Item2))
+                                Check(System.IO.Path.GetFileName(file) + " ConvertTypes " + ct + " SkipToRow " + skipToRow +
+                                    (commentsAndEmpty ? " comments" : "") + ": whole " + Describe(whole.Item1) + " vs streamed " + Describe(streamed.Item1), false, null);
+                        }
+            Check("streamcheck compared " + compared + " reads, " + errors + " of them errors (not streamed)", compared > 0, compared);
         }
 
         // Same type and value; doubles bit for bit; arrays element by element with the same bounds.
