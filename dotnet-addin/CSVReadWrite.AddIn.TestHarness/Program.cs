@@ -95,6 +95,7 @@ namespace CSVReadWrite.AddIn.TestHarness
                 return _fail == 0 ? 0 : 1;
             }
             ConversionTests();
+            StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
             Console.WriteLine();
@@ -367,6 +368,43 @@ namespace CSVReadWrite.AddIn.TestHarness
                 Console.WriteLine("CSVWrite to file " + tAll.ToString("0.000") + " s; CStr alone " + tCStr.ToString("0.000") +
                     ", parse back " + tCStrParse.ToString("0.000") + ", .NET \"R\" alone " + tR.ToString("0.000") + "  (" + r + ")");
             }
+        }
+
+        // The repository's testfiles folder, found from this source file's location at build time.
+        private static string TestFilesFolder([System.Runtime.CompilerServices.CallerFilePath] string sourceFile = "")
+        {
+            return System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(sourceFile), "..", "..", "testfiles"));
+        }
+
+        // Files built so that the first 5,000-character chunk of a streamed read (NumRows > 0)
+        // ends where each of three bugs (fixed in 44b9909, also in modCSVReadWrite.bas) struck. The
+        // same files are tested by the workbook's tests 287 to 289.
+        private static void StreamBoundaryTests()
+        {
+            string folder = TestFilesFolder();
+            string a4997 = new string('a', 4997), a4986 = new string('a', 4986), a4999 = new string('a', 4999);
+            Action<string, string, object, string, bool, object[,]> test = (name, file, delimiter, comment, ignoreRepeated, expected) =>
+            {
+                foreach (int numRows in new[] { 0, 2 })
+                {
+                    object hr = null;
+                    object observed = CsvReader.CSVRead(System.IO.Path.Combine(folder, file), false, delimiter, ignoreRepeated, "Y-M-D",
+                        comment, true, 0, 0, 1, numRows, 0, null, null, null, "", null, "", ref hr, CallContext.Com);
+                    // CallContext.Com returns 1-based arrays; expected is written 0-based.
+                    var obs = observed as object[,];
+                    bool ok = obs != null && obs.GetLength(0) == expected.GetLength(0) && obs.GetLength(1) == expected.GetLength(1);
+                    for (int i = 0; ok && i < expected.GetLength(0); i++)
+                        for (int j = 0; ok && j < expected.GetLength(1); j++)
+                            ok = Equals(obs[i + 1, j + 1], expected[i, j]);
+                    Check("Chunk boundary: " + name + (numRows == 0 ? ", whole read" : ", streamed (NumRows 2)"), ok, Describe(observed));
+                }
+            };
+            test("delimiter :: overlapping itself", "test_stream_overlapping_delimiter.csv", "::", "", false,
+                new object[,] { { a4997, "", "c" }, { "x", "y", "z" } });
+            test("comment line across chunks", "test_stream_comment_across_chunks.csv", ",", "#", false,
+                new object[,] { { a4986, "b" }, { "c", "d" } });
+            test("IgnoreRepeated, repeated delimiter across chunks", "test_stream_ignorerepeated_across_chunks.csv", ",", "", true,
+                new object[,] { { a4999, "b" }, { "c", "d" } });
         }
 
         private static void ConversionTests()

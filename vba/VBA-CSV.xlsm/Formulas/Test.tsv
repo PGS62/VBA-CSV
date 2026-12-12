@@ -21,7 +21,7 @@ S7	=S13
 T7	=T13
 U7	=U13
 V7	=V13
-W7:W299	"=fill("" "",ROWS(Tests[TestNo])+7,1)"
+W7:W302	"=fill("" "",ROWS(Tests[TestNo])+7,1)"
 AB12	"=IF(INDEX(Tests[HeaderRowNum],RowNo)=0,""#Not requested!"",CSVRead(FileName,
 FALSE,
 INDEX(Tests[Delimiter],RowNo),
@@ -43,7 +43,7 @@ INDEX(Tests[DecimalSeparator],RowNo)))"
 X13	"=""VBA code for Test""&TestNo"
 AB13	"=ROWS(CallToCSVRead#)&"" x ""&COLUMNS(CallToCSVRead#)"
 B14	=FileSize(Folder&[@FileName])
-X14:X43	"=GenerateTestCode(TestNo,
+X14:X42	"=GenerateTestCode(TestNo,
 INDEX(Tests[FileName],RowNo),
 CallToCSVRead#,
 unpack(INDEX(Tests[ConvertTypes],RowNo)),
@@ -63,9 +63,11 @@ INDEX(Tests[MissingStrings],RowNo),
 INDEX(Tests[Encoding],RowNo),
 INDEX(Tests[DecimalSeparator],RowNo),HeaderRow#)"
 Y14:Y59	"{=""""}"
-Z14:Z17	=CSVRead(FileName,FALSE,FALSE,,,,,,,,,,,,,,INDEX(Tests[Encoding],RowNo))
-AA14:AA17	"=fill("" "",ROWS(Z14#),1)"
-AB14:AE18	"=CSVRead(FileName,
+Z14:Z15	"=IF(Test!Implementation=""VBA"",
+CSVRead(FileName,FALSE,FALSE,,,,,,,,,,,,,,INDEX(Tests[Encoding],RowNo)),
+CSVRead_DNA(FileName,FALSE,FALSE,,,,,,,,,,,,,,INDEX(Tests[Encoding],RowNo)))"
+AA14:AA15	"=fill("" "",ROWS(Z14#),1)"
+AB14:AD15	"=IF(Test!Implementation=""VBA"",CSVRead(FileName,
 unpack(INDEX(Tests[ConvertTypes],RowNo)),
 INDEX(Tests[Delimiter],RowNo),
 INDEX(Tests[IgnoreRepeated],RowNo),
@@ -82,7 +84,25 @@ INDEX(Tests[FalseStrings],RowNo),
 INDEX(Tests[MissingStrings],RowNo),
 ""I'm missing!"",
 INDEX(Tests[Encoding],RowNo),
-INDEX(Tests[DecimalSeparator],RowNo))"
+INDEX(Tests[DecimalSeparator],RowNo)),
+CSVRead_DNA(FileName,
+unpack(INDEX(Tests[ConvertTypes],RowNo)),
+INDEX(Tests[Delimiter],RowNo),
+INDEX(Tests[IgnoreRepeated],RowNo),
+INDEX(Tests[DateFormat],RowNo),
+INDEX(Tests[Comment],RowNo),
+INDEX(Tests[IgnoreEmptyLines],RowNo),
+INDEX(Tests[HeaderRowNum],RowNo),
+INDEX(Tests[SkipToRow],RowNo),
+INDEX(Tests[SkipToCol],RowNo),
+INDEX(Tests[NumRows],RowNo),
+INDEX(Tests[NumCols],RowNo),
+INDEX(Tests[TrueStrings],RowNo),
+INDEX(Tests[FalseStrings],RowNo),
+INDEX(Tests[MissingStrings],RowNo),
+""I'm missing!"",
+INDEX(Tests[Encoding],RowNo),
+INDEX(Tests[DecimalSeparator],RowNo)))"
 B15	=FileSize(Folder&[@FileName])
 B16	=FileSize(Folder&[@FileName])
 B17	=FileSize(Folder&[@FileName])

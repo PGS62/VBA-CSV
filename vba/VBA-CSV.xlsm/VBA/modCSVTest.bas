@@ -41,6 +41,11 @@ End Function
 
 
 #If HOST_IS_EXCEL Then
+
+Sub RunCSharpTests()
+RunTests , 1
+End Sub
+
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : RunTests
 ' Purpose    : Runs the tests ticked on the Tests worksheet and writes the results there. The code behind the "Run
@@ -7740,6 +7745,71 @@ Public Sub Test286(Folder As String)
     Exit Sub
 ErrHandler:
     ReThrow "Test286", Err
+End Sub
+
+Public Sub Test287(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    'Streamed read (NumRows > 0): the first 5,000-character chunk ends after the third colon of "::::", so the
+    'second delimiter starts in the first chunk and ends in the second.
+    TestDescription = "streamed read, delimiter overlapping itself across the first chunk"
+    FileName = "test_stream_overlapping_delimiter.csv"
+    Expected = HStack(Array(String(4997, "a"), "x"), Array(Empty, "y"), Array("c", "z"))
+    TestRes = TestCSVRead(287, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, Delimiter:="::", NumRows:=2, ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test287", Err
+End Sub
+
+Public Sub Test288(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    'Streamed read (NumRows > 0): a comment line starts in the first 5,000-character chunk and ends in the second.
+    TestDescription = "streamed read, comment line across the first chunk"
+    FileName = "test_stream_comment_across_chunks.csv"
+    Expected = HStack(Array(String(4986, "a"), "c"), Array("b", "d"))
+    TestRes = TestCSVRead(288, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, Delimiter:=",", Comment:="#", NumRows:=2)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test288", Err
+End Sub
+
+Public Sub Test289(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    'Streamed read (NumRows > 0) with IgnoreRepeated: the first 5,000-character chunk ends with a comma, and the
+    'repeated comma is the first character of the second chunk.
+    TestDescription = "streamed read, IgnoreRepeated with a repeated delimiter across the first chunk"
+    FileName = "test_stream_ignorerepeated_across_chunks.csv"
+    Expected = HStack(Array(String(4999, "a"), "c"), Array("b", "d"))
+    TestRes = TestCSVRead(289, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, Delimiter:=",", IgnoreRepeated:=True, NumRows:=2)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test289", Err
 End Sub
 
 
