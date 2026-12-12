@@ -13,7 +13,7 @@ namespace CSVReadWrite.AddIn.TestHarness
 
         private static int Main(string[] args)
         {
-            // "bench [-ct NDB] [-reps n] <file>...": times the core's CSVRead alone (no Excel, no
+            // "bench [-ct NDB] [-reps n] [-presize 0|1] <file>...": times the core's CSVRead alone (no Excel, no
             // marshalling), with the given ConvertTypes (default FALSE).
             if (args.Length > 0 && args[0] == "bench")
             {
@@ -23,12 +23,13 @@ namespace CSVReadWrite.AddIn.TestHarness
                 {
                     if (args[a] == "-ct") ct = args[++a];
                     else if (args[a] == "-reps") reps = int.Parse(args[++a]);
+                    else if (args[a] == "-presize") Parser.PresizeFieldArrays = args[++a] != "0";
                     else Bench(args[a], ct, reps);
                 }
                 return 0;
             }
-            // "parallelcheck <folder>": CSVRead of every file in folder, with the cells built on one
-            // thread and then in as many chunks as possible, must give identical results.
+            // "parallelcheck <folder>": CSVRead of every file in folder must give identical results
+            // however the field arrays are sized and on however many threads the cells are built.
             if (args.Length > 1 && args[0] == "parallelcheck")
             {
                 ParallelCheck(args[1]);
@@ -95,11 +96,14 @@ namespace CSVReadWrite.AddIn.TestHarness
                 if (t < best) best = t;
             }
             var arr = result as Array;
-            Console.WriteLine(System.IO.Path.GetFileName(file) + "\tConvertTypes " + convertTypes + "\t" +
+            Console.WriteLine(System.IO.Path.GetFileName(file) + "\tConvertTypes " + convertTypes + (Parser.PresizeFieldArrays ? "" : " (not presized)") + "\t" +
                 (arr == null ? Describe(result) : arr.GetLength(0) + "x" + arr.GetLength(1)) + "\tcore best of " + reps + ": " +
                 best.ToString("0.000") + " s");
         }
 
+        // Reads every file in folder several ways that must agree: the reference (cells built on
+        // one thread, field arrays grown as needed, as before presizing) against presized field
+        // arrays with the cells built on one thread and in as many chunks as possible.
         private static void ParallelCheck(string folder)
         {
             var contexts = new[]
@@ -109,41 +113,47 @@ namespace CSVReadWrite.AddIn.TestHarness
                 new CallContext { FromWorksheet = true, LowerBound = 0, MaxStringLength = 255 },
             };
             object[] convertTypes = { false, true, "NDBET", "NDBQ", "K", "BEQ", "T" };
+            int[] skipToRows = { 0, 3 };
             int savedThreshold = CsvReader.ParallelThreshold, savedChunk = CsvReader.MinChunkSize;
             int compared = 0, errors = 0;
             try
             {
                 foreach (string file in System.IO.Directory.GetFiles(folder))
-                {
                     foreach (var context in contexts)
-                    {
                         foreach (object ct in convertTypes)
-                        {
-                            CsvReader.ParallelThreshold = int.MaxValue;
-                            object hr1 = null;
-                            object serial = CsvReader.CSVRead(file, ct, null, false, "Y-M-D", "", false, 0, 0, 1, 0, 0,
-                                null, null, null, null, null, "", ref hr1, context);
-                            CsvReader.ParallelThreshold = 1;
-                            CsvReader.MinChunkSize = 1;
-                            object hr2 = null;
-                            object parallel = CsvReader.CSVRead(file, ct, null, false, "Y-M-D", "", false, 0, 0, 1, 0, 0,
-                                null, null, null, null, null, "", ref hr2, context);
-                            CsvReader.MinChunkSize = savedChunk;
-                            compared++;
-                            if (serial is string && ((string)serial).StartsWith("#")) errors++;
-                            if (!SameValue(serial, parallel))
-                                Check(System.IO.Path.GetFileName(file) + " ConvertTypes " + ct + (context.FromWorksheet ? " worksheet" : " COM") +
-                                    ": " + Describe(serial) + " vs " + Describe(parallel), false, null);
-                        }
-                    }
-                }
+                            foreach (int skipToRow in skipToRows)
+                                foreach (bool commentsAndEmpty in new[] { false, true })
+                                {
+                                    Func<bool, bool, Tuple<object, object>> read = (presize, parallel) =>
+                                    {
+                                        Parser.PresizeFieldArrays = presize;
+                                        CsvReader.ParallelThreshold = parallel ? 1 : int.MaxValue;
+                                        CsvReader.MinChunkSize = parallel ? 1 : savedChunk;
+                                        object hr = null;
+                                        object data = CsvReader.CSVRead(file, ct, null, false, "Y-M-D", commentsAndEmpty ? "#" : "",
+                                            commentsAndEmpty, 0, skipToRow, 1, 0, 0, null, null, null, null, null, "", ref hr, context);
+                                        return Tuple.Create(data, hr);
+                                    };
+                                    var reference = read(false, false);
+                                    compared++;
+                                    if (reference.Item1 is string && ((string)reference.Item1).StartsWith("#")) errors++;
+                                    foreach (var variant in new[] { Tuple.Create(true, false), Tuple.Create(true, true) })
+                                    {
+                                        var r = read(variant.Item1, variant.Item2);
+                                        if (!SameValue(reference.Item1, r.Item1) || !SameValue(reference.Item2, r.Item2))
+                                            Check(System.IO.Path.GetFileName(file) + " ConvertTypes " + ct + (context.FromWorksheet ? " worksheet" : " COM") +
+                                                " SkipToRow " + skipToRow + (commentsAndEmpty ? " comments" : "") + (variant.Item2 ? " parallel" : " serial") +
+                                                ": " + Describe(reference.Item1) + " vs " + Describe(r.Item1), false, null);
+                                    }
+                                }
             }
             finally
             {
+                Parser.PresizeFieldArrays = true;
                 CsvReader.ParallelThreshold = savedThreshold;
                 CsvReader.MinChunkSize = savedChunk;
             }
-            Check("parallelcheck compared " + compared + " reads, " + errors + " of them errors", compared > 0, compared);
+            Check("parallelcheck compared " + compared + " reads three ways, " + errors + " of them errors", compared > 0, compared);
         }
 
         // Same type and value; doubles bit for bit; arrays element by element with the same bounds.

@@ -146,6 +146,38 @@ namespace CSVReadWrite.AddIn.Core
             return len + 1;
         }
 
+        // An upper bound on the number of fields in the text from position start1 on: each field
+        // but the last ends at a
+        // delimiter or a line ending, and each of those starts with the delimiter's first
+        // character, a line feed, or a carriage return not followed by a line feed. (Counts too
+        // many where those are inside quotes or comment lines, or delimiters are repeated.) A
+        // large text is counted in chunks on the thread pool.
+        internal long CountFieldsUpperBound(char d0, int start1)
+        {
+            char[] a = _a;
+            int len = _len;
+            Func<int, int, long> count = (from, to) =>
+            {
+                long n = 0;
+                for (int p = from; p < to; p++)
+                {
+                    char c = a[p];
+                    if (c == d0 || c == '\n' || (c == '\r' && (p + 1 >= len || a[p + 1] != '\n'))) n++;
+                }
+                return n;
+            };
+            const int chunkSize = 1 << 20;
+            int first = Math.Max(0, start1 - 1);
+            if (len - first < 4 * chunkSize) return 1 + count(first, len);
+            int numChunks = (len - first + chunkSize - 1) / chunkSize;
+            var counts = new long[numChunks];
+            System.Threading.Tasks.Parallel.For(0, numChunks, c =>
+                counts[c] = count(first + c * chunkSize, (int)Math.Min(len, first + (long)(c + 1) * chunkSize)));
+            long total = 1;
+            foreach (long n in counts) total += n;
+            return total;
+        }
+
         // InStr(start1, Buffer, c): 1-based, 0 if not found.
         internal int IndexOf(int start1, char c)
         {
@@ -347,6 +379,17 @@ namespace CSVReadWrite.AddIn.Core
             return p.Parse(contents, stream, ignoreRepeated, skipToRow, headerRowNum, numRows, estNumChars, ref headerRow);
         }
 
+        // Capacity for the field arrays when all the text is in memory: an upper bound on the
+        // fields from position start1 on, so the arrays are never enlarged (enlarging very large
+        // arrays forces full garbage collections). Beyond 2^26 fields they are, as before.
+        // (Not a constant, so the test harness can compare with the arrays grown as needed.)
+        internal static bool PresizeFieldArrays = true;
+
+        private int UpperBoundCapacity(TextBuf text, int start1)
+        {
+            return (int)Math.Max(8, Math.Min(text.CountFieldsUpperBound(_delimiter[0], start1), 1 << 26));
+        }
+
         private ParseResult Parse(string contents, TextSource stream, bool ignoreRepeated, int skipToRow,
             int headerRowNum, int numRows, int estNumChars, ref object headerRowOut)
         {
@@ -402,7 +445,11 @@ namespace CSVReadWrite.AddIn.Core
 
             // Initial capacity only: a poor estimate costs reallocations, not correctness.
             int initialSize = 8;
-            if (skipToRow == 1)
+            if (!_streaming && skipToRow == 1 && PresizeFieldArrays)
+            {
+                initialSize = UpperBoundCapacity(text, 1);
+            }
+            else if (skipToRow == 1)
             {
                 int total = _streaming ? estNumChars : _buffer.Length;
                 if (total <= 0) total = 10000;
@@ -551,9 +598,9 @@ namespace CSVReadWrite.AddIn.Core
                             {
                                 haveReachedSkipToRow = true;
                                 int tmp = starts[j];
-                                ubound = 8;
-                                starts = new int[9]; lengths = new int[9]; rowIndexes = new int[9];
-                                colIndexes = new int[9]; quoteCounts = new int[9];
+                                ubound = _streaming || !PresizeFieldArrays ? 8 : UpperBoundCapacity(text, tmp);
+                                starts = new int[ubound + 1]; lengths = new int[ubound + 1]; rowIndexes = new int[ubound + 1];
+                                colIndexes = new int[ubound + 1]; quoteCounts = new int[ubound + 1];
                                 rowNum = 1; j = 1; numFields = 0;
                                 starts[1] = tmp;
                             }
