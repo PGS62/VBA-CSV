@@ -28,6 +28,12 @@ namespace CSVReadWrite.AddIn.Core
     {
         internal const string FunctionName = "CSVRead";
 
+        // A file of at least ParallelThreshold fields has the cells of its result built on the
+        // thread pool, in chunks of at least MinChunkSize fields; below that, the cost of handing
+        // out the work outweighs the gain. (Not constants, so the test harness can force either.)
+        internal static int ParallelThreshold = 100000;
+        internal static int MinChunkSize = 10000;
+
         // As the VBA: errors are returned as a string "#CSVRead: <description>!" ("#CSVRead_DNA:"
         // from a worksheet). headerRow is the VBA's ByRef HeaderRow: set only where the VBA sets it.
         internal static object CSVRead(string fileName, object convertTypes, object delimiter, bool ignoreRepeated,
@@ -248,45 +254,88 @@ namespace CSVReadWrite.AddIn.Core
             // trimming of spaces first can't change the result: the grammar allows spaces.)
             bool numbersFirst = !colByColFormatting && settings.TryNumberFirst;
             char[] chars = buffer.Chars;
-            double number;
-            for (int k = 1; k <= pr.NumFields; k++)
+            bool keepQuotes = flags.KeepQuotes;
+            object missing = showMissingsAs;
+
+            // Fills the cells of fields kFrom to kTo, in order. Returns the error raised by the first
+            // field that fails, or null if none does.
+            Func<int, int, Exception> fill = (kFrom, kTo) =>
             {
-                int i = rowIndexes[k];
-                int j = colIndexes[k] - sk + 1;
-                if (j >= 1 && j <= numColsInReturn)
+                try
                 {
-                    if (context.FromWorksheet && lengths[k] > mslia)
+                    double number;
+                    for (int k = kFrom; k <= kTo; k++)
                     {
-                        int unquotedLength = Conversion.Unquote(buffer.Mid(starts[k], lengths[k]), Vba.DQ, 4, flags.KeepQuotes).Length;
-                        if (unquotedLength > mslia)
+                        int i = rowIndexes[k];
+                        int j = colIndexes[k] - sk + 1;
+                        if (j >= 1 && j <= numColsInReturn)
                         {
-                            string err = "The file has a field (row " + (i + skipToRow - 1) + ", column " + (j + sk - 1) +
-                                ") of length " + Vba.FormatThousands(unquotedLength);
-                            err += mslia >= 32767
-                                ? ". Excel cells cannot contain strings longer than " + Vba.FormatThousands(mslia)
-                                : ". An array containing a string longer than " + Vba.FormatThousands(mslia) + " cannot be returned from VBA to an Excel worksheet";
-                            throw new CsvException(err);
+                            if (context.FromWorksheet && lengths[k] > mslia)
+                            {
+                                int unquotedLength = Conversion.Unquote(buffer.Mid(starts[k], lengths[k]), Vba.DQ, 4, keepQuotes).Length;
+                                if (unquotedLength > mslia)
+                                {
+                                    string err = "The file has a field (row " + (i + skipToRow - 1) + ", column " + (j + sk - 1) +
+                                        ") of length " + Vba.FormatThousands(unquotedLength);
+                                    err += mslia >= 32767
+                                        ? ". Excel cells cannot contain strings longer than " + Vba.FormatThousands(mslia)
+                                        : ". An array containing a string longer than " + Vba.FormatThousands(mslia) + " cannot be returned from VBA to an Excel worksheet";
+                                    throw new CsvException(err);
+                                }
+                            }
+                            if (plain)
+                            {
+                                ret[i + adj, j + adj] = FieldWithoutConversion(buffer, starts[k], lengths[k], quoteCounts[k], missing);
+                            }
+                            else if (colByColFormatting)
+                            {
+                                ret[i + adj, j + adj] = buffer.Mid(starts[k], lengths[k]);
+                            }
+                            else if (numbersFirst && quoteCounts[k] == 0 &&
+                                Conversion.CastToDouble(chars, starts[k] - 1, lengths[k], settings, out number))
+                            {
+                                ret[i + adj, j + adj] = number;
+                            }
+                            else
+                            {
+                                ret[i + adj, j + adj] = Conversion.ConvertField(buffer.Field(starts[k], lengths[k]), lengths[k], quoteCounts[k], settings);
+                            }
                         }
                     }
-                    if (plain)
-                    {
-                        ret[i + adj, j + adj] = FieldWithoutConversion(buffer, starts[k], lengths[k], quoteCounts[k], showMissingsAs);
-                    }
-                    else if (colByColFormatting)
-                    {
-                        ret[i + adj, j + adj] = buffer.Mid(starts[k], lengths[k]);
-                    }
-                    else if (numbersFirst && quoteCounts[k] == 0 &&
-                        Conversion.CastToDouble(chars, starts[k] - 1, lengths[k], settings, out number))
-                    {
-                        ret[i + adj, j + adj] = number;
-                    }
-                    else
-                    {
-                        ret[i + adj, j + adj] = Conversion.ConvertField(buffer.Field(starts[k], lengths[k]), lengths[k], quoteCounts[k], settings);
-                    }
+                    return null;
+                }
+                catch (Exception ex)
+                {
+                    return ex;
+                }
+            };
+
+            // Each field is independent of the others, so a large file's fields are split into
+            // chunks filled on the thread pool. The error raised is still that of the first field
+            // in the file that fails, as when filling in order.
+            int numFields = pr.NumFields;
+            Exception failure;
+            if (numFields < ParallelThreshold)
+            {
+                failure = fill(1, numFields);
+            }
+            else
+            {
+                int numChunks = Math.Min(Environment.ProcessorCount * 4, (numFields + MinChunkSize - 1) / MinChunkSize);
+                int chunkSize = (numFields + numChunks - 1) / numChunks;
+                var failures = new Exception[numChunks];
+                System.Threading.Tasks.Parallel.For(0, numChunks, c =>
+                {
+                    int kFrom = 1 + c * chunkSize;
+                    failures[c] = fill(kFrom, Math.Min(numFields, kFrom + chunkSize - 1));
+                });
+                failure = null;
+                foreach (var f in failures)
+                {
+                    if (f != null) { failure = f; break; }
                 }
             }
+            if (failure != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
 
             int numRowsPopulated = pr.NumRowsFound;
             int numColsPopulated = pr.NumColsFound - sk + 1;

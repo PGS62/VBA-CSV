@@ -27,6 +27,14 @@ namespace CSVReadWrite.AddIn.TestHarness
                 }
                 return 0;
             }
+            // "parallelcheck <folder>": CSVRead of every file in folder, with the cells built on one
+            // thread and then in as many chunks as possible, must give identical results.
+            if (args.Length > 1 && args[0] == "parallelcheck")
+            {
+                ParallelCheck(args[1]);
+                Console.WriteLine("Passed " + _pass + ", failed " + _fail);
+                return _fail == 0 ? 0 : 1;
+            }
             // "phases <file>": times reading the file alone, and reading plus parsing (ANSI file).
             if (args.Length > 1 && args[0] == "phases")
             {
@@ -90,6 +98,74 @@ namespace CSVReadWrite.AddIn.TestHarness
             Console.WriteLine(System.IO.Path.GetFileName(file) + "\tConvertTypes " + convertTypes + "\t" +
                 (arr == null ? Describe(result) : arr.GetLength(0) + "x" + arr.GetLength(1)) + "\tcore best of " + reps + ": " +
                 best.ToString("0.000") + " s");
+        }
+
+        private static void ParallelCheck(string folder)
+        {
+            var contexts = new[]
+            {
+                CallContext.Com,
+                // A short string limit, so that many files fail: the error must be the same one.
+                new CallContext { FromWorksheet = true, LowerBound = 0, MaxStringLength = 255 },
+            };
+            object[] convertTypes = { false, true, "NDBET", "NDBQ", "K", "BEQ", "T" };
+            int savedThreshold = CsvReader.ParallelThreshold, savedChunk = CsvReader.MinChunkSize;
+            int compared = 0, errors = 0;
+            try
+            {
+                foreach (string file in System.IO.Directory.GetFiles(folder))
+                {
+                    foreach (var context in contexts)
+                    {
+                        foreach (object ct in convertTypes)
+                        {
+                            CsvReader.ParallelThreshold = int.MaxValue;
+                            object hr1 = null;
+                            object serial = CsvReader.CSVRead(file, ct, null, false, "Y-M-D", "", false, 0, 0, 1, 0, 0,
+                                null, null, null, null, null, "", ref hr1, context);
+                            CsvReader.ParallelThreshold = 1;
+                            CsvReader.MinChunkSize = 1;
+                            object hr2 = null;
+                            object parallel = CsvReader.CSVRead(file, ct, null, false, "Y-M-D", "", false, 0, 0, 1, 0, 0,
+                                null, null, null, null, null, "", ref hr2, context);
+                            CsvReader.MinChunkSize = savedChunk;
+                            compared++;
+                            if (serial is string && ((string)serial).StartsWith("#")) errors++;
+                            if (!SameValue(serial, parallel))
+                                Check(System.IO.Path.GetFileName(file) + " ConvertTypes " + ct + (context.FromWorksheet ? " worksheet" : " COM") +
+                                    ": " + Describe(serial) + " vs " + Describe(parallel), false, null);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                CsvReader.ParallelThreshold = savedThreshold;
+                CsvReader.MinChunkSize = savedChunk;
+            }
+            Check("parallelcheck compared " + compared + " reads, " + errors + " of them errors", compared > 0, compared);
+        }
+
+        // Same type and value; doubles bit for bit; arrays element by element with the same bounds.
+        private static bool SameValue(object a, object b)
+        {
+            if (a == null || b == null) return a == null && b == null;
+            if (a.GetType() != b.GetType()) return false;
+            var aa = a as Array;
+            if (aa != null)
+            {
+                var ab = (Array)b;
+                if (aa.Rank != ab.Rank) return false;
+                for (int d = 0; d < aa.Rank; d++)
+                    if (aa.GetLowerBound(d) != ab.GetLowerBound(d) || aa.GetLength(d) != ab.GetLength(d)) return false;
+                var ea = aa.GetEnumerator();
+                var eb = ab.GetEnumerator();
+                while (ea.MoveNext() && eb.MoveNext())
+                    if (!SameValue(ea.Current, eb.Current)) return false;
+                return true;
+            }
+            if (a is double) return BitConverter.DoubleToInt64Bits((double)a) == BitConverter.DoubleToInt64Bits((double)b);
+            return a.Equals(b);
         }
 
         private static void BenchWrite(int rows, int cols, bool round)

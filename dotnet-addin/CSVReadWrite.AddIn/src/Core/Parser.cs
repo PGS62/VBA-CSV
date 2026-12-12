@@ -167,22 +167,25 @@ namespace CSVReadWrite.AddIn.Core
             return _a[pos1 - 1];
         }
 
-        // One allocation: the characters are gathered in a reused scratch array.
-        private char[] _scratch = new char[256];
+        // One allocation: the characters are gathered in a reused scratch array, one per thread
+        // as CsvReader builds the cells of the result on several threads.
+        [ThreadStatic] private static char[] t_scratch;
 
         internal override string Undouble(int start1, int length)
         {
             if (start1 < 1 || length < 0) throw new CsvException("Invalid procedure call or argument");
             if (start1 - 1 + length > _len) length = Math.Max(0, _len - start1 + 1);
-            if (_scratch.Length < length) _scratch = new char[Math.Max(length, 2 * _scratch.Length)];
+            char[] scratch = t_scratch;
+            if (scratch == null || scratch.Length < length)
+                t_scratch = scratch = new char[Math.Max(length, scratch == null ? 256 : 2 * scratch.Length)];
             int n = 0, end = start1 - 1 + length;
             for (int p = start1 - 1; p < end; p++)
             {
                 char c = _a[p];
-                _scratch[n++] = c;
+                scratch[n++] = c;
                 if (c == '"' && p + 1 < end && _a[p + 1] == '"') p++;
             }
-            return new string(_scratch, 0, n);
+            return new string(scratch, 0, n);
         }
 
         internal override string Field(int start1, int length)
