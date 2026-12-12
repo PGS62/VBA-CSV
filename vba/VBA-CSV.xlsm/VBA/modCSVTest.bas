@@ -35,6 +35,10 @@ Function TestFolder()
 End Function
 #End If
 
+Public Function TempPath() As String
+    TempPath = Environ$("TEMP")
+End Function
+
 
 #If HOST_IS_EXCEL Then
 ' -----------------------------------------------------------------------------------------------------------------------

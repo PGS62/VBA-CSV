@@ -1,4 +1,6 @@
 ﻿Version	Date	Time	Author	Comment
+272	12-Dec-2026	10:15	Philip Swannell	Recalculated sheets CSVReadTests and CSVWriteTests now showing all tests pass.
+271	12-Dec-2026	09:51	Philip Swannell	Changes on sheets CSVReadTests and CSVWriteTests to cope with differences in behaviour between the VBA and C#, namely that errors come back mentioning the functions own name, hence error strings differ between the two.
 270	11-Dec-2026	13:59	Philip Swannell	Fixed formulas calling CSVRead giving a #NAME? error.
 269	11-Dec-2026	13:48	Philip Swannell	Added worksheet CSVReadTests to test calling the two read functions from worksheet formulas as opposed to calling from VBA or VBA via com. The sheet was mostly written by Claude (as a tsv file).
 268	11-Dec-2026	13:06	Philip Swannell	Amended sheet DataParsingTest to test both the C# and VBA implementations.

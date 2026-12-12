@@ -27,6 +27,28 @@ namespace CSVReadWrite.AddIn.TestHarness
                 }
                 return 0;
             }
+            // "phases <file>": times reading the file alone, and reading plus parsing (ANSI file).
+            if (args.Length > 1 && args[0] == "phases")
+            {
+                for (int rep = 0; rep < 3; rep++)
+                {
+                    GC.Collect();
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    int origLen;
+                    using (var ts = new TextSource(args[1], "windows-1252")) ts.ReadAllTerminated(out origLen);
+                    double tRead = sw.Elapsed.TotalSeconds;
+                    GC.Collect();
+                    sw.Restart();
+                    object hr = null;
+                    ParseResult pr;
+                    using (var ts = new TextSource(args[1], "windows-1252"))
+                        pr = Parser.ParseCSVContents(null, ts, Vba.DQ, ",", "", false, false, 1, 0, 0, 0, ref hr);
+                    double tParse = sw.Elapsed.TotalSeconds;
+                    Console.WriteLine("read " + tRead.ToString("0.000") + " s; read+parse " + tParse.ToString("0.000") +
+                        " s; fields " + pr.NumFields);
+                }
+                return 0;
+            }
             // "benchwrite [rows cols]": times the core's CSVWrite of random doubles, and its parts.
             if (args.Length > 0 && args[0] == "benchwrite")
             {
@@ -109,6 +131,10 @@ namespace CSVReadWrite.AddIn.TestHarness
             string error = CsvWriter.CSVWrite(1, "", true, null, null, "", null, null, null, null, CallContext.Com);
             Check("Error string has VBA's ReThrow format",
                 error == "#CSVWrite: Delimiter must have at least one character!", error);
+            var worksheet = new CallContext { FromWorksheet = true, LowerBound = 0, NameSuffix = "_DNA" };
+            error = CsvWriter.CSVWrite(1, "", true, null, null, "", null, null, null, null, worksheet);
+            Check("Error string from a worksheet names CSVWrite_DNA",
+                error == "#CSVWrite_DNA: Delimiter must have at least one character!", error);
 
             // In the Function Wizard, as the VBA: invalid arguments give their error, valid ones
             // stop before the file is read.

@@ -16,6 +16,9 @@ namespace CSVReadWrite.AddIn.Core
         internal int MaxStringLength = 32767;
         // Called by Excel's Function Wizard, which evaluates the formula on every keystroke.
         internal bool InFunctionWizard;
+        // Appended to the function name in error strings: the worksheet functions are registered
+        // as CSVRead_DNA and CSVWrite_DNA, so their errors read "#CSVRead_DNA: ...!".
+        internal string NameSuffix = "";
 
         internal static readonly CallContext Com = new CallContext { FromWorksheet = false, LowerBound = 1 };
     }
@@ -25,8 +28,8 @@ namespace CSVReadWrite.AddIn.Core
     {
         internal const string FunctionName = "CSVRead";
 
-        // As the VBA: errors are returned as a string "#CSVRead: <description>!". headerRow is
-        // the VBA's ByRef HeaderRow: set only where the VBA sets it.
+        // As the VBA: errors are returned as a string "#CSVRead: <description>!" ("#CSVRead_DNA:"
+        // from a worksheet). headerRow is the VBA's ByRef HeaderRow: set only where the VBA sets it.
         internal static object CSVRead(string fileName, object convertTypes, object delimiter, bool ignoreRepeated,
             string dateFormat, string comment, bool ignoreEmptyLines, int headerRowNum, int skipToRow,
             object skipToCol, int numRows, object numCols, object trueStrings, object falseStrings,
@@ -41,7 +44,7 @@ namespace CSVReadWrite.AddIn.Core
             }
             catch (Exception ex)
             {
-                return Errors.ErrorText(FunctionName, Errors.Describe(ex));
+                return Errors.ErrorText(FunctionName + context.NameSuffix, Errors.Describe(ex));
             }
         }
 

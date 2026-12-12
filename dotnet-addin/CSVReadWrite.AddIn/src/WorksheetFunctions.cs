@@ -19,13 +19,15 @@ namespace CSVReadWrite.AddIn
         private const string FunctionWizardMessage = "#Disabled in Function Wizard!";
 
         // Set once, in AddIn.AutoOpen, from Excel's version.
-        internal static readonly CallContext Context = new CallContext { FromWorksheet = true, LowerBound = 0, MaxStringLength = 32767 };
+        // The worksheet functions are CSVRead_DNA and CSVWrite_DNA, so that they can live alongside
+        // VBA-CSV's own CSVRead and CSVWrite; their error strings carry the same names.
+        private const string NameSuffix = "_DNA";
+
+        internal static readonly CallContext Context = new CallContext { FromWorksheet = true, LowerBound = 0, MaxStringLength = 32767, NameSuffix = NameSuffix };
 
         private const string CSVReadDescription = "Returns the contents of a comma-separated file on disk as an array.";
 
-        // Registered as CSVRead_DNA, not CSVRead, while the VBA CSVRead (VBA-CSV.xlsm and users'
-        // workbooks) is still in use, so that the two never clash. Becomes CSVRead at release.
-        [ExcelFunction(Name = "CSVRead_DNA", Description = CSVReadDescription, IsThreadSafe = false)]
+        [ExcelFunction(Name = CsvReader.FunctionName + NameSuffix, Description = CSVReadDescription, IsThreadSafe = false)]
         public static object CSVRead(
             [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path, or else a URL of a file, or else a string in CSV format.")] object FileName,
             [ExcelArgument(Name = "ConvertTypes", Description = "Type conversion: Boolean or string. Allowed letters NDBETQK. N = Numbers, D = Dates, B = Booleans, E = Excel errors, T = trim leading & trailing spaces, Q = quoted fields also converted, K = quotes kept. TRUE = NDB, FALSE = no conversion.")] object ConvertTypes,
@@ -94,14 +96,13 @@ namespace CSVReadWrite.AddIn
             catch (Exception ex)
             {
                 // Not a bare #VALUE!: say what went wrong
-                return Errors.ErrorText(CsvReader.FunctionName, Errors.Describe(ex));
+                return Errors.ErrorText(CsvReader.FunctionName + NameSuffix, Errors.Describe(ex));
             }
         }
 
         private const string CSVWriteDescription = "Creates a comma-separated file on disk containing Data. Any existing file of the same name is overwritten. If successful, the function returns FileName, otherwise an \"error string\" (starts with `#`, ends with `!`) describing what went wrong.";
 
-        // Registered as CSVWrite_DNA, not CSVWrite, for the same reason as CSVRead_DNA.
-        [ExcelFunction(Name = "CSVWrite_DNA", Description = CSVWriteDescription, IsThreadSafe = false)]
+        [ExcelFunction(Name = CsvWriter.FunctionName + NameSuffix, Description = CSVWriteDescription, IsThreadSafe = false)]
         public static object CSVWrite(
             [ExcelArgument(Name = "Data", Description = "An array of data, or an Excel range. Elements may be strings, numbers, dates, Booleans, empty, Excel errors or null values. Data typically has two dimensions, but if Data has only one dimension then the output file has a single column, one field per row.", AllowReference = true)] object Data,
             [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path. Alternatively, if FileName is omitted, then the function returns Data converted CSV-style to a string.")] object FileName,
@@ -149,7 +150,7 @@ namespace CSVReadWrite.AddIn
             catch (Exception ex)
             {
                 // Not a bare #VALUE!: say what went wrong
-                return Errors.ErrorText(CsvWriter.FunctionName, Errors.Describe(ex));
+                return Errors.ErrorText(CsvWriter.FunctionName + NameSuffix, Errors.Describe(ex));
             }
         }
 

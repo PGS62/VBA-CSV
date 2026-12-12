@@ -13,7 +13,8 @@ namespace CSVReadWrite.AddIn.Core
     {
         internal const string FunctionName = "CSVWrite";
 
-        // As the VBA: errors are returned as a string "#CSVWrite: <description>!". data is the
+        // As the VBA: errors are returned as a string "#CSVWrite: <description>!" ("#CSVWrite_DNA:"
+        // from a worksheet). data is the
         // core's representation: a 2-D or 1-D array (any lower bounds) or a scalar.
         internal static string CSVWrite(object data, string fileName, object quoteAllStrings, string dateFormat,
             string dateTimeFormat, string delimiter, string encoding, string eol, string trueString, string falseString,
@@ -26,7 +27,7 @@ namespace CSVReadWrite.AddIn.Core
             }
             catch (Exception ex)
             {
-                return Errors.ErrorText(FunctionName, Errors.Describe(ex));
+                return Errors.ErrorText(FunctionName + context.NameSuffix, Errors.Describe(ex));
             }
         }
 
@@ -112,7 +113,7 @@ namespace CSVReadWrite.AddIn.Core
             }
             // (As VBA.Join of the lines and one empty line: every line, the last included, ends with EOL.)
 
-            if (writeToFile) return SaveTextFile(fileName, sb, encoding);
+            if (writeToFile) return SaveTextFile(fileName, sb, encoding, FunctionName + context.NameSuffix);
 
             if (context.FromWorksheet && sb.Length > context.MaxStringLength)
             {
@@ -248,8 +249,8 @@ namespace CSVReadWrite.AddIn.Core
             return Math.Round(days * 96, MidpointRounding.ToEven) / 96;
         }
 
-        // Port of SaveTextFile. Returns fileName.
-        private static string SaveTextFile(string fileName, StringBuilder contents, string encoding)
+        // Port of SaveTextFile. Returns fileName. functionName is the name the error message tells the user to call again.
+        private static string SaveTextFile(string fileName, StringBuilder contents, string encoding, string functionName)
         {
             const string errEncoding = "Encoding must be \"ANSI\" (the default), \"UTF-8\", \"UTF-16\", \"UTF-8NOBOM\" or \"UTF-16NOBOM\"";
             string text = contents.ToString();
@@ -287,7 +288,7 @@ namespace CSVReadWrite.AddIn.Core
                         while (k < text.Length && k < roundTripped.Length && text[k] == roundTripped[k]) k++;
                         char c = k < text.Length ? text[k] : text[text.Length - 1];
                         throw new CsvException("Data contains characters that cannot be written to an ascii file (first found is '" +
-                            c + "' with unicode character code " + (short)c + "). Try calling CSVWrite with argument Encoding as \"UTF-8\" or \"UTF-16\"");
+                            c + "' with unicode character code " + (short)c + "). Try calling " + functionName + " with argument Encoding as \"UTF-8\" or \"UTF-16\"");
                     }
                     WriteBytes(fileName, new byte[0], bytes, null);
                     return fileName;
