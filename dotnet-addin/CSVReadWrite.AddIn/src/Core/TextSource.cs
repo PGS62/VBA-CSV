@@ -88,17 +88,52 @@ namespace CSVReadWrite.AddIn.Core
             // The number of characters, or (for UTF-8) an upper bound
             long remaining = _file.Length - _bomLength;
             long estimate = _charSet == "utf-16" ? remaining / 2 : remaining;
-            char[] a = new char[Math.Max(16, estimate + 2)];
+            char[] a;
+            try
+            {
+                a = new char[Math.Max(16, estimate + 2)];
+            }
+            catch (OutOfMemoryException) when (estimate > TooLargeThreshold)
+            {
+                throw FileTooLarge(estimate);
+            }
             int n = 0;
             while (true)
             {
-                if (a.Length - 2 - n <= 0) Array.Resize(ref a, a.Length * 2);
+                // Full (as it always is at the end of a file in a single-byte encoding): enlarge
+                // only if there is more to read. (Enlarging needlessly doubled the memory used,
+                // and failed for files over half the largest possible array.)
+                if (a.Length - 2 - n <= 0)
+                {
+                    if (_reader.Peek() < 0) break;
+                    try
+                    {
+                        Array.Resize(ref a, a.Length * 2);
+                    }
+                    catch (OutOfMemoryException) when ((long)a.Length * 2 > TooLargeThreshold)
+                    {
+                        throw FileTooLarge(estimate);
+                    }
+                }
                 int got = _reader.Read(a, n, a.Length - 2 - n);
                 if (got == 0) break;
                 n += got;
             }
             origLength = n;
             return new TextBuf(a, TextBuf.Terminate(a, n));
+        }
+
+        // .NET Framework's largest array is 2 GB (Excel can't be configured otherwise from an
+        // add-in), so the text of a file read whole is at most about 1,073 million characters
+        // (1,073,741,795 measured). An out-of-memory failure for a text of more than this many
+        // characters is reported as the file being too large, not as memory being short.
+        private const long TooLargeThreshold = 1000000000;
+
+        private static CsvException FileTooLarge(long numChars)
+        {
+            return new CsvException("The file is too large to read: it has up to " + Vba.FormatThousands(numChars) +
+                " characters, but at most about 1,073,000,000 can be read (a file of about 1 GB in ANSI or UTF-8, 2 GB in UTF-16)." +
+                " Use NumRows to read the start of the file");
         }
 
         public void Dispose()

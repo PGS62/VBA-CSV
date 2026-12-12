@@ -13,7 +13,7 @@ namespace CSVReadWrite.AddIn.TestHarness
 
         private static int Main(string[] args)
         {
-            // "bench [-ct NDB] [-reps n] [-presize 0|1] <file>...": times the core's CSVRead alone (no Excel, no
+            // "bench [-ct NDB] [-reps n] [-presize 0|1] [-numrows n] <file>...": times the core's CSVRead alone (no Excel, no
             // marshalling), with the given ConvertTypes (default FALSE).
             if (args.Length > 0 && args[0] == "bench")
             {
@@ -24,6 +24,7 @@ namespace CSVReadWrite.AddIn.TestHarness
                     if (args[a] == "-ct") ct = args[++a];
                     else if (args[a] == "-reps") reps = int.Parse(args[++a]);
                     else if (args[a] == "-presize") Parser.PresizeFieldArrays = args[++a] != "0";
+                    else if (args[a] == "-numrows") _benchNumRows = int.Parse(args[++a]);
                     else Bench(args[a], ct, reps);
                 }
                 return 0;
@@ -39,6 +40,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             // "phases <file>": times reading the file alone, and reading plus parsing (ANSI file).
             if (args.Length > 1 && args[0] == "phases")
             {
+                try {
                 for (int rep = 0; rep < 3; rep++)
                 {
                     GC.Collect();
@@ -56,6 +58,7 @@ namespace CSVReadWrite.AddIn.TestHarness
                     Console.WriteLine("read " + tRead.ToString("0.000") + " s; read+parse " + tParse.ToString("0.000") +
                         " s; fields " + pr.NumFields);
                 }
+                } catch (Exception ex) { Console.WriteLine(ex.ToString()); Console.WriteLine("peak " + System.Diagnostics.Process.GetCurrentProcess().PeakWorkingSet64 / 1e9); }
                 return 0;
             }
             // "benchwrite [rows cols]": times the core's CSVWrite of random doubles, and its parts.
@@ -80,6 +83,8 @@ namespace CSVReadWrite.AddIn.TestHarness
             return _fail == 0 ? 0 : 1;
         }
 
+        private static int _benchNumRows;
+
         private static void Bench(string file, object convertTypes, int reps)
         {
             double best = double.MaxValue;
@@ -90,7 +95,7 @@ namespace CSVReadWrite.AddIn.TestHarness
                 GC.Collect();
                 object headerRow = null;
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                result = CsvReader.CSVRead(file, convertTypes, null, false, "Y-M-D", "", false, 0, 0, 1, 0, 0,
+                result = CsvReader.CSVRead(file, convertTypes, null, false, "Y-M-D", "", false, 0, 0, 1, _benchNumRows, 0,
                     null, null, null, null, null, "", ref headerRow, CallContext.Com);
                 double t = sw.Elapsed.TotalSeconds;
                 if (t < best) best = t;
@@ -98,7 +103,8 @@ namespace CSVReadWrite.AddIn.TestHarness
             var arr = result as Array;
             Console.WriteLine(System.IO.Path.GetFileName(file) + "\tConvertTypes " + convertTypes + (Parser.PresizeFieldArrays ? "" : " (not presized)") + "\t" +
                 (arr == null ? Describe(result) : arr.GetLength(0) + "x" + arr.GetLength(1)) + "\tcore best of " + reps + ": " +
-                best.ToString("0.000") + " s");
+                best.ToString("0.000") + " s; peak working set " +
+                (System.Diagnostics.Process.GetCurrentProcess().PeakWorkingSet64 / 1e9).ToString("0.0") + " GB");
         }
 
         // Reads every file in folder several ways that must agree: the reference (cells built on
