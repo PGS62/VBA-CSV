@@ -498,7 +498,7 @@ namespace CSVReadWrite.AddIn.Core
             {
                 // Repeated delimiters at the start of the first line. i is the position before
                 // the next field, so a delimiter there starts at i + 1.
-                while (_buffer.MidEquals(i + 1, _delimiter)) i += lDlm;
+                while (DelimiterAt(i + 1)) i += lDlm;
             }
 
             int colNum = 1, rowNum = 1;
@@ -538,7 +538,7 @@ namespace CSVReadWrite.AddIn.Core
                             lengths[j] = i - starts[j];
                             if (ignoreRepeated)
                             {
-                                while (_buffer.MidEquals(i + lDlm, _delimiter)) i += lDlm;
+                                while (DelimiterAt(i + lDlm)) i += lDlm;
                             }
                             starts[j + 1] = i + lDlm;
                             colIndexes[j] = colNum; rowIndexes[j] = rowNum;
@@ -572,7 +572,7 @@ namespace CSVReadWrite.AddIn.Core
                                 }
                                 // Delimiters at the start of the next line (i is its last
                                 // character before it, the line ending)
-                                while (_buffer.MidEquals(i + 1, _delimiter)) i += lDlm;
+                                while (DelimiterAt(i + 1)) i += lDlm;
                             }
                             starts[j + 1] = i + 1;
 
@@ -727,6 +727,9 @@ namespace CSVReadWrite.AddIn.Core
                 {
                     int lookAheadBy = Math.Max(lComment, 2);
                     if (i + lookAheadBy > _bufferUpdatedTo && !_stream.EOS) GetMoreFromStream();
+                    // At the end of the text: what follows is the vbCrLf written after it, not an
+                    // empty line (as for the whole text, where nothing follows).
+                    if (i >= _bufferUpdatedTo) return;
                 }
 
                 bool skipThisLine = false;
@@ -734,6 +737,19 @@ namespace CSVReadWrite.AddIn.Core
                 if (_ignoreEmptyLines && (_buffer.MidEquals(i + 1, "\n") || _buffer.MidEquals(i + 1, "\r"))) skipThisLine = true;
 
                 if (!skipThisLine) return;
+
+                if (_streaming)
+                {
+                    // Not as the VBA, whose InStr can find the vbCrLf written after the text read
+                    // so far (when the skipped line goes on beyond it), so that i lands where the
+                    // next read puts text: read on to the line's real end. A CR LF is never split
+                    // between reads.
+                    int whichEnd = 0;
+                    int pos = SearchInBuffer(_lineEnds, i + 1, ref whichEnd);
+                    if (whichEnd == 2 && _buffer.MidEquals(pos + 1, "\n")) pos++;
+                    i = pos;
+                    continue;
+                }
 
                 if (posLF <= i) { posLF = _buffer.InStr(i + 1, "\n"); if (posLF == 0) posLF = _bufferUpdatedTo + 1; }
                 if (posCR <= i) { posCR = _buffer.InStr(i + 1, "\r"); if (posCR == 0) posCR = _bufferUpdatedTo + 1; }
@@ -755,7 +771,15 @@ namespace CSVReadWrite.AddIn.Core
             {
                 int prev = _bufferUpdatedTo;
                 GetMoreFromStream();
-                res = Search(searchFor, prev + 1, _bufferUpdatedTo, ref which);
+                // Not in the VBA, which searches again from prev + 1: a multi-character
+                // delimiter can start before prev and end after it. GetMoreFromStream doesn't stop
+                // part-way through a delimiter, but for one that overlaps itself (such as :: in
+                // :::) it can't tell where the delimiters fall, and before the read those
+                // characters were followed by the sentinels, not the rest of the delimiter. (A
+                // quote, line feed or carriage return there would already have been found.)
+                int from = prev + 1;
+                if (searchFor == _specialChars) from = Math.Max(startingAt, prev + 2 - _delimiter.Length);
+                res = Search(searchFor, from, _bufferUpdatedTo, ref which);
                 if (res > 0 && res <= _bufferUpdatedTo) return res;
                 if (_stream.EOS) return _bufferUpdatedTo + 1;
             }
@@ -779,6 +803,21 @@ namespace CSVReadWrite.AddIn.Core
         }
 
         private string[] _specialChars, _quoteOnly;
+        private readonly string[] _lineEnds = { null, "\n", "\r" };
+
+        // Whether the delimiter starts at pos1: for IgnoreRepeated. When streaming, reads more
+        // first if the delimiter could go on beyond the text read so far (not in the VBA, which
+        // compared with the characters written after the text, and so missed a repeated
+        // delimiter that a read split).
+        private bool DelimiterAt(int pos1)
+        {
+            if (_streaming)
+            {
+                while (pos1 + _delimiter.Length - 1 > _bufferUpdatedTo && !_stream.EOS) GetMoreFromStream();
+                if (pos1 + _delimiter.Length - 1 > _bufferUpdatedTo) return false;
+            }
+            return _buffer.MidEquals(pos1, _delimiter);
+        }
 
         private int ScanSpecial(int startingAt, int endingAt, ref int which)
         {

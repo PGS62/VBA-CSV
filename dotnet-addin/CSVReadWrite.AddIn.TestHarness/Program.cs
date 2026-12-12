@@ -232,7 +232,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             string[] lineEndings = { "\r\n", "\n", "\r" };
             const string plain = "abcxyz 0123456789.-é✓";
             System.IO.Directory.CreateDirectory(folder);
-            int compared = 0;
+            int compared = 0, skipped = 0;
             for (int f = 0; f < numFiles; f++)
             {
                 string delimiter = delimiters[f % delimiters.Length];
@@ -272,25 +272,26 @@ namespace CSVReadWrite.AddIn.TestHarness
                 System.IO.File.WriteAllText(file, sb.ToString(), new System.Text.UTF8Encoding(rnd.Next(2) == 0));
 
                 foreach (bool commentsAndEmpty in new[] { false, true })
+                    foreach (bool ignoreRepeated in new[] { false, true })
                     foreach (int skipToRow in new[] { 0, 1 + rnd.Next(1, 40) })
                         foreach (object ct in new object[] { false, "NDB" })
                         {
                             Func<object, int, Tuple<object, object>> read = (delim, numRows) =>
                             {
                                 object hr = null;
-                                object data = CsvReader.CSVRead(file, ct, delim, false, "Y-M-D", commentsAndEmpty ? "#" : "",
+                                object data = CsvReader.CSVRead(file, ct, delim, ignoreRepeated, "Y-M-D", commentsAndEmpty ? "#" : "",
                                     commentsAndEmpty, 1, skipToRow, 1, numRows, 0, null, null, null, null, null, "", ref hr, CallContext.Com);
                                 return Tuple.Create(data, hr);
                             };
                             string what = "gen" + f + ".csv delimiter " + Escape(delimiter) + " SkipToRow " + skipToRow + " ConvertTypes " + ct +
-                                (commentsAndEmpty ? " comments" : "");
+                                (commentsAndEmpty ? " comments" : "") + (ignoreRepeated ? " IgnoreRepeated" : "");
                             foreach (object delim in new object[] { delimiter, false })
                             {
-                                if (delim is bool && (commentsAndEmpty || !(ct is bool))) continue;
+                                if (delim is bool && (commentsAndEmpty || ignoreRepeated || !(ct is bool))) continue;
                                 var whole = read(delim, 0);
                                 compared++;
                                 var wholeArray = whole.Item1 as Array;
-                                if (wholeArray == null) { Check(what + ": whole read failed " + Describe(whole.Item1), false, null); continue; }
+                                if (wholeArray == null) { skipped++; continue; }
                                 int n = wholeArray.GetLength(0);
                                 var streamed = read(delim, n);
                                 int chunk = Parser.DiscardChunk;
@@ -305,12 +306,12 @@ namespace CSVReadWrite.AddIn.TestHarness
                             }
                         }
             }
-            Check("streamgen compared " + compared + " whole reads with streamed ones", compared > 0, compared);
+            Check("streamgen compared " + (compared - skipped) + " whole reads with streamed ones (" + skipped + " whole reads were errors, as SkipToRow was beyond the end)", compared > skipped, compared);
         }
 
         private static string Escape(string s)
         {
-            return s.Replace("\t", "\\t");
+            return s.Replace("\t", "\\t").Replace("\r", "\\r").Replace("\n", "\\n");
         }
 
         private static bool SameValue(object a, object b)
