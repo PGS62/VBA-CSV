@@ -1597,7 +1597,7 @@ Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, Quo
           
 71        If IgnoreRepeated Then
               'IgnoreRepeated: Handle repeated delimiters at the start of the first line
-72            Do While Mid$(Buffer, i + 1, LDlm) = Delimiter
+72            Do While DelimiterAt(i + 1, Streaming, Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo)
 73                i = i + LDlm
 74            Loop
 75        End If
@@ -1636,7 +1636,7 @@ Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, Quo
                           'Found Delimiter
 102                        Lengths(j) = i - Starts(j)
 103                        If IgnoreRepeated Then
-104                            Do While Mid$(Buffer, i + LDlm, LDlm) = Delimiter
+104                            Do While DelimiterAt(i + LDlm, Streaming, Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo)
 105                                i = i + LDlm
 106                            Loop
 107                        End If
@@ -1674,7 +1674,7 @@ Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, Quo
 131                               End If
 132                           End If
                               'IgnoreRepeated: handle delimiters at the start of the next line to be parsed
-133                           Do While Mid$(Buffer, i + 1, LDlm) = Delimiter
+133                           Do While DelimiterAt(i + 1, Streaming, Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo)
 134                               i = i + LDlm
 135                           Loop
 136                       End If
@@ -1829,54 +1829,96 @@ Private Sub SkipLines(Streaming As Boolean, Comment As String, _
           ByRef BufferUpdatedTo As Long)
           
           Dim AtEndOfStream As Boolean
+          Dim LineEnds(1 To 2) As String
           Dim LookAheadBy As Long
           Dim SkipThisLine As Boolean
-          
+          Dim Which As Long
+
 1         On Error GoTo ErrHandler
-2         Do
-3             If Streaming Then
-4                 LookAheadBy = MaxLngs(LComment, 2)
-5                 If i + LookAheadBy > BufferUpdatedTo Then
+2         LineEnds(1) = vbLf: LineEnds(2) = vbCr
+3         Do
+4             If Streaming Then
+5                 LookAheadBy = MaxLngs(LComment, 2)
+6                 If i + LookAheadBy > BufferUpdatedTo Then
 
-6                     AtEndOfStream = Stream.EOS
-7                     If Not AtEndOfStream Then
-8                         GetMoreFromStream Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo
-9                     End If
-10                End If
-11            End If
+7                     AtEndOfStream = Stream.EOS
+8                     If Not AtEndOfStream Then
+9                         GetMoreFromStream Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo
+10                    End If
+11                End If
+                  'At the end of the text, what follows is the vbCrLf written by GetMoreFromStream, not an empty line.
+12                If i >= BufferUpdatedTo Then Exit Do
+13            End If
 
-12            SkipThisLine = False
-13            If LComment > 0 Then
-14                If Mid$(Buffer, i + 1, LComment) = Comment Then
-15                    SkipThisLine = True
-16                End If
-17            End If
-18            If IgnoreEmptyLines Then
-19                Select Case Mid$(Buffer, i + 1, 1)
+14            SkipThisLine = False
+15            If LComment > 0 Then
+16                If Mid$(Buffer, i + 1, LComment) = Comment Then
+17                    SkipThisLine = True
+18                End If
+19            End If
+20            If IgnoreEmptyLines Then
+21                Select Case Mid$(Buffer, i + 1, 1)
                       Case vbLf, vbCr
-20                        SkipThisLine = True
-21                End Select
-22            End If
+22                        SkipThisLine = True
+23                End Select
+24            End If
 
-23            If SkipThisLine Then
-24                If PosLF <= i Then PosLF = InStr(i + 1, Buffer, vbLf): If PosLF = 0 Then PosLF = BufferUpdatedTo + 1
-25                If PosCR <= i Then PosCR = InStr(i + 1, Buffer, vbCr): If PosCR = 0 Then PosCR = BufferUpdatedTo + 1
-26                If PosLF < PosCR Then
-27                    i = PosLF
-28                ElseIf PosLF = PosCR + 1 Then
-29                    i = PosLF
-30                Else
-31                    i = PosCR
-32                End If
-33            Else
-34                Exit Do
-35            End If
-36        Loop
+25            If SkipThisLine Then
+26                If Streaming Then
+                      'The line may go on beyond BufferUpdatedTo, in which case InStr would find the vbCrLf written
+                      'after the buffered text, and i would land where the next read puts text. So read on as far as
+                      'the line's real end. GetMoreFromStream never splits a vbCrLf between reads.
+27                    Which = 0: i = SearchInBuffer(LineEnds, i + 1, Stream, Delimiter, QuoteChar, Which, Buffer, BufferUpdatedTo)
+28                    If Which = 2 Then
+29                        If Mid$(Buffer, i + 1, 1) = vbLf Then i = i + 1
+30                    End If
+31                Else
+32                    If PosLF <= i Then PosLF = InStr(i + 1, Buffer, vbLf): If PosLF = 0 Then PosLF = BufferUpdatedTo + 1
+33                    If PosCR <= i Then PosCR = InStr(i + 1, Buffer, vbCr): If PosCR = 0 Then PosCR = BufferUpdatedTo + 1
+34                    If PosLF < PosCR Then
+35                        i = PosLF
+36                    ElseIf PosLF = PosCR + 1 Then
+37                        i = PosLF
+38                    Else
+39                        i = PosCR
+40                    End If
+41                End If
+42            Else
+43                Exit Do
+44            End If
+45        Loop
 
-37        Exit Sub
+46        Exit Sub
 ErrHandler:
-38        ReThrow "SkipLines", Err
+47        ReThrow "SkipLines", Err
 End Sub
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : DelimiterAt
+' Purpose    : Sub-routine of ParseCSVContents, for IgnoreRepeated. Returns True if Delimiter starts at position Pos of
+'              the buffer. When streaming, first reads more from the stream if the delimiter could go on beyond
+'              BufferUpdatedTo, rather than comparing with the characters written after the buffered text, which would
+'              miss a repeated delimiter split between reads.
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function DelimiterAt(pos As Long, Streaming As Boolean, Stream As Object, Delimiter As String, _
+          QuoteChar As String, ByRef Buffer As String, ByRef BufferUpdatedTo As Long) As Boolean
+
+1         On Error GoTo ErrHandler
+2         If Streaming Then
+3             Do While pos + Len(Delimiter) - 1 > BufferUpdatedTo
+4                 If Stream.EOS Then
+5                     DelimiterAt = False
+6                     Exit Function
+7                 End If
+8                 GetMoreFromStream Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo
+9             Loop
+10        End If
+11        DelimiterAt = Mid$(Buffer, pos, Len(Delimiter)) = Delimiter
+
+12        Exit Function
+ErrHandler:
+13        ReThrow "DelimiterAt", Err
+End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : SearchInBuffer
@@ -1890,7 +1932,9 @@ Private Function SearchInBuffer(SearchFor() As String, StartingAt As Long, Strea
           Delimiter As String, QuoteChar As String, ByRef Which As Long, _
           ByRef Buffer As String, ByRef BufferUpdatedTo As Long) As Long
 
+          Dim i As Long
           Dim InstrRes As Long
+          Dim maxlen As Long
           Dim PrevBufferUpdatedTo As Long
 
 1         On Error GoTo ErrHandler
@@ -1908,23 +1952,32 @@ Private Function SearchInBuffer(SearchFor() As String, StartingAt As Long, Strea
 10            End If
 11        End If
 
-12        Do
-13            PrevBufferUpdatedTo = BufferUpdatedTo
-14            GetMoreFromStream Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo
-15            InstrRes = InStrMulti(SearchFor, Buffer, PrevBufferUpdatedTo + 1, BufferUpdatedTo, Which)
-16            If (InstrRes > 0 And InstrRes <= BufferUpdatedTo) Then
-17                SearchInBuffer = InstrRes
-18                Exit Function
-19            ElseIf Stream.EOS Then
-20                SearchInBuffer = BufferUpdatedTo + 1
-21                Exit Function
-22            End If
-23        Loop
-24        Exit Function
+          'After reading more from the stream, the search restarts MaxLen - 1 characters before the old end of the
+          'buffer, since a multi-character delimiter can start before that point and end after it. Before the read, the
+          'characters there were followed by those GetMoreFromStream writes beyond BufferUpdatedTo, not by the rest of
+          'the delimiter. GetMoreFromStream avoids stopping part-way through a delimiter, but for one that overlaps
+          'itself (such as "::" in ":::") it cannot tell where the delimiters fall.
+12        maxlen = 1
+13        For i = LBound(SearchFor) To UBound(SearchFor)
+14            If Len(SearchFor(i)) > maxlen Then maxlen = Len(SearchFor(i))
+15        Next i
 
-25        Exit Function
+16        Do
+17            PrevBufferUpdatedTo = BufferUpdatedTo
+18            GetMoreFromStream Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo
+19            InstrRes = InStrMulti(SearchFor, Buffer, MaxLngs(StartingAt, PrevBufferUpdatedTo + 2 - maxlen), BufferUpdatedTo, Which)
+20            If (InstrRes > 0 And InstrRes <= BufferUpdatedTo) Then
+21                SearchInBuffer = InstrRes
+22                Exit Function
+23            ElseIf Stream.EOS Then
+24                SearchInBuffer = BufferUpdatedTo + 1
+25                Exit Function
+26            End If
+27        Loop
+
+28        Exit Function
 ErrHandler:
-26        ReThrow "SearchInBuffer", Err
+29        ReThrow "SearchInBuffer", Err
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
