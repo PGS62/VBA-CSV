@@ -21,6 +21,24 @@ namespace CSVReadWrite.AddIn.Core
         internal string NameSuffix = "";
 
         internal static readonly CallContext Com = new CallContext { FromWorksheet = false, LowerBound = 1 };
+
+        // The most cells Excel accepts in an array returned by an add-in function: 2^31 / 40
+        // (measured: 53,677,296 cells are returned, 53,691,914 give #VALUE!). A limit inside
+        // Excel, not Excel-DNA; VBA arrays have no such limit.
+        internal const long MaxWorksheetCells = 53687091;
+
+        // Not in the VBA: from a worksheet, a result too big for Excel is an error that says so,
+        // before the work of building it, rather than #VALUE! after.
+        internal void CheckResultSize(long numRows, long numCols)
+        {
+            if (FromWorksheet && numRows * numCols > MaxWorksheetCells)
+            {
+                throw new CsvException("The result would have " + Vba.FormatThousands(numRows) + " rows and " +
+                    Vba.FormatThousands(numCols) + (numCols == 1 ? " column (" : " columns (") + Vba.FormatThousands(numRows * numCols) +
+                    " cells), but Excel accepts at most " + Vba.FormatThousands(MaxWorksheetCells) +
+                    " cells from a function. Use SkipToRow, NumRows, SkipToCol or NumCols to read part of the file");
+            }
+        }
     }
 
     // Port of CSVRead (modCSVReadWrite.bas).
@@ -240,6 +258,7 @@ namespace CSVReadWrite.AddIn.Core
             int lb = context.LowerBound;
             int adj = lb - 1;
             if (numRowsInReturn <= 0 || numColsInReturn <= 0) throw new CsvException("Subscript out of range");
+            context.CheckResultSize(numRowsInReturn, numColsInReturn);
             var ret = (object[,])Array.CreateInstance(typeof(object), new[] { numRowsInReturn, numColsInReturn }, new[] { lb, lb });
             int mslia = context.MaxStringLength;
             bool showMissingsAsEmpty = showMissingsAs == null;

@@ -952,6 +952,7 @@ namespace CSVReadWrite.AddIn.Core
                 numLinesFound = 0;
             }
             if (numLinesToReturn == 0) numLinesToReturn = numLinesFound;
+            context.CheckResultSize(numLinesToReturn, 1);
 
             var result = (string[,])Array.CreateInstance(typeof(string), new[] { numLinesToReturn, 1 }, new[] { 1, 1 });
             // VBA's String array starts as null strings.

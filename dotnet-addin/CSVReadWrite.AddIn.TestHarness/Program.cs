@@ -292,6 +292,27 @@ namespace CSVReadWrite.AddIn.TestHarness
                 null, null, null, null, null, "", ref headerRow, wizard);
             Check("Function Wizard: invalid arguments give their error", invalid is string && ((string)invalid).StartsWith("#CSVRead: NumRows"), invalid);
 
+            // Excel's limit on the cells a function returns (53,687,091), checked from a worksheet
+            // only. NumRows pads the result, so a two-column string gives any size cheaply.
+            Func<int, object, CallContext, object> padded = (numRows, delimiter, context) =>
+            {
+                object hr = null;
+                return CsvReader.CSVRead("a,b\n", false, delimiter, false, "Y-M-D", "", false, 0, 0, 1, numRows, 0,
+                    null, null, null, null, null, "", ref hr, context);
+            };
+            object over = padded(26843546, null, worksheet);
+            Check("Worksheet: a result over Excel's cell limit is an error that says so",
+                over is string && ((string)over).StartsWith("#CSVRead_DNA: The result would have 26,843,546 rows and 2 columns (53,687,092 cells)"), over);
+            object at = padded(26843545, null, worksheet);
+            Check("Worksheet: a result at Excel's cell limit is returned", at is object[,] && ((object[,])at).Length == 53687090, Describe(at));
+            at = null;
+            object com = padded(26843546, null, CallContext.Com);
+            Check("COM: no cell limit", com is object[,] && ((object[,])com).Length == 53687092, Describe(com));
+            com = null;
+            object text = padded(53687092, false, worksheet);
+            Check("Worksheet, Delimiter FALSE: over Excel's cell limit is an error",
+                text is string && ((string)text).StartsWith("#CSVRead_DNA: The result would have 53,687,092 rows and 1 column (53,687,092 cells)"), text);
+
             var rebased = ComServer.ForVba(new object[,] { { 1, 2 }, { 3, 4 } }) as Array;
             Check("ForVba rebases to 1-based",
                 rebased != null && rebased.GetLowerBound(0) == 1 && rebased.GetLowerBound(1) == 1 && Equals(rebased.GetValue(2, 1), 3), rebased);
