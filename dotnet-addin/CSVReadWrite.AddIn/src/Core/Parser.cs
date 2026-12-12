@@ -271,7 +271,15 @@ namespace CSVReadWrite.AddIn.Core
                 Array.Copy(_a, b, _len);
                 _a = b;
             }
-            for (int k = _len; k < _len + n; k++) _a[k] = '?';
+            if (n > 0)
+            {
+                // Fill with "?" by copying what's filled so far, doubling each time
+                _a[_len] = '?';
+                for (int filled = 1; filled < n; filled *= 2)
+                {
+                    Array.Copy(_a, _len, _a, _len + filled, Math.Min(filled, n - filled));
+                }
+            }
             _len += n;
         }
 
@@ -281,14 +289,6 @@ namespace CSVReadWrite.AddIn.Core
         {
             Array.Copy(_a, n, _a, 0, _len - n);
             _len -= n;
-        }
-
-        // The statement Mid$(Buffer, start1, Len(s)) = s: replaces characters, never beyond
-        // the end of Buffer.
-        internal void SetMid(int start1, string s)
-        {
-            int n = Math.Min(s.Length, _len - start1 + 1);
-            for (int k = 0; k < n; k++) _a[start1 - 1 + k] = s[k];
         }
 
         internal override int InStr(int start1, string what)
@@ -376,16 +376,6 @@ namespace CSVReadWrite.AddIn.Core
             _ignoreEmptyLines = ignoreEmptyLines;
         }
 
-        // As TextBuf.Terminate, for a chunk read from a stream.
-        private static string Terminate(string s)
-        {
-            if (s.Length == 0) return "\r\n";
-            char last = s[s.Length - 1];
-            if (last != '\r' && last != '\n') return s + "\r\n";
-            if (last == '\r') return s + "\n";
-            return s;
-        }
-
         // contents is the CSV text, or null to read from stream. headerRow is the VBA's ByRef
         // HeaderRow, set as soon as the header row is parsed (so even if parsing then fails).
         internal static ParseResult ParseCSVContents(string contents, TextSource stream, string quoteChar,
@@ -444,6 +434,8 @@ namespace CSVReadWrite.AddIn.Core
             {
                 searchFor = new[] { null, _delimiter, "\n", "\r", _quoteChar };
                 quoteArray = new[] { null, _quoteChar };
+                _specialChars = searchFor;
+                _quoteOnly = quoteArray;
             }
 
             int lDlm = _delimiter.Length;
@@ -755,7 +747,7 @@ namespace CSVReadWrite.AddIn.Core
         // after startingAt, reading more from the stream as needed; _bufferUpdatedTo + 1 if none.
         private int SearchInBuffer(string[] searchFor, int startingAt, ref int which)
         {
-            int res = InStrMulti(searchFor, startingAt, _bufferUpdatedTo, ref which);
+            int res = Search(searchFor, startingAt, _bufferUpdatedTo, ref which);
             if (res > 0 && res <= _bufferUpdatedTo) return res;
             if (_stream.EOS) return _bufferUpdatedTo + 1;
 
@@ -763,10 +755,58 @@ namespace CSVReadWrite.AddIn.Core
             {
                 int prev = _bufferUpdatedTo;
                 GetMoreFromStream();
-                res = InStrMulti(searchFor, prev + 1, _bufferUpdatedTo, ref which);
+                res = Search(searchFor, prev + 1, _bufferUpdatedTo, ref which);
                 if (res > 0 && res <= _bufferUpdatedTo) return res;
                 if (_stream.EOS) return _bufferUpdatedTo + 1;
             }
+        }
+
+        // InStrMulti, with tight scans for the two searches of the main loop, which take most
+        // of a streamed read's time: the delimiter, line feed, carriage return or quote; and the
+        // quote alone. Same results: the delimiter can't start with a quote, line feed or
+        // carriage return, so at most one of the four starts at any position.
+        private int Search(string[] searchFor, int startingAt, int endingAt, ref int which)
+        {
+            if (searchFor == _specialChars) return ScanSpecial(startingAt, endingAt, ref which);
+            if (searchFor == _quoteOnly)
+            {
+                int last = Math.Min(endingAt, _buffer.Length);
+                if (startingAt > last) return 0;
+                which = 1;
+                return Array.IndexOf(_buffer.Chars, _quoteChar[0], startingAt - 1, last - startingAt + 1) + 1;
+            }
+            return InStrMulti(searchFor, startingAt, endingAt, ref which);
+        }
+
+        private string[] _specialChars, _quoteOnly;
+
+        private int ScanSpecial(int startingAt, int endingAt, ref int which)
+        {
+            char[] a = _buffer.Chars;
+            int len = _buffer.Length;
+            int last = Math.Min(endingAt, len);
+            string delimiter = _delimiter;
+            char d0 = delimiter[0];
+            int dl = delimiter.Length;
+            char quote = _quoteChar[0];
+            for (int p = startingAt - 1; p < last; p++)
+            {
+                char c = a[p];
+                if (c == d0)
+                {
+                    if (dl == 1) { which = 1; return p + 1; }
+                    if (p <= len - dl)
+                    {
+                        int m = 1;
+                        while (m < dl && a[p + m] == delimiter[m]) m++;
+                        if (m == dl) { which = 1; return p + 1; }
+                    }
+                }
+                else if (c == '\n') { which = 2; return p + 1; }
+                else if (c == '\r') { which = 3; return p + 1; }
+                else if (c == quote) { which = 4; return p + 1; }
+            }
+            return 0;
         }
 
         // Port of InStrMulti: the first position from startingAt to endingAt at which one of
@@ -804,15 +844,17 @@ namespace CSVReadWrite.AddIn.Core
         // searches for them stop there.
         private void GetMoreFromStream()
         {
+            // Read straight into the buffer, rather than as the VBA (ReadText to a string,
+            // Terminate, Mid$ statement): the same text, without copying each character three times.
             bool firstPass = true;
+            int ld = _delimiter.Length;
             while (true)
             {
-                string newChars = _stream.ReadText(firstPass ? StreamChunkSize : 1);
-                bool atEndOfStream = _stream.EOS;
+                int want = firstPass ? StreamChunkSize : 1;
                 firstPass = false;
-                if (atEndOfStream) newChars = Terminate(newChars);
 
-                int nChars = newChars.Length + _delimiter.Length + 3;
+                // Room for the chunk, the line ending Terminate may add, and the sentinels
+                int nChars = want + 2 + ld + 3;
                 if (_bufferUpdatedTo + nChars > _streamBuf.Length)
                 {
                     // Doubles, as the VBA does, but not beyond the longest possible array.
@@ -824,28 +866,59 @@ namespace CSVReadWrite.AddIn.Core
                     }
                     _streamBuf.Expand(Math.Min(Math.Max(_streamBuf.Length, nChars), room));
                 }
-                _streamBuf.SetMid(_bufferUpdatedTo + 1, newChars);
-                _bufferUpdatedTo += newChars.Length;
+                char[] a = _streamBuf.Chars;
+                int start = _bufferUpdatedTo;
+                int end = start + _stream.ReadInto(a, start, want);
+                if (_stream.EOS)
+                {
+                    // Terminate: the text ends with a line ending, CR LF if it had none
+                    if (end == start || (a[end - 1] != '\r' && a[end - 1] != '\n'))
+                    {
+                        a[end++] = '\r';
+                        a[end++] = '\n';
+                    }
+                    else if (a[end - 1] == '\r')
+                    {
+                        a[end++] = '\n';
+                    }
+                }
+                _bufferUpdatedTo = end;
 
-                bool okToExit = !newChars.EndsWith("\r", StringComparison.Ordinal);
-                int ld = _delimiter.Length;
+                bool okToExit = !(end > start && a[end - 1] == '\r');
                 if (ld > 1)
                 {
                     // Each test only when the buffer holds enough characters for it (a whole file
                     // shorter than the delimiter).
                     for (int k = 1; k <= ld - 1; k++)
                     {
-                        if (k <= _bufferUpdatedTo && _streamBuf.Mid(_bufferUpdatedTo - k + 1, k) == _delimiter.Substring(0, k))
+                        if (k <= end && EndsWithDelimiterStart(a, end, k))
                         {
                             okToExit = false;
                             break;
                         }
                     }
-                    if (_bufferUpdatedTo >= ld && _streamBuf.Mid(_bufferUpdatedTo - ld + 1, ld) == _delimiter) okToExit = true;
+                    if (end >= ld && EndsWithDelimiterStart(a, end, ld)) okToExit = true;
                 }
                 if (okToExit) break;
             }
-            _streamBuf.SetMid(_bufferUpdatedTo + 1, "\r\n" + _quoteChar + _delimiter);
+            // vbCrLf & QuoteChar & Delimiter, just beyond the text (room was made above)
+            char[] b = _streamBuf.Chars;
+            int q = _bufferUpdatedTo;
+            b[q++] = '\r';
+            b[q++] = '\n';
+            foreach (char c in _quoteChar) b[q++] = c;
+            foreach (char c in _delimiter) b[q++] = c;
+        }
+
+        // Whether the k characters before position end (0-based, exclusive) are the first k of
+        // the delimiter.
+        private bool EndsWithDelimiterStart(char[] a, int end, int k)
+        {
+            for (int m = 0; m < k; m++)
+            {
+                if (a[end - k + m] != _delimiter[m]) return false;
+            }
+            return true;
         }
 
         // Port of ParseTextFile: each line of the text as one element of a (1 To n, 1 To 1)

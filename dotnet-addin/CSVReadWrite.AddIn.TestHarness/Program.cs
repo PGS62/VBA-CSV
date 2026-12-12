@@ -47,6 +47,15 @@ namespace CSVReadWrite.AddIn.TestHarness
                 Console.WriteLine("Passed " + _pass + ", failed " + _fail);
                 return _fail == 0 ? 0 : 1;
             }
+            // "streamgen <n> <folder>": n generated well-formed files, bigger than the streaming
+            // path's 5,000-character chunks, with one- and multi-character delimiters, mixed line
+            // endings, quoted fields, comments and empty lines: streamed reads must equal whole ones.
+            if (args.Length > 2 && args[0] == "streamgen")
+            {
+                StreamGen(int.Parse(args[1]), args[2]);
+                Console.WriteLine("Passed " + _pass + ", failed " + _fail);
+                return _fail == 0 ? 0 : 1;
+            }
             // "phases <file>": times reading the file alone, and reading plus parsing (ANSI file).
             if (args.Length > 1 && args[0] == "phases")
             {
@@ -216,6 +225,94 @@ namespace CSVReadWrite.AddIn.TestHarness
         }
 
         // Same type and value; doubles bit for bit; arrays element by element with the same bounds.
+        private static void StreamGen(int numFiles, string folder)
+        {
+            var rnd = new Random(12345);
+            string[] delimiters = { ",", "\t", "::", ":-:" };
+            string[] lineEndings = { "\r\n", "\n", "\r" };
+            const string plain = "abcxyz 0123456789.-é✓";
+            System.IO.Directory.CreateDirectory(folder);
+            int compared = 0;
+            for (int f = 0; f < numFiles; f++)
+            {
+                string delimiter = delimiters[f % delimiters.Length];
+                bool mixedEndings = rnd.Next(3) == 0;
+                string fixedEnding = lineEndings[rnd.Next(lineEndings.Length)];
+                var sb = new System.Text.StringBuilder();
+                int targetLength = rnd.Next(2000, 60000);
+                int numCols = rnd.Next(1, 12);
+                while (sb.Length < targetLength)
+                {
+                    int r = rnd.Next(40);
+                    if (r == 0) sb.Append("#comment" + delimiter + "x");
+                    else if (r == 1) { /* empty line */ }
+                    else
+                    {
+                        for (int c = 0; c < numCols; c++)
+                        {
+                            if (c > 0) sb.Append(delimiter);
+                            int kind = rnd.Next(10);
+                            if (kind == 0) continue; // empty field
+                            if (kind == 1)
+                            {
+                                // Quoted, holding a delimiter, a line ending or a doubled quote
+                                string[] inner = { delimiter, "\r\n", "\n", "\r", "\"\"", "x" };
+                                sb.Append('"').Append("q").Append(inner[rnd.Next(inner.Length)]).Append("q").Append('"');
+                                continue;
+                            }
+                            int len = rnd.Next(0, kind == 2 ? 300 : 12);
+                            for (int k = 0; k < len; k++) sb.Append(plain[rnd.Next(plain.Length)]);
+                        }
+                    }
+                    sb.Append(mixedEndings ? lineEndings[rnd.Next(lineEndings.Length)] : fixedEnding);
+                }
+                // Sometimes no line ending at the end of the file
+                if (rnd.Next(2) == 0) sb.Length -= sb[sb.Length - 1] == '\n' && sb.Length > 1 && sb[sb.Length - 2] == '\r' ? 2 : 1;
+                string file = System.IO.Path.Combine(folder, "gen" + f + ".csv");
+                System.IO.File.WriteAllText(file, sb.ToString(), new System.Text.UTF8Encoding(rnd.Next(2) == 0));
+
+                foreach (bool commentsAndEmpty in new[] { false, true })
+                    foreach (int skipToRow in new[] { 0, 1 + rnd.Next(1, 40) })
+                        foreach (object ct in new object[] { false, "NDB" })
+                        {
+                            Func<object, int, Tuple<object, object>> read = (delim, numRows) =>
+                            {
+                                object hr = null;
+                                object data = CsvReader.CSVRead(file, ct, delim, false, "Y-M-D", commentsAndEmpty ? "#" : "",
+                                    commentsAndEmpty, 1, skipToRow, 1, numRows, 0, null, null, null, null, null, "", ref hr, CallContext.Com);
+                                return Tuple.Create(data, hr);
+                            };
+                            string what = "gen" + f + ".csv delimiter " + Escape(delimiter) + " SkipToRow " + skipToRow + " ConvertTypes " + ct +
+                                (commentsAndEmpty ? " comments" : "");
+                            foreach (object delim in new object[] { delimiter, false })
+                            {
+                                if (delim is bool && (commentsAndEmpty || !(ct is bool))) continue;
+                                var whole = read(delim, 0);
+                                compared++;
+                                var wholeArray = whole.Item1 as Array;
+                                if (wholeArray == null) { Check(what + ": whole read failed " + Describe(whole.Item1), false, null); continue; }
+                                int n = wholeArray.GetLength(0);
+                                var streamed = read(delim, n);
+                                int chunk = Parser.DiscardChunk;
+                                Parser.DiscardChunk = 1;
+                                var discarded = read(delim, n);
+                                Parser.DiscardChunk = chunk;
+                                string w = what + (delim is bool ? " Delimiter FALSE" : "");
+                                if (!SameValue(whole.Item1, streamed.Item1) || !SameValue(whole.Item2, streamed.Item2))
+                                    Check(w + ": whole " + Describe(whole.Item1) + " vs streamed " + Describe(streamed.Item1), false, null);
+                                if (!SameValue(whole.Item1, discarded.Item1) || !SameValue(whole.Item2, discarded.Item2))
+                                    Check(w + ": whole " + Describe(whole.Item1) + " vs streamed, discarding " + Describe(discarded.Item1), false, null);
+                            }
+                        }
+            }
+            Check("streamgen compared " + compared + " whole reads with streamed ones", compared > 0, compared);
+        }
+
+        private static string Escape(string s)
+        {
+            return s.Replace("\t", "\\t");
+        }
+
         private static bool SameValue(object a, object b)
         {
             if (a == null || b == null) return a == null && b == null;

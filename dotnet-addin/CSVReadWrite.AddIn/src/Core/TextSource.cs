@@ -80,6 +80,19 @@ namespace CSVReadWrite.AddIn.Core
             return new string(chars, 0, total);
         }
 
+        // ReadText(n), into a from position offset (0-based): the number of characters read.
+        internal int ReadInto(char[] a, int offset, int n)
+        {
+            int total = 0;
+            while (total < n)
+            {
+                int got = _reader.Read(a, offset + total, n - total);
+                if (got == 0) break;
+                total += got;
+            }
+            return total;
+        }
+
         // Everything not yet read, straight into one array with room for the line ending VBA
         // appends (added here, see TextBuf.Terminate): no intermediate string, and no copy to
         // append the line ending. origLength is the length before that line ending.
