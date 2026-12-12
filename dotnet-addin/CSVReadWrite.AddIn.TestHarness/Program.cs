@@ -13,7 +13,7 @@ namespace CSVReadWrite.AddIn.TestHarness
 
         private static int Main(string[] args)
         {
-            // "bench [-ct NDB] [-reps n] [-presize 0|1] [-numrows n] <file>...": times the core's CSVRead alone (no Excel, no
+            // "bench [-ct NDB] [-reps n] [-presize 0|1] [-numrows n] [-skip n] [-discard 0|1] <file>...": times the core's CSVRead alone (no Excel, no
             // marshalling), with the given ConvertTypes (default FALSE).
             if (args.Length > 0 && args[0] == "bench")
             {
@@ -25,6 +25,8 @@ namespace CSVReadWrite.AddIn.TestHarness
                     else if (args[a] == "-reps") reps = int.Parse(args[++a]);
                     else if (args[a] == "-presize") Parser.PresizeFieldArrays = args[++a] != "0";
                     else if (args[a] == "-numrows") _benchNumRows = int.Parse(args[++a]);
+                    else if (args[a] == "-skip") _benchSkipToRow = int.Parse(args[++a]);
+                    else if (args[a] == "-discard") Parser.DiscardSkippedText = args[++a] != "0";
                     else Bench(args[a], ct, reps);
                 }
                 return 0;
@@ -92,6 +94,7 @@ namespace CSVReadWrite.AddIn.TestHarness
         }
 
         private static int _benchNumRows;
+        private static int _benchSkipToRow;
 
         private static void Bench(string file, object convertTypes, int reps)
         {
@@ -103,7 +106,7 @@ namespace CSVReadWrite.AddIn.TestHarness
                 GC.Collect();
                 object headerRow = null;
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                result = CsvReader.CSVRead(file, convertTypes, null, false, "Y-M-D", "", false, 0, 0, 1, _benchNumRows, 0,
+                result = CsvReader.CSVRead(file, convertTypes, null, false, "Y-M-D", "", false, 0, _benchSkipToRow, 1, _benchNumRows, 0,
                     null, null, null, null, null, "", ref headerRow, CallContext.Com);
                 double t = sw.Elapsed.TotalSeconds;
                 if (t < best) best = t;
@@ -178,24 +181,36 @@ namespace CSVReadWrite.AddIn.TestHarness
                 foreach (object ct in convertTypes)
                     foreach (bool commentsAndEmpty in new[] { false, true })
                         foreach (int skipToRow in new[] { 0, 3 })
+                            foreach (int headerRowNum in new[] { 0, 1 })
                         {
                             Func<int, Tuple<object, object>> read = numRows =>
                             {
                                 object hr = null;
                                 object data = CsvReader.CSVRead(file, ct, null, false, "Y-M-D", commentsAndEmpty ? "#" : "",
-                                    commentsAndEmpty, 0, skipToRow, 1, numRows, 0, null, null, null, null, null, "", ref hr, CallContext.Com);
+                                    commentsAndEmpty, headerRowNum, skipToRow, 1, numRows, 0, null, null, null, null, null, "", ref hr, CallContext.Com);
                                 return Tuple.Create(data, hr);
                             };
+                            string what = System.IO.Path.GetFileName(file) + " ConvertTypes " + ct + " SkipToRow " + skipToRow +
+                                " HeaderRowNum " + headerRowNum + (commentsAndEmpty ? " comments" : "");
                             var whole = read(0);
                             compared++;
                             var wholeArray = whole.Item1 as Array;
                             if (wholeArray == null) { errors++; continue; }
                             // The rows the whole read returned, read through the streaming path
-                            // (NumRows > 0), whose result has exactly NumRows rows.
-                            var streamed = read(wholeArray.GetLength(0));
-                            if (!SameValue(whole.Item1, streamed.Item1) || !SameValue(whole.Item2, streamed.Item2))
-                                Check(System.IO.Path.GetFileName(file) + " ConvertTypes " + ct + " SkipToRow " + skipToRow +
-                                    (commentsAndEmpty ? " comments" : "") + ": whole " + Describe(whole.Item1) + " vs streamed " + Describe(streamed.Item1), false, null);
+                            // (NumRows > 0), whose result has exactly NumRows rows: keeping all
+                            // the text, as the VBA does, and discarding skipped text after every row.
+                            int n = wholeArray.GetLength(0);
+                            Parser.DiscardSkippedText = false;
+                            var kept = read(n);
+                            Parser.DiscardSkippedText = true;
+                            int chunk = Parser.DiscardChunk;
+                            Parser.DiscardChunk = 1;
+                            var discarded = read(n);
+                            Parser.DiscardChunk = chunk;
+                            if (!SameValue(whole.Item1, kept.Item1) || !SameValue(whole.Item2, kept.Item2))
+                                Check(what + ": whole " + Describe(whole.Item1) + " vs streamed " + Describe(kept.Item1), false, null);
+                            if (!SameValue(kept.Item1, discarded.Item1) || !SameValue(kept.Item2, discarded.Item2))
+                                Check(what + ": DISCARD streamed " + Describe(kept.Item1) + " vs discarding " + Describe(discarded.Item1), false, null);
                         }
             Check("streamcheck compared " + compared + " reads, " + errors + " of them errors (not streamed)", compared > 0, compared);
         }

@@ -258,17 +258,29 @@ namespace CSVReadWrite.AddIn.Core
             return _a[pos1 - 1];
         }
 
-        // Buffer = Buffer & String(n, "?")
+        // The longest char array .NET Framework allocates without gcAllowVeryLargeObjects
+        // (which an add-in cannot set): measured.
+        internal const int MaxChars = 1073741795;
+
+        // Buffer = Buffer & String(n, "?"); _len + n must not exceed MaxChars.
         internal void Expand(int n)
         {
             if (_len + n > _a.Length)
             {
-                var b = new char[Math.Max(_len + n, _a.Length * 2)];
+                var b = new char[Math.Max(_len + n, (int)Math.Min(2L * _a.Length, MaxChars))];
                 Array.Copy(_a, b, _len);
                 _a = b;
             }
             for (int k = _len; k < _len + n; k++) _a[k] = '?';
             _len += n;
+        }
+
+        // Drops the first n characters, so that position p becomes p - n. (Not in the VBA,
+        // whose buffer keeps the rows before SkipToRow: a memory saving only.)
+        internal void DiscardFirst(int n)
+        {
+            Array.Copy(_a, n, _a, 0, _len - n);
+            _len -= n;
         }
 
         // The statement Mid$(Buffer, start1, Len(s)) = s: replaces characters, never beyond
@@ -339,6 +351,11 @@ namespace CSVReadWrite.AddIn.Core
     internal sealed class Parser
     {
         private const int StreamChunkSize = 5000;
+        // When streaming, the parsed text before SkipToRow is discarded in chunks of at least
+        // this many characters (each discard copies the rest of the buffer down).
+        internal static int DiscardChunk = 1 << 20;
+        // false keeps all the text, as the VBA does (for tests).
+        internal static bool DiscardSkippedText = true;
 
         private Buf _buffer;
         private StreamBuf _streamBuf;   // = _buffer when streaming
@@ -604,6 +621,26 @@ namespace CSVReadWrite.AddIn.Core
                                 rowNum = 1; j = 1; numFields = 0;
                                 starts[1] = tmp;
                             }
+
+                            // When streaming, the text of the rows before SkipToRow is not needed
+                            // once parsed (a header row among them is held as strings), so it is
+                            // discarded: as it goes in chunks of at least DiscardChunk characters,
+                            // and once more on reaching SkipToRow. Positions shift down to match.
+                            if (_streaming && DiscardSkippedText && (!haveReachedSkipToRow || (rowNum == 1 && j == 1)))
+                            {
+                                int d = starts[j] - 1;
+                                if (d >= DiscardChunk || (haveReachedSkipToRow && d > 0))
+                                {
+                                    _streamBuf.DiscardFirst(d);
+                                    _bufferUpdatedTo -= d;
+                                    origLen -= d;
+                                    i -= d;
+                                    posQC -= d;
+                                    starts[1] = starts[j] - d;
+                                    j = 1;
+                                    numFields = 0;
+                                }
+                            }
                             break;
 
                         case 4: // Found QuoteChar
@@ -778,7 +815,14 @@ namespace CSVReadWrite.AddIn.Core
                 int nChars = newChars.Length + _delimiter.Length + 3;
                 if (_bufferUpdatedTo + nChars > _streamBuf.Length)
                 {
-                    _streamBuf.Expand(Math.Max(_streamBuf.Length, nChars));
+                    // Doubles, as the VBA does, but not beyond the longest possible array.
+                    int room = StreamBuf.MaxChars - _streamBuf.Length;
+                    if (room < _bufferUpdatedTo + nChars - _streamBuf.Length)
+                    {
+                        throw new CsvException("The rows to read are too long: the text of NumRows rows " +
+                            "can be at most about 1,073,000,000 characters");
+                    }
+                    _streamBuf.Expand(Math.Min(Math.Max(_streamBuf.Length, nChars), room));
                 }
                 _streamBuf.SetMid(_bufferUpdatedTo + 1, newChars);
                 _bufferUpdatedTo += newChars.Length;
