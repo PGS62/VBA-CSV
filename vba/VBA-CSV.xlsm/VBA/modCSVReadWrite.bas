@@ -52,6 +52,9 @@ Private Const m_LBound As Long = 1
 Private Const m_ErrorStringsEmbedCallStack As Boolean = False
 
 Private m_FSO As Scripting.FileSystemObject
+'When streaming, the number of characters of line ending (0, 1 or 2) that GetMoreFromStream added at the end
+'of the text, so not part of the file.
+Private m_TerminatorLen As Long
 Private Const DQ = """"
 Private Const DQ2 = """"""
 
@@ -1721,13 +1724,16 @@ Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, Quo
 179               Else
 180                   If PosQC <= i Then PosQC = SearchInBuffer(QuoteArray, i + 1, Stream, _
                           Delimiter, QuoteChar, 0, Buffer, BufferUpdatedTo)
+                      'SearchInBuffer gives BufferUpdatedTo + 1, not 0, for none before the end of the text
+                      If PosQC > BufferUpdatedTo Then PosQC = 0
 181               End If
                   
 182               If PosQC = 0 Then
                       'Malformed Buffer (not RFC4180 compliant). There should always be an even number of double quotes.
-                      'If there are an odd number then all text after the last double quote in the file will be (part of)
-                      'the last field in the last line.
-183                   Lengths(j) = OrigLen - Starts(j) + 1
+                      'If there are an odd number then the field with the unmatched quote runs to the end of the file,
+                      'and is the last field in the last line. When streaming, the file's text ends before the line
+                      'ending that GetMoreFromStream added (OrigLen is the length of the first chunk read).
+183                   Lengths(j) = IIf(Streaming, BufferUpdatedTo - m_TerminatorLen, OrigLen) - Starts(j) + 1
 184                   ColIndexes(j) = ColNum: RowIndexes(j) = RowNum
                       
 185                   RowNum = RowNum + 1
@@ -2044,10 +2050,13 @@ Private Sub GetMoreFromStream(Stream As ADODB.Stream, Delimiter As String, Quote
 6             FirstPass = False
 7             If AtEndOfStream Then
                   'Ensure NewChars terminates with vbCrLf
+                  m_TerminatorLen = 0
 8                 If Right$(NewChars, 1) <> vbCr And Right$(NewChars, 1) <> vbLf Then
 9                     NewChars = NewChars & vbCrLf
+                      m_TerminatorLen = 2
 10                ElseIf Right$(NewChars, 1) = vbCr Then
 11                    NewChars = NewChars & vbLf
+                      m_TerminatorLen = 1
 12                End If
 13            End If
 

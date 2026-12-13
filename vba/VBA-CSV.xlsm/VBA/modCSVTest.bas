@@ -7878,5 +7878,49 @@ ErrHandler:
     ReThrow "Test292", Err
 End Sub
 
+Public Sub Test293(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    'Streamed read (NumRows > 0) of a file with an unmatched double quote: the field with that quote runs to the end
+    'of the file and is returned as it is there, quote included, as a whole read gives.
+    TestDescription = "streamed read, unmatched quote"
+    FileName = "Not_RFC_4180_Compliant_29.csv"
+    Expected = HStack("A", """B")
+    TestRes = TestCSVRead(293, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, NumRows:=1, ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test293", Err
+End Sub
+
+Public Sub Test294(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    'Streamed read (NumRows > 0): the field with an unmatched double quote starts in the first 5,000-character chunk
+    'and runs to the end of the file, in a later chunk.
+    TestDescription = "streamed read, unmatched quote, field across the first chunk"
+    FileName = "test_stream_unbalanced_quote_across_chunks.csv"
+    Expected = HStack(Array("x", "z"), Array("y", """" & String(6000, "q") & "last"))
+    TestRes = TestCSVRead(294, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, Delimiter:=",", NumRows:=2, ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test294", Err
+End Sub
+
 
 

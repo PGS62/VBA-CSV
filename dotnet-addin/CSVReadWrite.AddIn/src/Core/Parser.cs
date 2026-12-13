@@ -362,6 +362,9 @@ namespace CSVReadWrite.AddIn.Core
         private TextSource _stream;
         private bool _streaming;
         private int _bufferUpdatedTo;
+        // When streaming, the number of characters of line ending that GetMoreFromStream added
+        // at the end of the text (0, 1 or 2), so not part of the file.
+        private int _terminatorLen;
 
         private readonly string _quoteChar;
         private readonly string _delimiter;
@@ -651,13 +654,19 @@ namespace CSVReadWrite.AddIn.Core
                     {
                         int unused = 0;
                         if (posQC <= i) posQC = SearchInBuffer(quoteArray, i + 1, ref unused);
+                        // SearchInBuffer gives _bufferUpdatedTo + 1, not 0, for none before the
+                        // end of the text.
+                        if (posQC > _bufferUpdatedTo) posQC = 0;
                     }
 
                     if (posQC == 0)
                     {
-                        // Malformed (not RFC4180 compliant): an odd number of quotes. All text
-                        // after the last quote is (part of) the last field of the last line.
-                        lengths[j] = origLen - starts[j] + 1;
+                        // Malformed (not RFC4180 compliant): an odd number of quotes. The field
+                        // with the unmatched quote runs to the end of the file, and is the last
+                        // field of the last line. When streaming, the file's text ends before the
+                        // line ending GetMoreFromStream added (origLen is not maintained then).
+                        int textEnd = _streaming ? _bufferUpdatedTo - _terminatorLen : origLen;
+                        lengths[j] = textEnd - starts[j] + 1;
                         colIndexes[j] = colNum; rowIndexes[j] = rowNum;
                         rowNum++;
                         if (colNum > numColsFound) numColsFound = colNum;
@@ -911,6 +920,7 @@ namespace CSVReadWrite.AddIn.Core
                 if (_stream.EOS)
                 {
                     // Terminate: the text ends with a line ending, CR LF if it had none
+                    int beforeTerminate = end;
                     if (end == start || (a[end - 1] != '\r' && a[end - 1] != '\n'))
                     {
                         a[end++] = '\r';
@@ -920,6 +930,7 @@ namespace CSVReadWrite.AddIn.Core
                     {
                         a[end++] = '\n';
                     }
+                    _terminatorLen = end - beforeTerminate;
                 }
                 _bufferUpdatedTo = end;
 

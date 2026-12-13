@@ -408,6 +408,37 @@ namespace CSVReadWrite.AddIn.TestHarness
                 new object[,] { { a4986, "b" }, { "c", "d" } });
             test("IgnoreRepeated, repeated delimiter across chunks", "test_stream_ignorerepeated_across_chunks.csv", ",", "", true,
                 new object[,] { { a4999, "b" }, { "c", "d" } });
+
+            // An unmatched quote: the field runs to the end of the file, as it is there (quote
+            // included). Streamed reads found no field at all ("SkipToCol (1) exceeds ...").
+            test("unmatched quote, field across chunks", "test_stream_unbalanced_quote_across_chunks.csv", ",", "", false,
+                new object[,] { { "x", "y" }, { "z", "\"" + new string('q', 6000) + "last" } });
+            foreach (var c in new[] { new { File = "Not_RFC_4180_Compliant_29.csv", Expected = new object[,] { { "A", "\"B" } } },
+                                      new { File = "Not_RFC_4180_Compliant_30.csv", Expected = new object[,] { { "A", "B\"" } } },
+                                      new { File = "Not_RFC_4180_Compliant_31.csv", Expected = new object[,] { { "\"A,B" } } } })
+            {
+                foreach (int numRows in new[] { 0, 1 })
+                {
+                    object hr = null;
+                    object observed = CsvReader.CSVRead(System.IO.Path.Combine(folder, c.File), false, null, false, "Y-M-D",
+                        "", false, 0, 0, 1, numRows, 0, null, null, null, "", null, "", ref hr, CallContext.Com);
+                    var obs = observed as object[,];
+                    bool ok = obs != null && obs.GetLength(0) == c.Expected.GetLength(0) && obs.GetLength(1) == c.Expected.GetLength(1);
+                    for (int i = 0; ok && i < c.Expected.GetLength(0); i++)
+                        for (int j = 0; ok && j < c.Expected.GetLength(1); j++)
+                            ok = Equals(obs[i + 1, j + 1], c.Expected[i, j]);
+                    Check("Unmatched quote: " + c.File + (numRows == 0 ? ", whole read" : ", streamed (NumRows 1)"), ok, Describe(observed));
+                }
+            }
+            // With SkipToRow, the streamed read discards the text before it, so positions move.
+            {
+                object hr = null;
+                object observed = CsvReader.CSVRead(System.IO.Path.Combine(folder, "test_stream_unbalanced_quote_across_chunks.csv"), false, ",",
+                    false, "Y-M-D", "", false, 0, 2, 1, 1, 0, null, null, null, "", null, "", ref hr, CallContext.Com);
+                var obs = observed as object[,];
+                Check("Unmatched quote: streamed with SkipToRow 2", obs != null && obs.GetLength(0) == 1 && obs.GetLength(1) == 2 &&
+                    Equals(obs[1, 2], "\"" + new string('q', 6000) + "last"), Describe(observed));
+            }
         }
 
         // MissingStrings applies whatever ConvertTypes is, FALSE included, but never to the header

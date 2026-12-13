@@ -1,5 +1,5 @@
 ﻿,"Test",,,,,,,,,,,,,,,,,,,,,,,,,,,,
-,"Folder","C:\Projects\VBA-CSV\testfiles\",,,"NumPassed",292,,,,,,,,,,,,,,,,,,,,,,,
+,"Folder","C:\Projects\VBA-CSV\testfiles\",,,"NumPassed",294,,,,,,,,,,,,,,,,,,,,,,,
 ,"FileName","C:\Projects\VBA-CSV\testfiles\test_header_row_column_by_column.csv",,,"NumFailed",0,"<-- see TestResults worksheet.",,,,,,,,,,,,,,,,,,,,,,
 ,"TestNo",292,,,"NumSkipped",0,,,,,,,,,,,,,,,,,,,,,,,
 ,"RowNo",292,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -353,3 +353,5 @@ True,False
 ,21,291,True,"test_missingstrings_without_conversion.csv",False,,,,,,1,1,,3,,,,"NA",,,"Streamed read with ConvertTypes FALSE and MissingStrings: header row returned unchanged."," ",,,,,,,
 ,18,292,True,"test_header_row_column_by_column.csv","0,N
 foo,N",,,,,,1,1,,,,,,"NA",,,"Column-by-column ConvertTypes with HeaderRowNum = SkipToRow: header row not converted."," ",,,,,,,
+,,293,True,"	Not_RFC_4180_Compliant_29.csv",True,,,,,,,,,1,,,,,,,"Streamed read (NumRows > 0) of a file with an unmatched double quote.",,,,,,,,
+,,294,True,"	test_stream_unbalanced_quote_across_chunks.csv",True,",",,,,,,,,2,,,,,,,"Streamed read (NumRows > 0): the field with an unmatched double quote, crossing 5000 character chunk boundary.",,,,,,,,
