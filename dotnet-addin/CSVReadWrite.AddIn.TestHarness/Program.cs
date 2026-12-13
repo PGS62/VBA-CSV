@@ -97,6 +97,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             ConversionTests();
             MissingStringsTests();
             HeaderRowTests();
+            IntelliSenseFileTests();
             StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
@@ -471,6 +472,37 @@ namespace CSVReadWrite.AddIn.TestHarness
                 new object[,] { { "h", "NA" }, { 2.0, "#" } });
             test("ConvertTypes array, column by header", "h,1\n2,3\n", oneBased(new object[,] { { "h", "N" } }),
                 new object[,] { { "h", "1" }, { 2.0, "3" } });
+        }
+
+        // The long IntelliSense descriptions come from the README's Documentation section.
+        private static void IntelliSenseFileTests()
+        {
+            var undocumented = IntelliSenseFile.Undocumented();
+            Check("IntelliSense: the README describes every worksheet function and argument",
+                undocumented.Count == 0, string.Join(", ", undocumented));
+            var functions = IntelliSenseFile.Functions();
+            Check("IntelliSense: functions listed under their registered names",
+                functions.Count == 2 && functions[0].Name == "CSVRead_DNA" && functions[1].Name == "CSVWrite_DNA",
+                string.Join(", ", functions.ConvertAll(f => f.Name)));
+            var read = functions[0];
+            Check("IntelliSense: CSVRead_DNA's description from the README",
+                read.Description == "Returns the contents of a CSV file, a file at a URL, or a string of CSV text, as an array.", read.Description);
+            int ct = Array.IndexOf(read.ArgumentNames, "ConvertTypes");
+            string ctText = ct < 0 ? "" : read.ArgumentDescriptions[ct];
+            Check("IntelliSense: long descriptions, not cut to 255 characters", ctText.Length > 255, ctText.Length);
+            Check("IntelliSense: <br/> becomes a line break", ctText.Contains("\n1) N numbers, returned as Doubles."), ctText);
+            bool clean = true;
+            string bad = null;
+            foreach (var f in functions)
+                foreach (string d in f.ArgumentDescriptions)
+                    if (d.Contains("`") || d.Contains("<br") || d.Contains("](")) { clean = false; bad = d; }
+            Check("IntelliSense: no Markdown left in the descriptions", clean, bad);
+            var write = functions[1];
+            int fn = Array.IndexOf(write.ArgumentNames, "FileName");
+            Check("IntelliSense: the VBA function's name becomes the worksheet function's",
+                fn >= 0 && write.ArgumentDescriptions[fn].Contains("CSVWrite_DNA returns the CSV text"), fn < 0 ? null : write.ArgumentDescriptions[fn]);
+            string xml = IntelliSenseFile.ToXml(functions);
+            Check("IntelliSense: line breaks kept in the XML as &#xA;", xml.Contains("&#xA;1) N numbers"), xml.Substring(0, Math.Min(300, xml.Length)));
         }
 
         private static void ConversionTests()

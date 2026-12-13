@@ -10,7 +10,10 @@
 # Hash definition: SHA-256 over every file under CSVReadWrite.AddIn\ except its bin\ and obj\
 # folders, in ordinal order of their relative paths (forward slashes), each contributing
 # <path> LF <bytes> LF, with all CR bytes removed so that git's line-ending conversion can't
-# change the result.
+# change the result. Also the Documentation section of ..\..\README.md that the add-in embeds
+# for its IntelliSense help (IntelliSenseFile.cs), as the build extracted it to
+# obj\Release\net48\Documentation.md, under the path "../../README.md#Documentation" - so an
+# edit to that section is a source change, but an edit elsewhere in the README is not.
 
 $ErrorActionPreference = "Stop"
 
@@ -140,7 +143,8 @@ $files = Get-ChildItem $projectDir -Recurse -File | Where-Object {
     $rel = $_.FullName.Substring($projectRoot.Length)
     -not ($rel.StartsWith("bin\") -or $rel.StartsWith("obj\"))
 }
-$relPaths = [string[]]@($files | ForEach-Object { $_.FullName.Substring($projectRoot.Length).Replace('\', '/') })
+$docRel = "../../README.md#Documentation"
+$relPaths = [string[]](@($files | ForEach-Object { $_.FullName.Substring($projectRoot.Length).Replace('\', '/') }) + $docRel)
 [Array]::Sort($relPaths, [StringComparer]::Ordinal)
 
 # Latin-1 maps each byte to exactly one char and back, so this strips CR bytes byte-exactly.
@@ -150,7 +154,8 @@ foreach ($rel in $relPaths) {
     $pathBytes = [Text.Encoding]::UTF8.GetBytes($rel)
     $stream.Write($pathBytes, 0, $pathBytes.Length)
     $stream.WriteByte(10)
-    $text = $latin1.GetString([IO.File]::ReadAllBytes((Join-Path $projectRoot $rel))).Replace("`r", "")
+    $source = if ($rel -eq $docRel) { Join-Path $projectDir "obj\Release\net48\Documentation.md" } else { Join-Path $projectRoot $rel }
+    $text = $latin1.GetString([IO.File]::ReadAllBytes($source)).Replace("`r", "")
     $content = $latin1.GetBytes($text)
     $stream.Write($content, 0, $content.Length)
     $stream.WriteByte(10)

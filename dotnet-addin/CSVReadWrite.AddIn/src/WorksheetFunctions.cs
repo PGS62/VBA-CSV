@@ -21,7 +21,7 @@ namespace CSVReadWrite.AddIn
         // Set once, in AddIn.AutoOpen, from Excel's version.
         // The worksheet functions are CSVRead_DNA and CSVWrite_DNA, so that they can live alongside
         // VBA-CSV's own CSVRead and CSVWrite; their error strings carry the same names.
-        private const string NameSuffix = "_DNA";
+        internal const string NameSuffix = "_DNA";
 
         internal static readonly CallContext Context = new CallContext { FromWorksheet = true, LowerBound = 0, MaxStringLength = 32767, NameSuffix = NameSuffix };
 
