@@ -95,6 +95,13 @@ namespace CSVReadWrite.AddIn
         // An omitted optional argument arrives as System.Reflection.Missing when called
         // late-bound, but early-bound as the VT_ERROR DISP_E_PARAMNOTFOUND, which .NET boxes as
         // an Int32. So does a VBA Variant that IsMissing, passed on explicitly.
+        //
+        // VBA's vbNullString (and an unassigned String variable) is a null BSTR, which COM treats
+        // as "" but .NET marshals as null - the same as Empty in a Variant parameter, and null in
+        // a string one. So it arrives here as if omitted, late-bound and early-bound alike, where
+        // the VBA CSVRead and CSVWrite would see "". Not worked around (an IDispatch of our own
+        // could, but only for late-bound calls): dotnet-addin/README.md tells VBA code to pass ""
+        // where it matters, as for ShowMissingsAs.
         private const int DISP_E_PARAMNOTFOUND = unchecked((int)0x80020004);
 
         internal static bool IsOmitted(object arg)

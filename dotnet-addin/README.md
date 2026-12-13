@@ -9,6 +9,10 @@ CSVReadWrite has two entry points into the same code:
 - **VBA**, through the COM class `CSVReadWrite.ComServer`. VBA code can use it late-bound
   (`CreateObject("CSVReadWrite.ComServer")`) or early-bound (Tools > References > CSVReadWrite).
 
+From VBA, `vbNullString` (and a `String` variable that has never been assigned) reaches the COM
+class as if the argument were omitted, not as `""`, because .NET can't tell a null string from
+Empty. Where an empty string matters, as for `ShowMissingsAs`, pass `""` instead.
+
 ## Build
 
 Needs the .NET SDK version pinned in `global.json`, exactly. Build from a CRLF checkout
