@@ -1,1 +1,13 @@
-{}
+{
+    // VBA modules exported from the workbooks (.bas, .cls, .frm) are Windows-1252, the VBA editor's encoding. Opened
+    // as UTF-8, VS Code's default, their non-ASCII characters (such as the French in modCSVTest.bas) show as
+    // replacement characters, and saving - even by auto-save - writes those into the file. So open them as
+    // Windows-1252. VS Code's Visual Basic language ("vb") already covers .bas; .cls and .frm are mapped to it.
+    "files.associations": {
+        "*.cls": "vb",
+        "*.frm": "vb"
+    },
+    "[vb]": {
+        "files.encoding": "windows1252"
+    }
+}

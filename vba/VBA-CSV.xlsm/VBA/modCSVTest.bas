@@ -115,9 +115,11 @@ Public Function RunTests(Optional SilentMode As Boolean, Optional Implementation
 38        Debug.Print "NumFailed", m_NumFailed
 39        Debug.Print "NumSkipped", m_NumSkipped
 
+          'Sheet TestResults (above) shows the failures as they are; the Immediate window, where this result is usually
+          'printed, shows characters outside printable ASCII as "?", so here they are written as \u and four hex digits.
 40        Result = "NumPassed " & m_NumPassed & ", NumFailed " & m_NumFailed & ", NumSkipped " & m_NumSkipped
 41        For i = LBound(m_Failures) To UBound(m_Failures)
-42            Result = Result & vbLf & m_Failures(i)
+42            Result = Result & vbLf & Printable(m_Failures(i))
 43        Next i
 44        RunTests = Result
 
@@ -250,6 +252,7 @@ Private Sub CastDoublesToDates(ByRef x As Variant)
     End If
 End Sub
 
+'A file with a single row of data and no header.
 Public Sub Test1(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -272,6 +275,7 @@ ErrHandler:
     ReThrow "Test1", Err
 End Sub
 
+'A file of empty lines only: with IgnoreEmptyLines FALSE each line gives an empty row.
 Public Sub Test2(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -292,6 +296,7 @@ ErrHandler:
     ReThrow "Test2", Err
 End Sub
 
+'A file with a single column.
 Public Sub Test3(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -314,6 +319,7 @@ ErrHandler:
     ReThrow "Test3", Err
 End Sub
 
+'Numbers with a comma as decimal separator (DecimalSeparator ","), semicolon delimited.
 Public Sub Test4(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -334,6 +340,7 @@ ErrHandler:
     ReThrow "Test4", Err
 End Sub
 
+'Header has more columns than the data rows: missing trailing fields are returned as Empty.
 Public Sub Test5(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -358,6 +365,7 @@ ErrHandler:
     ReThrow "Test5", Err
 End Sub
 
+'Space delimited with IgnoreRepeated: leading spaces on a line do not create empty fields.
 Public Sub Test6(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -378,6 +386,7 @@ ErrHandler:
     ReThrow "Test6", Err
 End Sub
 
+'Data rows have fewer fields than the header: the return is padded with Empty.
 Public Sub Test7(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -404,6 +413,7 @@ ErrHandler:
     ReThrow "Test7", Err
 End Sub
 
+'Comment lines starting with # are skipped.
 Public Sub Test8(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -424,6 +434,7 @@ ErrHandler:
     ReThrow "Test8", Err
 End Sub
 
+'Comment string of more than one character (//).
 Public Sub Test9(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -444,6 +455,7 @@ ErrHandler:
     ReThrow "Test9", Err
 End Sub
 
+'Trailing missing fields on short rows are returned as Empty.
 Public Sub Test10(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -469,6 +481,7 @@ ErrHandler:
     ReThrow "Test10", Err
 End Sub
 
+'Rows of different lengths, fewer fields than the header: padded with Empty.
 Public Sub Test11(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -495,6 +508,7 @@ ErrHandler:
     ReThrow "Test11", Err
 End Sub
 
+'Tab delimited file with an empty field.
 Public Sub Test12(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -520,6 +534,7 @@ ErrHandler:
     ReThrow "Test12", Err
 End Sub
 
+'Basic comma-separated file with a header row and numbers.
 Public Sub Test13(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -540,6 +555,7 @@ ErrHandler:
     ReThrow "Test13", Err
 End Sub
 
+'Basic file delimited by pipe (|), delimiter inferred.
 Public Sub Test14(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -560,6 +576,7 @@ ErrHandler:
     ReThrow "Test14", Err
 End Sub
 
+'File with Mac (CR) line endings.
 Public Sub Test15(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -580,6 +597,7 @@ ErrHandler:
     ReThrow "Test15", Err
 End Sub
 
+'File with Unix (LF) line endings.
 Public Sub Test16(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -600,6 +618,7 @@ ErrHandler:
     ReThrow "Test16", Err
 End Sub
 
+'Tab-separated file, delimiter inferred.
 Public Sub Test17(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -620,6 +639,7 @@ ErrHandler:
     ReThrow "Test17", Err
 End Sub
 
+'Space-separated file (Delimiter " ").
 Public Sub Test18(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -640,6 +660,7 @@ ErrHandler:
     ReThrow "Test18", Err
 End Sub
 
+'Tab delimited file in which NULL marks a missing value (MissingStrings "NULL").
 Public Sub Test19(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -668,6 +689,7 @@ ErrHandler:
     ReThrow "Test19", Err
 End Sub
 
+'File with Windows (CRLF) line endings.
 Public Sub Test20(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -688,6 +710,7 @@ ErrHandler:
     ReThrow "Test20", Err
 End Sub
 
+'Header on row 4 after three blank lines: SkipToRow 4.
 Public Sub Test21(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -712,6 +735,7 @@ ErrHandler:
     ReThrow "Test21", Err
 End Sub
 
+'The last field of the last line is missing.
 Public Sub Test22(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -732,6 +756,7 @@ ErrHandler:
     ReThrow "Test22", Err
 End Sub
 
+'A file without a header row.
 Public Sub Test23(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -752,6 +777,7 @@ ErrHandler:
     ReThrow "Test23", Err
 End Sub
 
+'Y-M-D dates converted to dates.
 Public Sub Test24(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -773,6 +799,7 @@ ErrHandler:
     ReThrow "Test24", Err
 End Sub
 
+'D/M/Y dates converted to dates.
 Public Sub Test25(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -793,6 +820,7 @@ ErrHandler:
     ReThrow "Test25", Err
 End Sub
 
+'Space delimited with runs of spaces between fields, IgnoreRepeated TRUE.
 Public Sub Test26(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -819,6 +847,7 @@ ErrHandler:
     ReThrow "Test26", Err
 End Sub
 
+'Simple quoted fields are unquoted.
 Public Sub Test27(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -839,6 +868,7 @@ ErrHandler:
     ReThrow "Test27", Err
 End Sub
 
+'A file whose last line is a row of empty fields (,,): it is returned as a row of Empty. No type conversion.
 Public Sub Test28(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -863,6 +893,7 @@ ErrHandler:
     ReThrow "Test28", Err
 End Sub
 
+'Quoted fields containing the delimiter and a line break.
 Public Sub Test29(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -884,6 +915,7 @@ ErrHandler:
     ReThrow "Test29", Err
 End Sub
 
+'An empty field in the middle of the data is returned as Empty.
 Public Sub Test30(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -904,6 +936,7 @@ ErrHandler:
     ReThrow "Test30", Err
 End Sub
 
+'Custom TrueStrings and FalseStrings (T/F as well as TRUE/FALSE, true/false).
 Public Sub Test31(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -931,6 +964,7 @@ ErrHandler:
     ReThrow "Test31", Err
 End Sub
 
+'Floating point numbers.
 Public Sub Test32(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -951,6 +985,7 @@ ErrHandler:
     ReThrow "Test32", Err
 End Sub
 
+'UTF-8 file without BOM.
 Public Sub Test33(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -971,6 +1006,7 @@ ErrHandler:
     ReThrow "Test33", Err
 End Sub
 
+'A file named for Windows line endings (though its line endings are not CR LF), numbers converted.
 Public Sub Test34(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -991,6 +1027,7 @@ ErrHandler:
     ReThrow "Test34", Err
 End Sub
 
+'NULL as a missing value (MissingStrings "NULL").
 Public Sub Test35(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1014,6 +1051,7 @@ ErrHandler:
     ReThrow "Test35", Err
 End Sub
 
+'Quoted numbers are converted only with ConvertTypes Q ("NQ").
 Public Sub Test36(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1039,6 +1077,7 @@ ErrHandler:
     ReThrow "Test36", Err
 End Sub
 
+'A file with empty lines (despite its name, no footer rows), skipped with IgnoreEmptyLines TRUE.
 Public Sub Test37(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1067,6 +1106,7 @@ ErrHandler:
     ReThrow "Test37", Err
 End Sub
 
+'UTF-8 file with BOM.
 Public Sub Test38(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1087,6 +1127,7 @@ ErrHandler:
     ReThrow "Test38", Err
 End Sub
 
+'Columns of whole numbers: all numbers are returned as Doubles.
 Public Sub Test39(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1114,6 +1155,7 @@ ErrHandler:
     ReThrow "Test39", Err
 End Sub
 
+'Decimal comma, semicolon delimited, "++" as missing value; ragged rows.
 Public Sub Test40(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1143,6 +1185,7 @@ ErrHandler:
     ReThrow "Test40", Err
 End Sub
 
+'A column of dates in two formats: only those matching DateFormat Y-M-D are converted, the others stay strings.
 Public Sub Test41(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1165,6 +1208,7 @@ ErrHandler:
     ReThrow "Test41", Err
 End Sub
 
+'Several missing-value strings at once (NULL, NA, \N).
 Public Sub Test42(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1192,6 +1236,7 @@ ErrHandler:
     ReThrow "Test42", Err
 End Sub
 
+'A delimiter of two characters (::).
 Public Sub Test43(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1217,6 +1262,7 @@ ErrHandler:
     ReThrow "Test43", Err
 End Sub
 
+'Boolean conversion of lower-case true and false.
 Public Sub Test44(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1241,6 +1287,7 @@ ErrHandler:
     ReThrow "Test44", Err
 End Sub
 
+'Boolean conversion of TRUE/FALSE and True/False.
 Public Sub Test45(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1265,6 +1312,7 @@ ErrHandler:
     ReThrow "Test45", Err
 End Sub
 
+'Comment line as the first line of the file.
 Public Sub Test46(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1285,6 +1333,7 @@ ErrHandler:
     ReThrow "Test46", Err
 End Sub
 
+'A number with thousands separators in quotes ("2,773.9000") is kept as a string.
 Public Sub Test47(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1313,6 +1362,7 @@ ErrHandler:
     ReThrow "Test47", Err
 End Sub
 
+'Several comment lines, including between data rows.
 Public Sub Test48(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1337,6 +1387,7 @@ ErrHandler:
     ReThrow "Test48", Err
 End Sub
 
+'A UTF-16 little-endian file without a BOM, so Encoding must be given as UTF-16.
 Public Sub Test49(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1358,6 +1409,7 @@ ErrHandler:
     ReThrow "Test49", Err
 End Sub
 
+'A second UTF-16 little-endian file without a BOM, read with Encoding UTF-16.
 Public Sub Test50(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1379,6 +1431,7 @@ ErrHandler:
     ReThrow "Test50", Err
 End Sub
 
+'One column of each type: number, date, date-with-time (ISO), Boolean, string.
 Public Sub Test51(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1411,6 +1464,7 @@ ErrHandler:
     ReThrow "Test51", Err
 End Sub
 
+'Comment lines before the data, no header, quoted strings and an empty field.
 Public Sub Test52(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1434,6 +1488,7 @@ ErrHandler:
     ReThrow "Test52", Err
 End Sub
 
+'French Banque de France data: D/M/Y dates, decimal comma, "-" as missing, UTF-8, semicolon delimited.
 Public Sub Test53(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1467,6 +1522,7 @@ ErrHandler:
     ReThrow "Test53", Err
 End Sub
 
+'Comment lines (#) at the end of a file of numbers; only numbers converted.
 Public Sub Test54(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1492,6 +1548,7 @@ ErrHandler:
     ReThrow "Test54", Err
 End Sub
 
+'Space delimited data padded with repeated spaces (IgnoreRepeated TRUE).
 Public Sub Test55(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1522,6 +1579,7 @@ ErrHandler:
     ReThrow "Test55", Err
 End Sub
 
+'Columns of many types with ISO dates, and a final row of missing values.
 Public Sub Test56(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1554,6 +1612,7 @@ ErrHandler:
     ReThrow "Test56", Err
 End Sub
 
+'ConvertTypes "T": fields trimmed of leading and trailing spaces, otherwise strings.
 Public Sub Test57(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1581,6 +1640,7 @@ ErrHandler:
     ReThrow "Test57", Err
 End Sub
 
+'Space delimited with IgnoreRepeated TRUE: lines that start with the delimiter. No type conversion.
 Public Sub Test58(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1607,6 +1667,7 @@ ErrHandler:
     ReThrow "Test58", Err
 End Sub
 
+'A real-world file with Mac (CR) line endings: first 3 rows, numbers and D-M-Y dates converted.
 Public Sub Test59(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1641,6 +1702,7 @@ ErrHandler:
     ReThrow "Test59", Err
 End Sub
 
+'Space-padded numbers (CSV.jl issue 120) are converted to numbers.
 Public Sub Test60(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1682,6 +1744,7 @@ ErrHandler:
     ReThrow "Test60", Err
 End Sub
 
+'Tab delimited, with leading and trailing spaces in fields: ConvertTypes NT trims them and converts numbers.
 Public Sub Test61(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1713,6 +1776,7 @@ ErrHandler:
     ReThrow "Test61", Err
 End Sub
 
+'Fields with doubled double quotes inside quotes, large integers as numbers.
 Public Sub Test62(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1739,6 +1803,7 @@ ErrHandler:
     ReThrow "Test62", Err
 End Sub
 
+'Baseball statistics file with empty rows, converting numbers only.
 Public Sub Test63(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1775,6 +1840,7 @@ ErrHandler:
     ReThrow "Test63", Err
 End Sub
 
+'ConvertTypes TRUE (NDB) on a file with one column of each type.
 Public Sub Test64(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1801,6 +1867,7 @@ ErrHandler:
     ReThrow "Test64", Err
 End Sub
 
+'ConvertTypes omitted (FALSE): no conversion, everything returned as strings.
 Public Sub Test65(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1824,6 +1891,7 @@ ErrHandler:
     ReThrow "Test65", Err
 End Sub
 
+'ConvertTypes "N": only numbers converted.
 Public Sub Test66(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1847,6 +1915,7 @@ ErrHandler:
     ReThrow "Test66", Err
 End Sub
 
+'ConvertTypes "D": only dates converted.
 Public Sub Test67(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1870,6 +1939,7 @@ ErrHandler:
     ReThrow "Test67", Err
 End Sub
 
+'ConvertTypes "B": only Booleans converted.
 Public Sub Test68(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1893,6 +1963,7 @@ ErrHandler:
     ReThrow "Test68", Err
 End Sub
 
+'ConvertTypes "E": only Excel errors converted.
 Public Sub Test69(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1916,6 +1987,7 @@ ErrHandler:
     ReThrow "Test69", Err
 End Sub
 
+'ConvertTypes "NQ": numbers converted, including quoted ones.
 Public Sub Test70(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1939,6 +2011,7 @@ ErrHandler:
     ReThrow "Test70", Err
 End Sub
 
+'ConvertTypes "DQ": dates converted, including quoted ones.
 Public Sub Test71(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1965,6 +2038,7 @@ ErrHandler:
     ReThrow "Test71", Err
 End Sub
 
+'ConvertTypes "BQ": Booleans converted, including quoted ones.
 Public Sub Test72(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -1990,6 +2064,7 @@ ErrHandler:
     ReThrow "Test72", Err
 End Sub
 
+'ConvertTypes "EQ": Excel errors converted, including quoted ones.
 Public Sub Test73(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2013,6 +2088,7 @@ ErrHandler:
     ReThrow "Test73", Err
 End Sub
 
+'ConvertTypes "NDBE": all types converted, quoted fields left as strings.
 Public Sub Test74(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2036,6 +2112,7 @@ ErrHandler:
     ReThrow "Test74", Err
 End Sub
 
+'ConvertTypes "NDBEQ": all types converted, quoted fields too.
 Public Sub Test75(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2061,6 +2138,7 @@ ErrHandler:
     ReThrow "Test75", Err
 End Sub
 
+'A large file (1,000 x 25) with ISO dates and \N as the missing value: checks only the size of the return.
 Public Sub Test76(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2093,6 +2171,7 @@ ErrHandler:
     ReThrow "Test76", Err
 End Sub
 
+'A number too large for a 64-bit integer is returned as a Double.
 Public Sub Test77(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2116,6 +2195,7 @@ ErrHandler:
     ReThrow "Test77", Err
 End Sub
 
+'First two rows of a large file (NumRows 2), numbers converted.
 Public Sub Test78(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2158,6 +2238,7 @@ ErrHandler:
     ReThrow "Test78", Err
 End Sub
 
+'A large file (36,635 x 18): checks only the size of the return.
 Public Sub Test79(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2182,6 +2263,7 @@ ErrHandler:
     ReThrow "Test79", Err
 End Sub
 
+'A decimal number in a column of whole numbers: all are returned as Doubles.
 Public Sub Test80(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2204,6 +2286,7 @@ ErrHandler:
     ReThrow "Test80", Err
 End Sub
 
+'SkipToRow, SkipToCol, NumRows and NumCols together; NumRows beyond the file gives padding.
 Public Sub Test81(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2224,6 +2307,7 @@ ErrHandler:
     ReThrow "Test81", Err
 End Sub
 
+'SkipToRow, SkipToCol, NumRows, NumCols: one row, NumCols beyond the file gives padding.
 Public Sub Test82(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2244,6 +2328,7 @@ ErrHandler:
     ReThrow "Test82", Err
 End Sub
 
+'SkipToRow, SkipToCol, NumRows, NumCols near the bottom-right corner, padded in both directions.
 Public Sub Test83(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2269,6 +2354,7 @@ ErrHandler:
     ReThrow "Test83", Err
 End Sub
 
+'As Test81, with comment lines in the file (not counted as rows).
 Public Sub Test84(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2289,6 +2375,7 @@ ErrHandler:
     ReThrow "Test84", Err
 End Sub
 
+'As Test82, with comment lines in the file (not counted as rows).
 Public Sub Test85(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2309,6 +2396,7 @@ ErrHandler:
     ReThrow "Test85", Err
 End Sub
 
+'As Test83, with comment lines in the file (not counted as rows).
 Public Sub Test86(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2334,6 +2422,7 @@ ErrHandler:
     ReThrow "Test86", Err
 End Sub
 
+'Triangular (ragged) file: rows of increasing length, padded with Empty.
 Public Sub Test87(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2367,6 +2456,7 @@ ErrHandler:
     ReThrow "Test87", Err
 End Sub
 
+'A delimiter containing a double quote and braces ({"}).
 Public Sub Test88(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2396,6 +2486,7 @@ ErrHandler:
     ReThrow "Test88", Err
 End Sub
 
+'A multi-character delimiter ("Delim") repeated, with IgnoreRepeated TRUE.
 Public Sub Test89(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2426,6 +2517,7 @@ ErrHandler:
     ReThrow "Test89", Err
 End Sub
 
+'An empty file gives an error.
 Public Sub Test90(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2447,6 +2539,7 @@ ErrHandler:
     ReThrow "Test90", Err
 End Sub
 
+'Wide space-separated table: first row only (NumRows 1).
 Public Sub Test91(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2492,6 +2585,7 @@ ErrHandler:
     ReThrow "Test91", Err
 End Sub
 
+'A large file of zeros (100,001 x 50): checks only the size of the return.
 Public Sub Test92(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2531,6 +2625,7 @@ Public Sub Test92(Folder As String)
 ErrHandler:
     ReThrow "Test92", Err
 End Sub
+'Space-padded numeric file with a # header line, first 3 rows, IgnoreRepeated TRUE.
 Public Sub Test93(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2559,6 +2654,7 @@ ErrHandler:
     ReThrow "Test93", Err
 End Sub
 
+'A UTF-8 file with BOM, streamed read of the first 2 rows.
 Public Sub Test94(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2605,6 +2701,7 @@ ErrHandler:
     ReThrow "Test94", Err
 End Sub
 
+'D-M-Y dates with times.
 Public Sub Test95(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2632,6 +2729,7 @@ ErrHandler:
     ReThrow "Test95", Err
 End Sub
 
+'M-D-Y dates with times.
 Public Sub Test96(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2659,6 +2757,7 @@ ErrHandler:
     ReThrow "Test96", Err
 End Sub
 
+'Y-M-D dates with times.
 Public Sub Test97(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2686,6 +2785,7 @@ ErrHandler:
     ReThrow "Test97", Err
 End Sub
 
+'First 10 rows of a file with quoted strings that look like numbers (kept as strings).
 Public Sub Test98(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2715,6 +2815,7 @@ ErrHandler:
     ReThrow "Test98", Err
 End Sub
 
+'Valid ISO 8601 dates-with-time (DateFormat ISO) match the values computed by CDate.
 Public Sub Test99(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2745,6 +2846,7 @@ ErrHandler:
     ReThrow "Test99", Err
 End Sub
 
+'Valid ISO 8601 dates-with-time with time zones (DateFormat ISOZ), returned in UTC.
 Public Sub Test100(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2775,6 +2877,7 @@ ErrHandler:
     ReThrow "Test100", Err
 End Sub
 
+'Nearly-ISO 8601 strings are not converted to dates.
 Public Sub Test101(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2802,6 +2905,7 @@ ErrHandler:
     ReThrow "Test101", Err
 End Sub
 
+'Valid Y-M-D dates (and times) match the values computed by CDate.
 Public Sub Test102(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2832,6 +2936,7 @@ ErrHandler:
     ReThrow "Test102", Err
 End Sub
 
+'Nearly-Y-M-D strings are not converted to dates.
 Public Sub Test103(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2859,6 +2964,7 @@ ErrHandler:
     ReThrow "Test103", Err
 End Sub
 
+'Valid D-M-Y dates (and times) match the values computed by CDate.
 Public Sub Test104(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2889,6 +2995,7 @@ ErrHandler:
     ReThrow "Test104", Err
 End Sub
 
+'Nearly-D-M-Y strings are not converted to dates.
 Public Sub Test105(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2916,6 +3023,7 @@ ErrHandler:
     ReThrow "Test105", Err
 End Sub
 
+'Valid M-D-Y dates (and times) match the values computed by CDate.
 Public Sub Test106(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2946,6 +3054,7 @@ ErrHandler:
     ReThrow "Test106", Err
 End Sub
 
+'Nearly-M-D-Y strings are not converted to dates.
 Public Sub Test107(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -2973,6 +3082,7 @@ ErrHandler:
     ReThrow "Test107", Err
 End Sub
 
+'M/D/Y dates with AM/PM times, and quoted fields containing HTML.
 Public Sub Test108(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3013,6 +3123,7 @@ ErrHandler:
     ReThrow "Test108", Err
 End Sub
 
+'Times without dates (hh:mm:ss) converted to dates.
 Public Sub Test109(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3035,6 +3146,7 @@ ErrHandler:
     ReThrow "Test109", Err
 End Sub
 
+'Dates with times, including fractional seconds, with DateFormat Y-M-D.
 Public Sub Test110(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3060,6 +3172,7 @@ ErrHandler:
     ReThrow "Test110", Err
 End Sub
 
+'"-" as a missing value (MissingStrings "-").
 Public Sub Test111(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3083,6 +3196,7 @@ ErrHandler:
     ReThrow "Test111", Err
 End Sub
 
+'A column of only missing values (NA), next to a column of mixed types.
 Public Sub Test112(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3107,6 +3221,7 @@ ErrHandler:
     ReThrow "Test112", Err
 End Sub
 
+'A file with a single row of data and no header (repeat of Test1).
 Public Sub Test113(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3129,6 +3244,7 @@ ErrHandler:
     ReThrow "Test113", Err
 End Sub
 
+'"+" as a missing value (MissingStrings "+").
 Public Sub Test114(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3152,6 +3268,7 @@ ErrHandler:
     ReThrow "Test114", Err
 End Sub
 
+'A single column of strings (categorical data).
 Public Sub Test115(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3174,6 +3291,7 @@ ErrHandler:
     ReThrow "Test115", Err
 End Sub
 
+'Fields with spaces and a field containing only spaces: spaces are kept (no T).
 Public Sub Test116(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3201,6 +3319,7 @@ ErrHandler:
     ReThrow "Test116", Err
 End Sub
 
+'A real-world file with ISO dates and an integer id column: first 20 rows.
 Public Sub Test117(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3233,6 +3352,7 @@ ErrHandler:
     ReThrow "Test117", Err
 End Sub
 
+'A quoted field containing line breaks, read from SkipToRow 5112 of a large file.
 Public Sub Test118(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3258,6 +3378,7 @@ ErrHandler:
     ReThrow "Test118", Err
 End Sub
 
+'Larger real-world file (986 x 12): checks only the size of the return.
 Public Sub Test119(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3282,6 +3403,7 @@ ErrHandler:
     ReThrow "Test119", Err
 End Sub
 
+'A real-world log file (282 x 31): checks only the size of the return.
 Public Sub Test120(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3305,6 +3427,7 @@ ErrHandler:
     ReThrow "Test120", Err
 End Sub
 
+'M/D/Y dates with times in a real-world file, first 20 rows.
 Public Sub Test121(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3342,6 +3465,7 @@ ErrHandler:
     ReThrow "Test121", Err
 End Sub
 
+'A very wide file (4 x 20,128): checks only the size of the return.
 Public Sub Test122(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3366,6 +3490,7 @@ ErrHandler:
     ReThrow "Test122", Err
 End Sub
 
+'M/D/Y dates with times, SkipToRow near the end of a large file.
 Public Sub Test123(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3400,6 +3525,7 @@ ErrHandler:
     ReThrow "Test123", Err
 End Sub
 
+'Empty lines are skipped by default (IgnoreEmptyLines omitted).
 Public Sub Test124(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3421,6 +3547,7 @@ ErrHandler:
     ReThrow "Test124", Err
 End Sub
 
+'NumRows and NumCols larger than the file: the return is padded with Empty.
 Public Sub Test125(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3450,6 +3577,7 @@ ErrHandler:
     ReThrow "Test125", Err
 End Sub
 
+'Delimiter "False" (the string) behaves as FALSE: lines returned unsplit.
 Public Sub Test126(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3472,6 +3600,7 @@ ErrHandler:
     ReThrow "Test126", Err
 End Sub
 
+'FileName given as a string of CSV text instead of a file name.
 Public Sub Test127(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3497,6 +3626,7 @@ ErrHandler:
     ReThrow "Test127", Err
 End Sub
 
+'Large file (167,939 x 18): checks only the size of the return.
 Public Sub Test128(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3521,6 +3651,7 @@ ErrHandler:
     ReThrow "Test128", Err
 End Sub
 
+'File of mixed types with ISO dates: first two rows.
 Public Sub Test129(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3554,6 +3685,7 @@ ErrHandler:
     ReThrow "Test129", Err
 End Sub
 
+'File of mixed types with ISO dates (5,002 x 8): checks only the size of the return.
 Public Sub Test130(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3579,6 +3711,7 @@ ErrHandler:
     ReThrow "Test130", Err
 End Sub
 
+'Many types including times and missing values, first 3 rows.
 Public Sub Test131(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3608,6 +3741,7 @@ ErrHandler:
     ReThrow "Test131", Err
 End Sub
 
+'HeaderRowNum with SkipToRow, SkipToCol, NumRows and NumCols: header row is cut to match.
 Public Sub Test132(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3637,6 +3771,7 @@ ErrHandler:
     ReThrow "Test132", Err
 End Sub
 
+'Header row longer than the data rows (ragged), header returned separately.
 Public Sub Test133(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3675,6 +3810,7 @@ ErrHandler:
     ReThrow "Test133", Err
 End Sub
 
+'Header on row 4 (HeaderRowNum 4) after blank lines, data from row 5.
 Public Sub Test134(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3700,6 +3836,7 @@ ErrHandler:
     ReThrow "Test134", Err
 End Sub
 
+'Bad input: Delimiter given as a number.
 Public Sub Test135(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3723,6 +3860,7 @@ ErrHandler:
     ReThrow "Test135", Err
 End Sub
 
+'Bad input: Delimiter starting with a double quote.
 Public Sub Test136(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3746,6 +3884,7 @@ ErrHandler:
     ReThrow "Test136", Err
 End Sub
 
+'Bad input: negative NumCols.
 Public Sub Test137(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3769,6 +3908,7 @@ ErrHandler:
     ReThrow "Test137", Err
 End Sub
 
+'Bad input: negative NumRows.
 Public Sub Test138(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3792,6 +3932,7 @@ ErrHandler:
     ReThrow "Test138", Err
 End Sub
 
+'Bad input: DecimalSeparator of more than one character.
 Public Sub Test139(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3815,6 +3956,7 @@ ErrHandler:
     ReThrow "Test139", Err
 End Sub
 
+'Bad input: DecimalSeparator equal to the delimiter.
 Public Sub Test140(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3840,6 +3982,7 @@ ErrHandler:
     ReThrow "Test140", Err
 End Sub
 
+'Bad input: negative SkipToCol.
 Public Sub Test141(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3863,6 +4006,7 @@ ErrHandler:
     ReThrow "Test141", Err
 End Sub
 
+'Bad input: negative SkipToRow.
 Public Sub Test142(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3886,6 +4030,7 @@ ErrHandler:
     ReThrow "Test142", Err
 End Sub
 
+'Bad input: Comment containing a double quote.
 Public Sub Test143(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3909,6 +4054,7 @@ ErrHandler:
     ReThrow "Test143", Err
 End Sub
 
+'Bad input: negative HeaderRowNum.
 Public Sub Test144(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3932,6 +4078,7 @@ ErrHandler:
     ReThrow "Test144", Err
 End Sub
 
+'Bad input: unrecognised Encoding.
 Public Sub Test145(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3956,6 +4103,7 @@ ErrHandler:
     ReThrow "Test145", Err
 End Sub
 
+'Bad input: ConvertTypes as an array of arrays with three elements.
 Public Sub Test146(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -3979,6 +4127,7 @@ ErrHandler:
     ReThrow "Test146", Err
 End Sub
 
+'Bad input: ConvertTypes array that is ambiguous (two rows or two columns).
 Public Sub Test147(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4002,6 +4151,7 @@ ErrHandler:
     ReThrow "Test147", Err
 End Sub
 
+'Bad input: ConvertTypes column identifier that is a Boolean.
 Public Sub Test148(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4025,6 +4175,7 @@ ErrHandler:
     ReThrow "Test148", Err
 End Sub
 
+'Bad input: ConvertTypes "Q" without any of N, D, B or E.
 Public Sub Test149(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4048,6 +4199,7 @@ ErrHandler:
     ReThrow "Test149", Err
 End Sub
 
+'Bad input: Delimiter that is a double quote.
 Public Sub Test150(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4071,6 +4223,7 @@ ErrHandler:
     ReThrow "Test150", Err
 End Sub
 
+'Bad input: TrueStrings that is a number.
 Public Sub Test151(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4095,6 +4248,7 @@ ErrHandler:
     ReThrow "Test151", Err
 End Sub
 
+'Bad input: TrueStrings given without Boolean conversion (ConvertTypes B).
 Public Sub Test152(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4118,6 +4272,7 @@ ErrHandler:
     ReThrow "Test152", Err
 End Sub
 
+'Bad input: FalseStrings given without Boolean conversion (ConvertTypes B).
 Public Sub Test153(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4141,6 +4296,7 @@ ErrHandler:
     ReThrow "Test153", Err
 End Sub
 
+'Ragged header row with SkipToRow, SkipToCol, NumRows and NumCols.
 Public Sub Test154(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4169,6 +4325,7 @@ ErrHandler:
     ReThrow "Test154", Err
 End Sub
 
+'Column-by-column ConvertTypes, columns identified by header, header row returned.
 Public Sub Test155(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4205,6 +4362,7 @@ ErrHandler:
     ReThrow "Test155", Err
 End Sub
 
+'Delimiter FALSE: each line of a text file returned as one element.
 Public Sub Test156(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4235,6 +4393,7 @@ ErrHandler:
     ReThrow "Test156", Err
 End Sub
 
+'Bad input: Delimiter given as a number (99).
 Public Sub Test157(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4258,6 +4417,7 @@ ErrHandler:
     ReThrow "Test157", Err
 End Sub
 
+'Bad input: SkipToCol greater than the number of columns.
 Public Sub Test158(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4282,6 +4442,7 @@ ErrHandler:
     ReThrow "Test158", Err
 End Sub
 
+'Header row with fewer fields than the data rows: header padded with empty strings.
 Public Sub Test159(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4319,6 +4480,7 @@ ErrHandler:
     ReThrow "Test159", Err
 End Sub
 
+'Bad input: ConvertTypes with letters that are not allowed (XYZ).
 Public Sub Test160(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4342,6 +4504,7 @@ ErrHandler:
     ReThrow "Test160", Err
 End Sub
 
+'Quoted headers are unquoted.
 Public Sub Test161(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4379,6 +4542,7 @@ ErrHandler:
     ReThrow "Test161", Err
 End Sub
 
+'Bad input: DateFormat not recognised.
 Public Sub Test162(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4404,6 +4568,7 @@ ErrHandler:
     ReThrow "Test162", Err
 End Sub
 
+'Bad input: DateFormat with mixed separators (Y-M/D).
 Public Sub Test163(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4429,6 +4594,7 @@ ErrHandler:
     ReThrow "Test163", Err
 End Sub
 
+'Bad input: ConvertTypes 1-dimensional array of non-arrays.
 Public Sub Test164(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4452,6 +4618,7 @@ ErrHandler:
     ReThrow "Test164", Err
 End Sub
 
+'Bad input: ConvertTypes column identifier that is not a whole number.
 Public Sub Test165(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4475,6 +4642,7 @@ ErrHandler:
     ReThrow "Test165", Err
 End Sub
 
+'Delimiter FALSE with SkipToRow and NumRows.
 Public Sub Test166(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4500,6 +4668,7 @@ ErrHandler:
     ReThrow "Test166", Err
 End Sub
 
+'DateFormat given with repeated letters (YYYY-MM-DD).
 Public Sub Test167(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4527,6 +4696,7 @@ ErrHandler:
     ReThrow "Test167", Err
 End Sub
 
+'Column-by-column ConvertTypes given as Booleans (TRUE/FALSE per column).
 Public Sub Test168(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4550,6 +4720,7 @@ ErrHandler:
     ReThrow "Test168", Err
 End Sub
 
+'Bad input: ConvertTypes array giving two different rules for the same column.
 Public Sub Test169(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4573,6 +4744,7 @@ ErrHandler:
     ReThrow "Test169", Err
 End Sub
 
+'Reading a file from a URL (fivethirtyeight airline safety data).
 Public Sub Test170(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4616,6 +4788,7 @@ ErrHandler:
     ReThrow "Test170", Err
 End Sub
 
+'Column-by-column ConvertTypes, columns identified by number, with 0 for all other columns.
 Public Sub Test171(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4657,6 +4830,7 @@ ErrHandler:
     ReThrow "Test171", Err
 End Sub
 
+'Bad input: ConvertTypes column identifier that is negative.
 Public Sub Test172(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4688,6 +4862,7 @@ ErrHandler:
     ReThrow "Test172", Err
 End Sub
 
+'Bad input: ConvertTypes array with letters that are not allowed.
 Public Sub Test173(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4711,6 +4886,7 @@ ErrHandler:
     ReThrow "Test173", Err
 End Sub
 
+'Bad input: ConvertTypes array with an error value as the conversion.
 Public Sub Test174(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4734,6 +4910,7 @@ ErrHandler:
     ReThrow "Test174", Err
 End Sub
 
+'Bad input: ConvertTypes identifies columns by header but HeaderRowNum is not given.
 Public Sub Test175(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4757,6 +4934,7 @@ ErrHandler:
     ReThrow "Test175", Err
 End Sub
 
+'Times in various formats (h:m:s, single digits, am/pm) convert to the expected values.
 Public Sub Test176(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4786,6 +4964,7 @@ ErrHandler:
     ReThrow "Test176", Err
 End Sub
 
+'Y-M-D dates with fractional seconds.
 Public Sub Test177(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4815,6 +4994,7 @@ ErrHandler:
     ReThrow "Test177", Err
 End Sub
 
+'The example in README.md: Titanic data read from a URL, NA as missing.
 Public Sub Test178(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4848,6 +5028,7 @@ ErrHandler:
     ReThrow "Test178", Err
 End Sub
 
+'Fixed-width (space-padded) file with a header row, IgnoreRepeated TRUE.
 Public Sub Test179(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4884,6 +5065,7 @@ ErrHandler:
     ReThrow "Test179", Err
 End Sub
 
+'Lower bounds of the returned array.
 Public Sub Test180(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4915,6 +5097,7 @@ ErrHandler:
     ReThrow "Test180", Err
 End Sub
 
+'FileName given as CSV text without a line feed.
 Public Sub Test181(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4965,6 +5148,7 @@ ErrHandler:
     ReThrow "TwoFiveFiveChars", Err
 End Function
 
+'Characters 1 to 255 in an ANSI file.
 Public Sub Test182(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -4988,6 +5172,7 @@ ErrHandler:
     ReThrow "Test182", Err
 End Sub
 
+'Characters 1 to 255 in a UTF-8 file without BOM (Encoding UTF-8).
 Public Sub Test183(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5011,6 +5196,7 @@ ErrHandler:
     ReThrow "Test183", Err
 End Sub
 
+'Characters 1 to 255 in a UTF-8 file with BOM (encoding detected).
 Public Sub Test184(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5033,6 +5219,7 @@ ErrHandler:
     ReThrow "Test184", Err
 End Sub
 
+'Characters 1 to 255 in a UTF-16 big-endian file with BOM.
 Public Sub Test185(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5054,6 +5241,7 @@ ErrHandler:
     ReThrow "Test185", Err
 End Sub
 
+'Characters 1 to 255 in a UTF-16 little-endian file with BOM.
 Public Sub Test186(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5075,6 +5263,7 @@ ErrHandler:
     ReThrow "Test186", Err
 End Sub
 
+'Delimiter FALSE on a file with Mac (CR) line endings.
 Public Sub Test187(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5100,6 +5289,7 @@ ErrHandler:
     ReThrow "Test187", Err
 End Sub
 
+'CSV text given as FileName, with Delimiter FALSE, SkipToRow and NumRows.
 Public Sub Test188(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5125,6 +5315,7 @@ ErrHandler:
     ReThrow "Test188", Err
 End Sub
 
+'CSV text given as FileName, with SkipToRow, SkipToCol, NumRows and NumCols.
 Public Sub Test189(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5151,6 +5342,7 @@ ErrHandler:
     ReThrow "Test189", Err
 End Sub
 
+'Large Norwegian UTF-8 file (1,230 x 83) with NULL as missing: checks size and header.
 Public Sub Test190(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5190,6 +5382,7 @@ ErrHandler:
     ReThrow "Test190", Err
 End Sub
 
+'UTF-8 file with empty lines: checks size and header row.
 Public Sub Test191(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5217,6 +5410,7 @@ ErrHandler:
     ReThrow "Test191", Err
 End Sub
 
+'French smart meter data with ISOZ dates-with-time: checks only the size of the return.
 Public Sub Test192(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5242,6 +5436,7 @@ ErrHandler:
     ReThrow "Test192", Err
 End Sub
 
+'French smart meter data with header on row 3 and ISOZ dates, first row only.
 Public Sub Test193(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5302,6 +5497,7 @@ ErrHandler:
     ReThrow "Test193", Err
 End Sub
 
+'UTF-8 file with BOM, no header.
 Public Sub Test194(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5324,6 +5520,7 @@ ErrHandler:
     ReThrow "Test194", Err
 End Sub
 
+'Whole file of nearly-D-M-Y strings with DateFormat D-M-Y: nothing converts.
 Public Sub Test195(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5349,6 +5546,7 @@ ErrHandler:
     ReThrow "Test195", Err
 End Sub
 
+'Whole file of nearly-M-D-Y strings with DateFormat M-D-Y: nothing converts.
 Public Sub Test196(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5374,6 +5572,7 @@ ErrHandler:
     ReThrow "Test196", Err
 End Sub
 
+'Whole file of nearly-Y-M-D strings with DateFormat Y-M-D: nothing converts.
 Public Sub Test197(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5399,6 +5598,7 @@ ErrHandler:
     ReThrow "Test197", Err
 End Sub
 
+'Valid D-M-Y dates match CDate, to 10 microseconds.
 Public Sub Test198(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5427,6 +5627,7 @@ ErrHandler:
     ReThrow "Test198", Err
 End Sub
 
+'Valid M-D-Y dates match CDate, to 10 microseconds.
 Public Sub Test199(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5455,6 +5656,7 @@ ErrHandler:
     ReThrow "Test199", Err
 End Sub
 
+'Valid Y-M-D dates match CDate, to 10 microseconds.
 Public Sub Test200(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5485,6 +5687,7 @@ End Sub
 
 'Non-standard test, since we are testing behaviour which is "From Excel sheet, not from VBA"
 #If HOST_IS_EXCEL Then
+'From a worksheet formula: a field longer than 32,767 characters gives an error.
 Public Sub Test201(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5535,6 +5738,7 @@ End Sub
 
 #If HOST_IS_EXCEL Then
 'Non-standard test, since we are testing behaviour which is "From Excel sheet, not from VBA"
+'From a worksheet formula with Delimiter FALSE: a line longer than 32,767 characters gives an error.
 Public Sub Test202(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5588,6 +5792,7 @@ End Sub
 ' Added after discovering bug when a)ConvertTypes <> FALSE; and b) SkipToRow = HeaderRow > 1. Problem was that variable
 ' HeaderRow was not being populated which led to type mismatch.
 ' -----------------------------------------------------------------------------------------------------------------------
+'HeaderRowNum = SkipToRow = 2: the header row (numbers) is returned unconverted.
 Public Sub Test203(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5613,6 +5818,7 @@ ErrHandler:
     ReThrow "Test203", Err
 End Sub
 
+'Dates with a space as separator (D M Y).
 Public Sub Test204(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5637,6 +5843,7 @@ ErrHandler:
 End Sub
 
 #If HOST_IS_EXCEL Then
+'From a worksheet formula: a field of 65,536 quotes unquotes to 32,767 characters and fits in a cell.
 Public Sub Test205(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5688,6 +5895,7 @@ End Sub
 #End If
 
 #If HOST_IS_EXCEL Then
+'From a worksheet formula: a field that unquotes to 32,768 characters gives an error.
 Public Sub Test206(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5736,6 +5944,7 @@ End Sub
 #End If
 
 'Tests TrueString and FalseString (in this case yes and no) appearing in the file with quotes.
+'Titanic data from a URL: TrueStrings yes, FalseStrings no, converting quoted fields too (BQ).
 Public Sub Test207(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5770,6 +5979,7 @@ ErrHandler:
     ReThrow "Test207", Err
 End Sub
 
+'Titanic data from a URL: TrueStrings yes, FalseStrings no, quoted fields not converted (B).
 Public Sub Test208(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5805,6 +6015,7 @@ ErrHandler:
     ReThrow "Test208", Err
 End Sub
 
+'Bad input: the same string given as TrueStrings and FalseStrings.
 Public Sub Test209(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5829,6 +6040,7 @@ ErrHandler:
     ReThrow "Test209", Err
 End Sub
 
+'Bad input: the same string given as TrueStrings and MissingStrings.
 Public Sub Test210(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5853,6 +6065,7 @@ ErrHandler:
     ReThrow "Test210", Err
 End Sub
 
+'Bad input: the same string given as FalseStrings and MissingStrings.
 Public Sub Test211(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5877,6 +6090,7 @@ ErrHandler:
     ReThrow "Test211", Err
 End Sub
 
+'Bad input: TrueStrings foo and FalseStrings "foo" conflict when quoted fields are converted (Q).
 Public Sub Test212(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5901,6 +6115,7 @@ ErrHandler:
     ReThrow "Test212", Err
 End Sub
 
+'Bad input: TrueStrings that is not a valid CSV field (unbalanced quote).
 Public Sub Test213(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5924,6 +6139,7 @@ ErrHandler:
     ReThrow "Test213", Err
 End Sub
 
+'Bad input: FalseStrings that is not a valid CSV field (unbalanced quote).
 Public Sub Test214(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5947,6 +6163,7 @@ ErrHandler:
     ReThrow "Test214", Err
 End Sub
 
+'Bad input: MissingStrings that is not a valid CSV field (unbalanced quote).
 Public Sub Test215(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5970,6 +6187,7 @@ ErrHandler:
     ReThrow "Test215", Err
 End Sub
 
+'TrueStrings foo and FalseStrings "foo" (quoted) can both be used without Q.
 Public Sub Test216(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -5994,6 +6212,7 @@ ErrHandler:
     ReThrow "Test216", Err
 End Sub
 
+'Bad input: Delimiter TRUE.
 Public Sub Test217(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6016,6 +6235,7 @@ ErrHandler:
     ReThrow "Test217", Err
 End Sub
 
+'test_bad_inputs.csv read with valid arguments (control for the bad-input tests).
 Public Sub Test218(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6038,6 +6258,7 @@ ErrHandler:
     ReThrow "Test218", Err
 End Sub
 
+'Bad input: DateFormat Y-D-M is not allowed.
 Public Sub Test219(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6061,6 +6282,7 @@ ErrHandler:
     ReThrow "Test219", Err
 End Sub
 
+'A file that does not exist gives an error.
 Public Sub Test220(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6082,6 +6304,7 @@ ErrHandler:
     ReThrow "Test220", Err
 End Sub
 
+'Bad input: unrecognised Encoding (Foo).
 Public Sub Test221(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6104,6 +6327,7 @@ ErrHandler:
     ReThrow "Test221", Err
 End Sub
 
+'Ragged file with ShowMissingsAs "NA", the same string as FalseStrings.
 Public Sub Test222(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6127,6 +6351,7 @@ ErrHandler:
     ReThrow "Test222", Err
 End Sub
 
+'Ragged file with NumRows and NumCols beyond the file: padded with Empty.
 Public Sub Test223(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6157,6 +6382,7 @@ ErrHandler:
     ReThrow "Test223", Err
 End Sub
 
+'Bad input: SkipToRow beyond the number of non-empty rows.
 Public Sub Test224(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6182,6 +6408,7 @@ ErrHandler:
 End Sub
 
 'Test on non compliant input - odd number of double quotes
+'CSV text with an unterminated quoted field: the rest of the text is one field.
 Public Sub Test225(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6204,6 +6431,7 @@ ErrHandler:
     ReThrow "Test225", Err
 End Sub
 
+'Bad input: HeaderRowNum beyond the end of the file.
 Public Sub Test226(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6228,6 +6456,7 @@ ErrHandler:
     ReThrow "Test226", Err
 End Sub
 
+'Bad input: HeaderRowNum beyond the end of the file, with Delimiter FALSE.
 Public Sub Test227(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6254,6 +6483,7 @@ ErrHandler:
 End Sub
 
 ' x""y does not get unquoted since it's not correctly quoted in the first place.
+'Doubled quotes in an unquoted field are returned as they are.
 Public Sub Test228(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6276,6 +6506,7 @@ ErrHandler:
     ReThrow "Test228", Err
 End Sub
 
+'Bad input: TrueStrings ending in a double quote is not a valid CSV field.
 Public Sub Test229(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6299,6 +6530,7 @@ ErrHandler:
     ReThrow "Test229", Err
 End Sub
 
+'Bad input: TrueStrings with a single quote inside quotes is not a valid CSV field.
 Public Sub Test230(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6322,6 +6554,7 @@ ErrHandler:
     ReThrow "Test230", Err
 End Sub
 
+'Bad input: TrueStrings that is a single double quote.
 Public Sub Test231(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6345,6 +6578,7 @@ ErrHandler:
     ReThrow "Test231", Err
 End Sub
 
+'Column-by-column ConvertTypes with column 0 (all other columns) and column 1.
 Public Sub Test232(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6370,6 +6604,7 @@ ErrHandler:
     ReThrow "Test232", Err
 End Sub
 
+'Triangular file, top-left 3 x 3 corner.
 Public Sub Test233(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6394,6 +6629,7 @@ ErrHandler:
     ReThrow "Test233", Err
 End Sub
 
+'Triangular file, SkipToCol 4 with NumRows 4: padding above the diagonal.
 Public Sub Test234(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6419,6 +6655,7 @@ ErrHandler:
     ReThrow "Test234", Err
 End Sub
 
+'Triangular file: SkipToCol beyond the number of columns gives an error.
 Public Sub Test235(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6443,6 +6680,7 @@ ErrHandler:
     ReThrow "Test235", Err
 End Sub
 
+'Delimiter inferred (comma) when the first field is a date-with-time containing colons, ANSI.
 Public Sub Test236(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6466,6 +6704,7 @@ ErrHandler:
     ReThrow "Test236", Err
 End Sub
 
+'Delimiter inferred (tab) when the first field is a date-with-time, ANSI.
 Public Sub Test237(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6489,6 +6728,7 @@ ErrHandler:
     ReThrow "Test237", Err
 End Sub
 
+'Delimiter inferred (semicolon) when the first field is a date-with-time, ANSI.
 Public Sub Test238(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6512,6 +6752,7 @@ ErrHandler:
     ReThrow "Test238", Err
 End Sub
 
+'Delimiter inferred (pipe) when the first field is a date-with-time, ANSI.
 Public Sub Test239(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6535,6 +6776,7 @@ ErrHandler:
     ReThrow "Test239", Err
 End Sub
 
+'Delimiter inferred (comma) when the first field is a date-with-time, UTF-8.
 Public Sub Test240(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6558,6 +6800,7 @@ ErrHandler:
     ReThrow "Test240", Err
 End Sub
 
+'Delimiter inferred (tab) when the first field is a date-with-time, UTF-8.
 Public Sub Test241(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6581,6 +6824,7 @@ ErrHandler:
     ReThrow "Test241", Err
 End Sub
 
+'Delimiter inferred (semicolon) when the first field is a date-with-time, UTF-8.
 Public Sub Test242(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6604,6 +6848,7 @@ ErrHandler:
     ReThrow "Test242", Err
 End Sub
 
+'Delimiter inferred (pipe) when the first field is a date-with-time, UTF-8.
 Public Sub Test243(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6627,6 +6872,7 @@ ErrHandler:
     ReThrow "Test243", Err
 End Sub
 
+'Delimiter inferred (comma) when the first field is a date-with-time, UTF-16.
 Public Sub Test244(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6650,6 +6896,7 @@ ErrHandler:
     ReThrow "Test244", Err
 End Sub
 
+'Delimiter inferred (tab) when the first field is a date-with-time, UTF-16.
 Public Sub Test245(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6673,6 +6920,7 @@ ErrHandler:
     ReThrow "Test245", Err
 End Sub
 
+'Delimiter inferred (semicolon) when the first field is a date-with-time, UTF-16.
 Public Sub Test246(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6696,6 +6944,7 @@ ErrHandler:
     ReThrow "Test246", Err
 End Sub
 
+'Delimiter inferred (pipe) when the first field is a date-with-time, UTF-16.
 Public Sub Test247(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6719,6 +6968,7 @@ ErrHandler:
     ReThrow "Test247", Err
 End Sub
 
+'Delimiter inferred as semicolon, not comma, when DecimalSeparator is a comma.
 Public Sub Test248(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6742,6 +6992,7 @@ ErrHandler:
     ReThrow "Test248", Err
 End Sub
 
+'Every character from 14 to 55,295, UTF-8 without BOM (Encoding UTF-8).
 Public Sub Test249(Folder As String)
     Dim Expected() As String
     Dim FileName As String
@@ -6771,6 +7022,7 @@ ErrHandler:
     ReThrow "Test249", Err
 End Sub
 
+'Every character from 14 to 55,295, UTF-8 with BOM.
 Public Sub Test250(Folder As String)
     Dim Expected() As String
     Dim FileName As String
@@ -6799,6 +7051,7 @@ ErrHandler:
     ReThrow "Test250", Err
 End Sub
 
+'Every character from 14 to 55,295, UTF-16 big-endian with BOM.
 Public Sub Test251(Folder As String)
     Dim Expected() As String
     Dim FileName As String
@@ -6827,6 +7080,7 @@ ErrHandler:
     ReThrow "Test251", Err
 End Sub
 
+'Every character from 14 to 55,295, UTF-16 little-endian with BOM.
 Public Sub Test252(Folder As String)
     Dim Expected() As String
     Dim FileName As String
@@ -6855,6 +7109,7 @@ ErrHandler:
     ReThrow "Test252", Err
 End Sub
 
+'Every character from 1 to 65,535, UTF-16 little-endian with BOM.
 Public Sub Test253(Folder As String)
     Dim Expected() As String
     Dim FileName As String
@@ -6883,6 +7138,7 @@ ErrHandler:
     ReThrow "Test253", Err
 End Sub
 
+'A file of one empty line (Windows line ending) gives a 1 x 1 array holding Empty.
 Public Sub Test254(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6906,6 +7162,7 @@ ErrHandler:
     ReThrow "Test254", Err
 End Sub
 
+'SkipToCol given as a header string.
 Public Sub Test255(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6931,6 +7188,7 @@ ErrHandler:
     ReThrow "Test255", Err
 End Sub
 
+'Bad input: SkipToCol is a string not found in the header row.
 Public Sub Test256(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6956,6 +7214,7 @@ ErrHandler:
     ReThrow "Test256", Err
 End Sub
 
+'NumCols given as a header string: return up to that column.
 Public Sub Test257(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -6980,6 +7239,7 @@ ErrHandler:
     ReThrow "Test257", Err
 End Sub
 
+'SkipToCol and NumCols both given as header strings.
 Public Sub Test258(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7005,6 +7265,7 @@ ErrHandler:
     ReThrow "Test258", Err
 End Sub
 
+'SkipToCol and NumCols as header strings, NumCols's column before SkipToCol's.
 Public Sub Test259(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7030,6 +7291,7 @@ ErrHandler:
     ReThrow "Test259", Err
 End Sub
 
+'Bad input: NumCols is an error value.
 Public Sub Test260(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7054,6 +7316,7 @@ ErrHandler:
     ReThrow "Test260", Err
 End Sub
 
+'SkipToCol as a header string, with empty lines in the file.
 Public Sub Test261(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7079,6 +7342,7 @@ ErrHandler:
     ReThrow "Test261", Err
 End Sub
 
+'NumCols as a header string, with empty and commented lines before the header.
 Public Sub Test262(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7104,6 +7368,7 @@ ErrHandler:
     ReThrow "Test262", Err
 End Sub
 
+'Bad input: SkipToCol not a whole number.
 Public Sub Test263(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7129,6 +7394,7 @@ ErrHandler:
     ReThrow "Test263", Err
 End Sub
 
+'Bad input: SkipToCol is an error value.
 Public Sub Test264(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7154,6 +7420,7 @@ ErrHandler:
     ReThrow "Test264", Err
 End Sub
 
+'Bad input: NumCols not a whole number.
 Public Sub Test265(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7178,6 +7445,7 @@ ErrHandler:
     ReThrow "Test265", Err
 End Sub
 
+'D-M-Y dates with two-digit years.
 Public Sub Test266(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7204,6 +7472,7 @@ ErrHandler:
     ReThrow "Test266", Err
 End Sub
 
+'M-D-Y dates with two-digit years.
 Public Sub Test267(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7230,6 +7499,7 @@ ErrHandler:
     ReThrow "Test267", Err
 End Sub
 
+'Y-M-D dates with two-digit years.
 Public Sub Test268(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7256,6 +7526,7 @@ ErrHandler:
     ReThrow "Test268", Err
 End Sub
 
+'Unusual number formats, semicolon delimited; the C# add-in does not read thousands separators.
 Public Sub Test269(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7282,6 +7553,7 @@ ErrHandler:
     ReThrow "Test269", Err
 End Sub
 
+'M/D/Y dates and dates-with-time convert to the serial numbers in the second column.
 Public Sub Test270(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7311,6 +7583,7 @@ ErrHandler:
 End Sub
 
 
+'Dates with month names (01/Jan/2023) are not converted with DateFormat M/D/Y.
 Public Sub Test271(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7340,6 +7613,7 @@ ErrHandler:
 End Sub
 
 
+'ConvertTypes "K": quoted fields returned with their quotes.
 Public Sub Test272(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7367,6 +7641,7 @@ ErrHandler:
     ReThrow "Test272", Err
 End Sub
 
+'ConvertTypes "KNB": quotes kept, numbers and Booleans converted.
 Public Sub Test273(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7394,6 +7669,7 @@ ErrHandler:
     ReThrow "Test273", Err
 End Sub
 
+'Column-by-column ConvertTypes with K for one column only.
 Public Sub Test274(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7421,6 +7697,7 @@ ErrHandler:
     ReThrow "Test274", Err
 End Sub
 
+'NumRows larger than the file: padded with ShowMissingsAs.
 Public Sub Test275(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7447,6 +7724,7 @@ ErrHandler:
     ReThrow "Test275", Err
 End Sub
 
+'NumCols larger than the file: padded with ShowMissingsAs.
 Public Sub Test276(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7472,6 +7750,7 @@ ErrHandler:
     ReThrow "Test276", Err
 End Sub
 
+'NumRows and NumCols larger than the file: padded with ShowMissingsAs.
 Public Sub Test277(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7498,6 +7777,7 @@ ErrHandler:
     ReThrow "Test277", Err
 End Sub
 
+'NumRows larger than the file, ragged file: padded with ShowMissingsAs.
 Public Sub Test278(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7524,6 +7804,7 @@ ErrHandler:
     ReThrow "Test278", Err
 End Sub
 
+'NumCols larger than the file, ragged file: padded with ShowMissingsAs.
 Public Sub Test279(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7549,6 +7830,7 @@ ErrHandler:
     ReThrow "Test279", Err
 End Sub
 
+'NumRows and NumCols larger than the file, ragged file: padded with ShowMissingsAs.
 Public Sub Test280(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7579,6 +7861,7 @@ ErrHandler:
     ReThrow "Test280", Err
 End Sub
 
+'NumRows beyond the file with SkipToRow and SkipToCol set.
 Public Sub Test281(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7606,6 +7889,7 @@ ErrHandler:
     ReThrow "Test281", Err
 End Sub
 
+'NumCols beyond the file with SkipToRow and SkipToCol set.
 Public Sub Test282(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7632,6 +7916,7 @@ ErrHandler:
     ReThrow "Test282", Err
 End Sub
 
+'NumRows and NumCols beyond the file with SkipToRow and SkipToCol set.
 Public Sub Test283(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7663,6 +7948,7 @@ ErrHandler:
     ReThrow "Test283", Err
 End Sub
 
+'NumRows beyond the file, ragged file, with SkipToRow and SkipToCol set.
 Public Sub Test284(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7690,6 +7976,7 @@ ErrHandler:
     ReThrow "Test284", Err
 End Sub
 
+'NumCols beyond the file, ragged file, with SkipToRow and SkipToCol set.
 Public Sub Test285(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7716,6 +8003,7 @@ ErrHandler:
     ReThrow "Test285", Err
 End Sub
 
+'NumRows and NumCols beyond the file, ragged file, with SkipToRow and SkipToCol set.
 Public Sub Test286(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7747,6 +8035,8 @@ ErrHandler:
     ReThrow "Test286", Err
 End Sub
 
+'Streamed read (NumRows > 0): the first 5,000-character chunk ends after the third colon of "::::", so the
+'second delimiter starts in the first chunk and ends in the second.
 Public Sub Test287(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7756,8 +8046,6 @@ Public Sub Test287(Folder As String)
     Dim WhatDiffers As String
 
     On Error GoTo ErrHandler
-    'Streamed read (NumRows > 0): the first 5,000-character chunk ends after the third colon of "::::", so the
-    'second delimiter starts in the first chunk and ends in the second.
     TestDescription = "streamed read, delimiter overlapping itself across the first chunk"
     FileName = "test_stream_overlapping_delimiter.csv"
     Expected = HStack(Array(String(4997, "a"), "x"), Array(Empty, "y"), Array("c", "z"))
@@ -7769,6 +8057,7 @@ ErrHandler:
     ReThrow "Test287", Err
 End Sub
 
+'Streamed read (NumRows > 0): a comment line starts in the first 5,000-character chunk and ends in the second.
 Public Sub Test288(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7778,7 +8067,6 @@ Public Sub Test288(Folder As String)
     Dim WhatDiffers As String
 
     On Error GoTo ErrHandler
-    'Streamed read (NumRows > 0): a comment line starts in the first 5,000-character chunk and ends in the second.
     TestDescription = "streamed read, comment line across the first chunk"
     FileName = "test_stream_comment_across_chunks.csv"
     Expected = HStack(Array(String(4986, "a"), "c"), Array("b", "d"))
@@ -7790,6 +8078,8 @@ ErrHandler:
     ReThrow "Test288", Err
 End Sub
 
+'Streamed read (NumRows > 0) with IgnoreRepeated: the first 5,000-character chunk ends with a comma, and the
+'repeated comma is the first character of the second chunk.
 Public Sub Test289(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7799,8 +8089,6 @@ Public Sub Test289(Folder As String)
     Dim WhatDiffers As String
 
     On Error GoTo ErrHandler
-    'Streamed read (NumRows > 0) with IgnoreRepeated: the first 5,000-character chunk ends with a comma, and the
-    'repeated comma is the first character of the second chunk.
     TestDescription = "streamed read, IgnoreRepeated with a repeated delimiter across the first chunk"
     FileName = "test_stream_ignorerepeated_across_chunks.csv"
     Expected = HStack(Array(String(4999, "a"), "c"), Array("b", "d"))
@@ -7812,6 +8100,8 @@ ErrHandler:
     ReThrow "Test289", Err
 End Sub
 
+'MissingStrings applies even when ConvertTypes asks for no conversion. The quoted "NA" is not a missing
+'string, since quoted fields are converted only with ConvertTypes Q.
 Public Sub Test290(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7821,8 +8111,6 @@ Public Sub Test290(Folder As String)
     Dim WhatDiffers As String
 
     On Error GoTo ErrHandler
-    'MissingStrings applies even when ConvertTypes asks for no conversion. The quoted "NA" is not a missing
-    'string, since quoted fields are converted only with ConvertTypes Q.
     TestDescription = "MissingStrings with ConvertTypes FALSE"
     FileName = "test_missingstrings_without_conversion.csv"
     Expected = HStack(Array("h", "x", "#"), Array("#", "#", "NA"))
@@ -7834,6 +8122,8 @@ ErrHandler:
     ReThrow "Test290", Err
 End Sub
 
+'Streamed read (NumRows > 0) with ConvertTypes FALSE: MissingStrings applies, but not to the header row, which
+'is returned unchanged when HeaderRowNum = SkipToRow.
 Public Sub Test291(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7843,8 +8133,6 @@ Public Sub Test291(Folder As String)
     Dim WhatDiffers As String
 
     On Error GoTo ErrHandler
-    'Streamed read (NumRows > 0) with ConvertTypes FALSE: MissingStrings applies, but not to the header row, which
-    'is returned unchanged when HeaderRowNum = SkipToRow.
     TestDescription = "MissingStrings with ConvertTypes FALSE, header row returned"
     FileName = "test_missingstrings_without_conversion.csv"
     Expected = HStack(Array("h", "x", "#"), Array("NA", "#", "NA"))
@@ -7856,6 +8144,8 @@ ErrHandler:
     ReThrow "Test291", Err
 End Sub
 
+'ConvertTypes an array, HeaderRowNum = SkipToRow: the header row is returned unquoted but not type-converted,
+'and its "NA" is not a missing string.
 Public Sub Test292(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7865,8 +8155,6 @@ Public Sub Test292(Folder As String)
     Dim WhatDiffers As String
 
     On Error GoTo ErrHandler
-    'ConvertTypes an array, HeaderRowNum = SkipToRow: the header row is returned unquoted but not type-converted,
-    'and its "NA" is not a missing string.
     TestDescription = "column-by-column, header row returned"
     FileName = "test_header_row_column_by_column.csv"
     Expected = HStack(Array("h", 2#), Array("1", 3#), Array("NA", "#"))
@@ -7878,6 +8166,8 @@ ErrHandler:
     ReThrow "Test292", Err
 End Sub
 
+'Streamed read (NumRows > 0) of a file with an unmatched double quote: the field with that quote runs to the end
+'of the file and is returned as it is there, quote included, as a whole read gives.
 Public Sub Test293(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7887,8 +8177,6 @@ Public Sub Test293(Folder As String)
     Dim WhatDiffers As String
 
     On Error GoTo ErrHandler
-    'Streamed read (NumRows > 0) of a file with an unmatched double quote: the field with that quote runs to the end
-    'of the file and is returned as it is there, quote included, as a whole read gives.
     TestDescription = "streamed read, unmatched quote"
     FileName = "Not_RFC_4180_Compliant_29.csv"
     Expected = HStack("A", """B")
@@ -7900,6 +8188,8 @@ ErrHandler:
     ReThrow "Test293", Err
 End Sub
 
+'Streamed read (NumRows > 0): the field with an unmatched double quote starts in the first 5,000-character chunk
+'and runs to the end of the file, in a later chunk.
 Public Sub Test294(Folder As String)
     Dim Expected As Variant
     Dim FileName As String
@@ -7909,8 +8199,6 @@ Public Sub Test294(Folder As String)
     Dim WhatDiffers As String
 
     On Error GoTo ErrHandler
-    'Streamed read (NumRows > 0): the field with an unmatched double quote starts in the first 5,000-character chunk
-    'and runs to the end of the file, in a later chunk.
     TestDescription = "streamed read, unmatched quote, field across the first chunk"
     FileName = "test_stream_unbalanced_quote_across_chunks.csv"
     Expected = HStack(Array("x", "z"), Array("y", """" & String(6000, "q") & "last"))

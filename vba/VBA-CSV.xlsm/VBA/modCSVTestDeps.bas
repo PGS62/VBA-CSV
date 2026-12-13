@@ -919,9 +919,10 @@ End Function
 ' Procedure  : Printable
 ' Purpose    : CStr(x), but with each character of a string that isn't printable ASCII (codes 32 to 126) shown as \u and
 '              its code in four hex digits (e.g. Greek beta as \u03B2, a line feed as \u000A), since the VBA Immediate
-'              window shows such characters as "?".
+'              window shows such characters as "?". RunTests applies it to the failure messages it returns (for the
+'              Immediate window), but not to those it pastes on sheet TestResults, which can show any character.
 ' -----------------------------------------------------------------------------------------------------------------------
-Private Function Printable(x As Variant) As String
+Public Function Printable(x As Variant) As String
     Dim c As Long
     Dim i As Long
     Dim Res As String
@@ -1000,8 +1001,8 @@ Public Function ArraysIdentical(ByVal Array1 As Variant, ByVal Array2 As Variant
                     NumDiff = NumDiff + 1
                     If NumDiff = 1 Then
                         WhatDiffers = "first difference at " & CStr(i) & "," & CStr(j) & ": " & _
-                            TypeName(Array1(i, j)) & " '" & Printable(Array1(i, j)) & "' vs " & _
-                            TypeName(Array2(i + rN, j + cN)) & " '" & Printable(Array2(i + rN, j + cN)) & "' SafeSubtract = " & SafeSubtract(Array1(i, j), Array2(i + rN, j + cN))
+                            TypeName(Array1(i, j)) & " '" & CStr(Array1(i, j)) & "' vs " & _
+                            TypeName(Array2(i + rN, j + cN)) & " '" & CStr(Array2(i + rN, j + cN)) & "' SafeSubtract = " & SafeSubtract(Array1(i, j), Array2(i + rN, j + cN))
                     End If
                     ArraysIdentical = False
                 Else
