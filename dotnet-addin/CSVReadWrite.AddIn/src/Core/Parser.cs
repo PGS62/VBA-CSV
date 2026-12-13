@@ -563,6 +563,7 @@ namespace CSVReadWrite.AddIn.Core
 
                             if (doSkipping) SkipLines(lComment, ref i, posLF, posCR);
 
+                            bool droppedField = false;
                             if (ignoreRepeated)
                             {
                                 // Repeated delimiters at the end of the line: all but one are
@@ -572,6 +573,7 @@ namespace CSVReadWrite.AddIn.Core
                                     j--;
                                     colNum--;
                                     numFields--;
+                                    droppedField = true;
                                 }
                                 // Delimiters at the start of the next line (i is its last
                                 // character before it, the line ending)
@@ -590,7 +592,11 @@ namespace CSVReadWrite.AddIn.Core
                             }
 
                             colIndexes[j] = colNum; rowIndexes[j] = rowNum;
-                            quoteCounts[j] = quoteCount; quoteCount = 0;
+                            // If the empty last field was dropped, field j is the one before it, whose
+                            // quote count was stored at its delimiter; the dropped field's (zero) must
+                            // not replace it.
+                            if (!droppedField) quoteCounts[j] = quoteCount;
+                            quoteCount = 0;
 
                             if (haveReachedSkipToRow ? rowNum + skipToRow - 1 == headerRowNum : rowNum == headerRowNum)
                             {
@@ -669,7 +675,16 @@ namespace CSVReadWrite.AddIn.Core
                         lengths[j] = textEnd - starts[j] + 1;
                         colIndexes[j] = colNum; rowIndexes[j] = rowNum;
                         rowNum++;
-                        if (colNum > numColsFound) numColsFound = colNum;
+                        // As at the end of any other line: so that short rows are padded with ShowMissingsAs
+                        if (colNum > numColsFound)
+                        {
+                            if (numColsFound > 0) ragged = true;
+                            numColsFound = colNum;
+                        }
+                        else if (colNum < numColsFound)
+                        {
+                            ragged = true;
+                        }
                         numFields++;
                         goto Done;
                     }

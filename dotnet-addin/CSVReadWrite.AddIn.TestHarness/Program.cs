@@ -101,6 +101,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             WriteDelimiterTests();
             AnsiCodePageTests();
             ReviewFindingTests();
+            ReviewFindingTests2();
             StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
@@ -668,6 +669,66 @@ namespace CSVReadWrite.AddIn.TestHarness
             r = read("a,b\nTRUE\n", oneBased(new object[,] { { 0.0, "B" } }), null, 0, 0, null, null, 0.0, "");
             Check("Review 4: ConvertTypes array, ragged, ShowMissingsAs 0 stays a number",
                 same(r, new object[,] { { "a", "b" }, { true, 0.0 } }), Describe(r));
+        }
+
+        // Findings 5-8 of the independent review of 2026-12-13:
+        // 5. IgnoreRepeated: a delimiter ending a line, straight after a quoted field, lost that field's quote count,
+        //    so its quotes stayed (and it wasn't converted with Q).
+        // 6. A header row beyond the end of the file, returned (HeaderRowNum = SkipToRow, NumRows): Type mismatch.
+        // 7. An unmatched quote ended the parse without marking the file ragged, so short rows weren't padded.
+        // 8. A wide first line and a large NumRows overflowed the VBA's Long estimate of the field count (the C#
+        //    estimates in a long, so this checks it gives the right result).
+        private static void ReviewFindingTests2()
+        {
+            Func<object, object[,], bool> same = (observed, expected) =>
+            {
+                var obs = observed as object[,];
+                bool ok = obs != null && obs.GetLength(0) == expected.GetLength(0) && obs.GetLength(1) == expected.GetLength(1);
+                for (int i = 0; ok && i < expected.GetLength(0); i++)
+                    for (int j = 0; ok && j < expected.GetLength(1); j++)
+                        ok = Equals(obs[i + 1, j + 1], expected[i, j]);
+                return ok;
+            };
+            object hr = null;
+            Func<string, object, bool, int, int, int, int, object, object> read =
+                (src, ct, ignoreRepeated, headerRowNum, skipToRow, numRows, numCols, showMissingsAs) =>
+                {
+                    hr = null;
+                    return CsvReader.CSVRead(src, ct, ",", ignoreRepeated, "Y-M-D", "", false, headerRowNum, skipToRow, 1, numRows,
+                        numCols, null, null, null, showMissingsAs, null, "", ref hr, CallContext.Com);
+                };
+
+            // 5
+            object r = read("a,\"b\",\nc,\"d\"\n", false, true, 0, 0, 0, 0, null);
+            Check("Review 5: IgnoreRepeated, quoted field before a trailing delimiter is unquoted",
+                same(r, new object[,] { { "a", "b" }, { "c", "d" } }), Describe(r));
+            r = read("1,\"2\",\n", "NQ", true, 0, 0, 0, 0, null);
+            Check("Review 5: IgnoreRepeated, quoted number before a trailing delimiter, ConvertTypes NQ",
+                same(r, new object[,] { { 1.0, 2.0 } }), Describe(r));
+            r = read("\"h1\",\"h2\",\n1,2\n", "N", true, 1, 0, 0, 0, null);
+            Check("Review 5: IgnoreRepeated, header row with a trailing delimiter is unquoted",
+                same(r, new object[,] { { 1.0, 2.0 } }) && same(hr, new object[,] { { "h1", "h2" } }), Describe(r) + " / header " + Describe(hr));
+
+            // 6
+            r = read("a,b\n1,2\n3,4\n", "N", false, 5, 5, 2, 0, "#");
+            Check("Review 6: header row beyond the end of the file is padding, not Type mismatch",
+                same(r, new object[,] { { "#", "#" }, { "#", "#" } }), Describe(r));
+
+            // 7
+            r = read("a,b,c\n\"x", false, false, 0, 0, 0, 0, "NA");
+            Check("Review 7: unmatched quote in a short last row: the row is padded",
+                same(r, new object[,] { { "a", "b", "c" }, { "\"x", "NA", "NA" } }), Describe(r));
+            r = read("a\nb,\"x", false, false, 0, 0, 0, 0, "NA");
+            Check("Review 7: unmatched quote in a long last row: earlier rows are padded",
+                same(r, new object[,] { { "a", "NA" }, { "b", "\"x" } }), Describe(r));
+
+            // 8
+            string wide = string.Join(",", System.Linq.Enumerable.Repeat("1", 5000)) + "\n";
+            r = read(wide, false, false, 0, 0, 500000, 1, null);
+            var w = r as object[,];
+            Check("Review 8: 5,000-column line with NumRows 500,000 and NumCols 1",
+                w != null && w.GetLength(0) == 500000 && w.GetLength(1) == 1 && Equals(w[1, 1], "1") && w[2, 1] == null,
+                w == null ? Describe(r) : w.GetLength(0) + " x " + w.GetLength(1));
         }
 
         // The long IntelliSense descriptions come from the README's Documentation section.

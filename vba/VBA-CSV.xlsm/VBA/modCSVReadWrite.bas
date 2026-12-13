@@ -559,7 +559,8 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
           'header fields matching MissingStrings become ShowMissingsAs). With ConvertTypes an array the
           'top row holds the raw fields, still quoted, so it is always replaced, and the column-by-column
           'conversion below skips it.
-186       If HeaderRowNum = SkipToRow Then
+          'HeaderRow is Empty if the header row is beyond the end of the file: the top row is then padding, like the rest.
+186       If HeaderRowNum = SkipToRow And Not IsEmpty(HeaderRow) Then
 187           If AnyConversion Or AnySentinels Or ColByColFormatting Then
 188               For i = 1 To MinLngs(NCols(HeaderRow), NumColsInReturn)
 189                   ReturnArray(1 + Adj, i + Adj) = HeaderRow(1, i)
@@ -1489,6 +1490,7 @@ Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, Quo
           Dim BufferUpdatedTo As Long
           Dim ColNum As Long
           Dim DoSkipping As Boolean
+          Dim DroppedField As Boolean
           Dim EstColsPerRow As Long
           Dim EstFieldCount As Long
           Dim EstRows As Long
@@ -1572,8 +1574,13 @@ Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, Quo
 41            EstRows = TotalCharsForEstimate \ FirstLineEnd
 42        End If
 43        If EstRows < 1 Then EstRows = 1
-44        EstFieldCount = EstColsPerRow * EstRows
-45        If EstFieldCount > TotalCharsForEstimate Then EstFieldCount = TotalCharsForEstimate
+          'Columns x rows, capped at the number of characters: compared in Double, since it can exceed the largest Long
+          '(a wide first line and a large NumRows).
+44        If CDbl(EstColsPerRow) * EstRows > TotalCharsForEstimate Then
+              EstFieldCount = TotalCharsForEstimate
+          Else
+              EstFieldCount = EstColsPerRow * EstRows
+45        End If
 46        If EstFieldCount < 8 Then EstFieldCount = 8
 47        If SkipToRow = 1 Then
 48            InitialSize = EstFieldCount
@@ -1672,6 +1679,7 @@ Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, Quo
                                   Delimiter, Buffer, i, QuoteChar, PosLF, PosCR, BufferUpdatedTo
 122                        End If
                           
+                          DroppedField = False
 123                       If IgnoreRepeated Then
                               'IgnoreRepeated: Handle repeated delimiters at the end of the line, _
                                all but one will have already been handled.
@@ -1680,6 +1688,7 @@ Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, Quo
 126                                   j = j - 1
 127                                   ColNum = ColNum - 1
 128                                   NumFields = NumFields - 1
+                                      DroppedField = True
 129                               End If
 130                           End If
                               'IgnoreRepeated: handle delimiters at the start of the next line to be parsed
@@ -1699,7 +1708,10 @@ Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, Quo
 143                       End If
                           
 144                       ColIndexes(j) = ColNum: RowIndexes(j) = RowNum
-145                       QuoteCounts(j) = quoteCount: quoteCount = 0
+                          'If the empty last field was dropped, field j is the one before it, whose quote count was
+                          'stored at its delimiter; the dropped field's (zero) must not replace it.
+                          If Not DroppedField Then QuoteCounts(j) = quoteCount
+145                       quoteCount = 0
                           
 146                       If HaveReachedSkipToRow Then
 147                           If RowNum + SkipToRow - 1 = HeaderRowNum Then
@@ -1756,7 +1768,13 @@ Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, Quo
 184                   ColIndexes(j) = ColNum: RowIndexes(j) = RowNum
                       
 185                   RowNum = RowNum + 1
-186                   If ColNum > NumColsFound Then NumColsFound = ColNum
+186                   If ColNum > NumColsFound Then
+                          'As at the end of any other line: so that short rows are padded with ShowMissingsAs
+                          If NumColsFound > 0 Then Ragged = True
+                          NumColsFound = ColNum
+                      ElseIf ColNum < NumColsFound Then
+                          Ragged = True
+                      End If
 187                   NumFields = NumFields + 1
 188                   Exit Do
 189               Else

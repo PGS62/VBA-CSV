@@ -8388,5 +8388,163 @@ ErrHandler:
     ReThrow "Test302", Err
 End Sub
 
+'IgnoreRepeated: a quoted field followed by the delimiter that ends the line is unquoted. Its quotes stayed, as
+'dropping the empty last field overwrote its quote count (review of 2026-12-13).
+Public Sub Test303(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "IgnoreRepeated, quoted field before a trailing delimiter"
+    FileName = "a,""b""," & vbLf & "c,""d""" & vbLf
+    Expected = HStack(Array("a", "c"), Array("b", "d"))
+    TestRes = TestCSVRead(303, TestDescription, Expected, FileName, Observed, WhatDiffers, Delimiter:=",", IgnoreRepeated:=True, ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test303", Err
+End Sub
+
+'IgnoreRepeated with ConvertTypes NQ: a quoted number followed by the delimiter that ends the line is converted.
+'Was returned as the string "2", quotes included (review of 2026-12-13).
+Public Sub Test304(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "IgnoreRepeated, quoted number before a trailing delimiter, NQ"
+    FileName = "1,""2""," & vbLf
+    Expected = HStack(1#, 2#)
+    TestRes = TestCSVRead(304, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:="NQ", Delimiter:=",", IgnoreRepeated:=True, ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test304", Err
+End Sub
+
+'IgnoreRepeated: a header row whose last field is quoted and followed by the delimiter is unquoted. Its last
+'header kept its quotes (review of 2026-12-13).
+Public Sub Test305(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "IgnoreRepeated, header row with a trailing delimiter"
+    FileName = """h1"",""h2""," & vbLf & "1,2" & vbLf
+    Expected = HStack(1#, 2#)
+    TestRes = TestCSVRead(305, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:="N", Delimiter:=",", IgnoreRepeated:=True, HeaderRowNum:=1, ShowMissingsAs:=Empty, ExpectedHeaderRow:=HStack("h1", "h2"))
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test305", Err
+End Sub
+
+'A header row beyond the end of the file, returned (HeaderRowNum = SkipToRow) with NumRows: the return is padding,
+'as for any rows beyond the file. Gave "Type mismatch" (review of 2026-12-13).
+Public Sub Test306(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "header row beyond the end of the file"
+    FileName = "a,b" & vbLf & "1,2" & vbLf & "3,4" & vbLf
+    Expected = HStack(Array("#", "#"), Array("#", "#"))
+    TestRes = TestCSVRead(306, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:="N", Delimiter:=",", HeaderRowNum:=5, SkipToRow:=5, NumRows:=2, ShowMissingsAs:="#")
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test306", Err
+End Sub
+
+'An unmatched double quote in a last row shorter than the others: that row is padded with ShowMissingsAs. Its
+'missing fields were Empty, as the file wasn't marked ragged (review of 2026-12-13).
+Public Sub Test307(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "unmatched quote in a short last row"
+    FileName = "a,b,c" & vbLf & """x"
+    Expected = HStack(Array("a", """x"), Array("b", "NA"), Array("c", "NA"))
+    TestRes = TestCSVRead(307, TestDescription, Expected, FileName, Observed, WhatDiffers, Delimiter:=",", ShowMissingsAs:="NA")
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test307", Err
+End Sub
+
+'An unmatched double quote in a last row longer than the others: the earlier rows are padded with ShowMissingsAs.
+'Their missing fields were Empty (review of 2026-12-13).
+Public Sub Test308(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "unmatched quote in a long last row"
+    FileName = "a" & vbLf & "b,""x"
+    Expected = HStack(Array("a", "b"), Array("NA", """x"))
+    TestRes = TestCSVRead(308, TestDescription, Expected, FileName, Observed, WhatDiffers, Delimiter:=",", ShowMissingsAs:="NA")
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test308", Err
+End Sub
+
+'A 5,000-field line with NumRows 500,000 and NumCols 1: 500,000 rows, the first from the file, the rest padding.
+'Gave "Overflow": the estimate of the number of fields (columns x rows) overflowed a Long (review of
+'2026-12-13).
+Public Sub Test309(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Dim Padding() As Variant
+
+    On Error GoTo ErrHandler
+    TestDescription = "wide line with large NumRows"
+    FileName = Replace(String(4999, "x"), "x", "1,") & "1" & vbLf
+    ReDim Padding(1 To 500000, 1 To 1)
+    Padding(1, 1) = "1"
+    Expected = Padding
+    TestRes = TestCSVRead(309, TestDescription, Expected, FileName, Observed, WhatDiffers, Delimiter:=",", NumRows:=500000, NumCols:=1, ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test309", Err
+End Sub
+
 
 

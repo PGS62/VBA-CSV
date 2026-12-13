@@ -410,10 +410,10 @@ namespace CSVReadWrite.AddIn.Core
             // ConvertTypes an array the top row holds the raw fields, still quoted, so it is
             // always replaced, and the column-by-column conversion below skips it.
             bool headerReturned = headerRowNum == skipToRow;
-            if (headerReturned && (anyConversion || anySentinels || colByColFormatting))
+            // hr is null if the header row is beyond the end of the file: the top row is then padding,
+            // like the rest.
+            if (headerReturned && hr != null && (anyConversion || anySentinels || colByColFormatting))
             {
-                // VBA's NCols(Empty) is 1, and HeaderRow(1, 1) of Empty is a Type mismatch.
-                if (hr == null) throw new CsvException("Type mismatch");
                 for (int i = 1; i <= Math.Min(hr.GetLength(1), numColsInReturn); i++)
                 {
                     ret[1 + adj, i + adj] = hr[1, i];
