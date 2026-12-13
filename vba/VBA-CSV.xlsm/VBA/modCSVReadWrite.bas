@@ -307,137 +307,137 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
           'Parse and validate inputs...
 8         If SourceType <> st_String Then
 9             FileSize = GetFileSize(FileName)
-              If FileSize = 0 Then Throw Err_FileEmpty
-10            ParseEncoding FileName, Encoding, CharSet
-11            EstNumChars = EstimateNumChars(FileSize, CStr(Encoding))
-12        End If
+10            If FileSize = 0 Then Throw Err_FileEmpty
+11            ParseEncoding FileName, Encoding, CharSet
+12            EstNumChars = EstimateNumChars(FileSize, CStr(Encoding))
+13        End If
 
-13        If VarType(Delimiter) = vbBoolean Then
-14            If Not Delimiter Then
-15                NotDelimited = True
-16            Else
-17                Throw Err_Delimiter
-18            End If
-19        ElseIf VarType(Delimiter) = vbString Then
-20            If Len(Delimiter) = 0 Then
-21                strDelimiter = InferDelimiter(SourceType, FileName, DecimalSeparator, CharSet)
-22            ElseIf Left$(Delimiter, 1) = DQ Or Left$(Delimiter, 1) = vbLf Or Left$(Delimiter, 1) = vbCr Then
-23                Throw Err_Delimiter2
-24            Else
-25                strDelimiter = Delimiter
-26            End If
-27        ElseIf IsEmpty(Delimiter) Or IsMissing(Delimiter) Then
-28            strDelimiter = InferDelimiter(SourceType, FileName, DecimalSeparator, CharSet)
-29        Else
-30            Throw Err_Delimiter
-31        End If
+14        If VarType(Delimiter) = vbBoolean Then
+15            If Not Delimiter Then
+16                NotDelimited = True
+17            Else
+18                Throw Err_Delimiter
+19            End If
+20        ElseIf VarType(Delimiter) = vbString Then
+21            If Len(Delimiter) = 0 Then
+22                strDelimiter = InferDelimiter(SourceType, FileName, DecimalSeparator, CharSet)
+23            ElseIf Left$(Delimiter, 1) = DQ Or Left$(Delimiter, 1) = vbLf Or Left$(Delimiter, 1) = vbCr Then
+24                Throw Err_Delimiter2
+25            Else
+26                strDelimiter = Delimiter
+27            End If
+28        ElseIf IsEmpty(Delimiter) Or IsMissing(Delimiter) Then
+29            strDelimiter = InferDelimiter(SourceType, FileName, DecimalSeparator, CharSet)
+30        Else
+31            Throw Err_Delimiter
+32        End If
 
-32        SysDecimalSeparator = SystemDecimalSeparator()
-33        If DecimalSeparator = vbNullString Then DecimalSeparator = SysDecimalSeparator
-          AscSeparator = Asc(DecimalSeparator)
+33        SysDecimalSeparator = SystemDecimalSeparator()
+34        If DecimalSeparator = vbNullString Then DecimalSeparator = SysDecimalSeparator
+35        AscSeparator = Asc(DecimalSeparator)
 
-34        If DecimalSeparator = SysDecimalSeparator Then
-35            SepStandard = True
-36        ElseIf Len(DecimalSeparator) <> 1 Then
-37            Throw Err_Seps1
-38        ElseIf DecimalSeparator = strDelimiter Or DecimalSeparator = vbLf Or DecimalSeparator = vbCr Then
-39            Throw Err_Seps2
-40        End If
+36        If DecimalSeparator = SysDecimalSeparator Then
+37            SepStandard = True
+38        ElseIf Len(DecimalSeparator) <> 1 Then
+39            Throw Err_Seps1
+40        ElseIf DecimalSeparator = strDelimiter Or DecimalSeparator = vbLf Or DecimalSeparator = vbCr Then
+41            Throw Err_Seps2
+42        End If
 
-41        Set CTDict = New Scripting.Dictionary
+43        Set CTDict = New Scripting.Dictionary
 
-42        ParseConvertTypes ConvertTypes, ShowNumbersAsNumbers, _
+44        ParseConvertTypes ConvertTypes, ShowNumbersAsNumbers, _
               ShowDatesAsDates, ShowBooleansAsBooleans, ShowErrorsAsErrors, _
               ConvertQuoted, KeepQuotes, TrimFields, ColByColFormatting, HeaderRowNum, CTDict
 
-43        Set Sentinels = New Scripting.Dictionary
-44        MakeSentinels Sentinels, ConvertQuoted, strDelimiter, MaxSentinelLength, AnySentinels, ShowBooleansAsBooleans, _
+45        Set Sentinels = New Scripting.Dictionary
+46        MakeSentinels Sentinels, ConvertQuoted, strDelimiter, MaxSentinelLength, AnySentinels, ShowBooleansAsBooleans, _
               ShowErrorsAsErrors, ShowMissingsAs, TrueStrings, FalseStrings, MissingStrings: TryNumberFirst = ShowNumbersAsNumbers _
               And (Not AnySentinels Or SentinelsAreNumericSafe(Sentinels, SepStandard, DecimalSeparator, AscSeparator, SysDecimalSeparator))
 
-45        If ShowDatesAsDates Then
-46            ParseDateFormat DateFormat, DateOrder, DateSeparator, ISO8601, AcceptWithoutTimeZone, AcceptWithTimeZone
-47            SysDateSeparator = SystemDateSeparator()
-48        End If
+47        If ShowDatesAsDates Then
+48            ParseDateFormat DateFormat, DateOrder, DateSeparator, ISO8601, AcceptWithoutTimeZone, AcceptWithTimeZone
+49            SysDateSeparator = SystemDateSeparator()
+50        End If
 
-49        If HeaderRowNum < 0 Then Throw Err_HeaderRowNum
-50        If SkipToRow = 0 Then SkipToRow = HeaderRowNum + 1
-51        If HeaderRowNum > SkipToRow Then Throw Err_HeaderRowNum
+51        If HeaderRowNum < 0 Then Throw Err_HeaderRowNum
+52        If SkipToRow = 0 Then SkipToRow = HeaderRowNum + 1
+53        If HeaderRowNum > SkipToRow Then Throw Err_HeaderRowNum
 
-52        If Not IsOneAndZero(SkipToCol, NumCols) Then
-53            AmendSkipToColAndNumCols FileName, SkipToCol, NumCols, Delimiter, IgnoreRepeated, Comment, IgnoreEmptyLines, HeaderRowNum
-54        End If
+54        If Not IsOneAndZero(SkipToCol, NumCols) Then
+55            AmendSkipToColAndNumCols FileName, SkipToCol, NumCols, Delimiter, IgnoreRepeated, Comment, IgnoreEmptyLines, HeaderRowNum
+56        End If
 
-55        If SkipToCol = 0 Then SkipToCol = 1
-56        If SkipToRow < 1 Then Throw Err_SkipToRow
-57        If NumRows < 0 Then Throw Err_NumRows
+57        If SkipToCol = 0 Then SkipToCol = 1
+58        If SkipToRow < 1 Then Throw Err_SkipToRow
+59        If NumRows < 0 Then Throw Err_NumRows
 
-58        If HeaderRowNum > SkipToRow Then Throw Err_HeaderRowNum
+60        If HeaderRowNum > SkipToRow Then Throw Err_HeaderRowNum
              
-59        If InStr(Comment, DQ) > 0 Or InStr(Comment, vbLf) > 0 Or InStr(Comment, vbCrLf) > 0 Then Throw Err_Comment
+61        If InStr(Comment, DQ) > 0 Or InStr(Comment, vbLf) > 0 Or InStr(Comment, vbCrLf) > 0 Then Throw Err_Comment
           'End of input validation
           
-60        CallingFromWorksheet = IsWorksheetCall()
+62        CallingFromWorksheet = IsWorksheetCall()
           
-61        If CallingFromWorksheet Then
-62            If FunctionWizardActive() Then
-63                CSVRead = "#" & Err_FunctionWizard & "!"
-64                Exit Function
-65            End If
-66        End If
+63        If CallingFromWorksheet Then
+64            If FunctionWizardActive() Then
+65                CSVRead = "#" & Err_FunctionWizard & "!"
+66                Exit Function
+67            End If
+68        End If
           
-67        If NotDelimited Then
-68            HeaderRow = Empty
-69            CSVRead = ParseTextFile(FileName, SourceType <> st_String, CharSet, SkipToRow, NumRows, CallingFromWorksheet)
-70            Exit Function
-71        End If
+69        If NotDelimited Then
+70            HeaderRow = Empty
+71            CSVRead = ParseTextFile(FileName, SourceType <> st_String, CharSet, SkipToRow, NumRows, CallingFromWorksheet)
+72            Exit Function
+73        End If
           'T0 = Timer 'Diagnostic timer (Experimental branch) - commented out, see Dim T0 above
                 
-72        If SourceType = st_String Then
-73            CSVContents = FileName
-74            ParseCSVContents CSVContents, Nothing, DQ, strDelimiter, Comment, IgnoreEmptyLines, _
+74        If SourceType = st_String Then
+75            CSVContents = FileName
+76            ParseCSVContents CSVContents, Nothing, DQ, strDelimiter, Comment, IgnoreEmptyLines, _
                   IgnoreRepeated, SkipToRow, HeaderRowNum, NumRows, NumRowsFound, NumColsFound, _
                   NumFields, Ragged, Starts, Lengths, RowIndexes, ColIndexes, QuoteCounts, HeaderRow, EstNumChars
-75        Else
-76            If m_FSO Is Nothing Then Set m_FSO = New Scripting.FileSystemObject
+77        Else
+78            If m_FSO Is Nothing Then Set m_FSO = New Scripting.FileSystemObject
                   
-77            Set Stream = New ADODB.Stream
-78            Stream.CharSet = CharSet
-79            Stream.Open
-80            Stream.LoadFromFile FileName
-81            If Stream.EOS Then Throw Err_FileEmpty
+79            Set Stream = New ADODB.Stream
+80            Stream.CharSet = CharSet
+81            Stream.Open
+82            Stream.LoadFromFile FileName
+83            If Stream.EOS Then Throw Err_FileEmpty
 
-82            If SkipToRow = 1 And NumRows = 0 Then
-83                ReadAllFromStream Stream, CSVContents, EstNumChars
-84                Stream.Close
-85                ParseCSVContents CSVContents, Nothing, DQ, strDelimiter, Comment, IgnoreEmptyLines, _
+84            If SkipToRow = 1 And NumRows = 0 Then
+85                ReadAllFromStream Stream, CSVContents, EstNumChars
+86                Stream.Close
+87                ParseCSVContents CSVContents, Nothing, DQ, strDelimiter, Comment, IgnoreEmptyLines, _
                       IgnoreRepeated, SkipToRow, HeaderRowNum, NumRows, NumRowsFound, NumColsFound, NumFields, _
                       Ragged, Starts, Lengths, RowIndexes, ColIndexes, QuoteCounts, HeaderRow, EstNumChars
-86            Else
-87                ParseCSVContents CSVContents, Stream, DQ, strDelimiter, Comment, IgnoreEmptyLines, _
+88            Else
+89                ParseCSVContents CSVContents, Stream, DQ, strDelimiter, Comment, IgnoreEmptyLines, _
                       IgnoreRepeated, SkipToRow, HeaderRowNum, NumRows, NumRowsFound, NumColsFound, NumFields, _
                       Ragged, Starts, Lengths, RowIndexes, ColIndexes, QuoteCounts, HeaderRow, EstNumChars
-88                Stream.Close
-89            End If
-90        End If
+90                Stream.Close
+91            End If
+92        End If
           't1 = Timer 'Diagnostic timer (Experimental branch) - commented out
 
-91        If NumCols = 0 Then
-92            NumColsInReturn = NumColsFound - SkipToCol + 1
-93            If NumColsInReturn <= 0 Then
-94                Throw "SkipToCol (" & CStr(SkipToCol) & _
+93        If NumCols = 0 Then
+94            NumColsInReturn = NumColsFound - SkipToCol + 1
+95            If NumColsInReturn <= 0 Then
+96                Throw "SkipToCol (" & CStr(SkipToCol) & _
                       ") exceeds the number of columns in the file (" & CStr(NumColsFound) & ")"
-95            End If
-96        Else
-97            NumColsInReturn = NumCols
-98        End If
-99        If NumRows = 0 Then
-100           NumRowsInReturn = NumRowsFound
-101       Else
-102           NumRowsInReturn = NumRows
-103       End If
+97            End If
+98        Else
+99            NumColsInReturn = NumCols
+100       End If
+101       If NumRows = 0 Then
+102           NumRowsInReturn = NumRowsFound
+103       Else
+104           NumRowsInReturn = NumRows
+105       End If
               
-104       AnyConversion = ShowNumbersAsNumbers Or ShowDatesAsDates Or _
+106       AnyConversion = ShowNumbersAsNumbers Or ShowDatesAsDates Or _
               ShowBooleansAsBooleans Or ShowErrorsAsErrors Or TrimFields: _
               Settings.AnyConversion = AnyConversion: Settings.TrimFields = TrimFields: Settings.QuoteChar = DQ: _
               Settings.ConvertQuoted = ConvertQuoted: Settings.KeepQuotes = KeepQuotes: Settings.ShowNumbersAsNumbers = ShowNumbersAsNumbers: _
@@ -450,111 +450,113 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
               Settings.ShowMissingsAs = ShowMissingsAs: Settings.AscSeparator = AscSeparator: _
               Settings.TryNumberFirst = TryNumberFirst: Set Settings.Sentinels = Sentinels
 
-105       Adj = m_LBound - 1
-106       ReDim ReturnArray(1 + Adj To NumRowsInReturn + Adj, 1 + Adj To NumColsInReturn + Adj)
-107       MSLIA = MaxStringLengthInArray()
-108       ShowMissingsAsEmpty = IsEmpty(ShowMissingsAs)
+107       Adj = m_LBound - 1
+108       ReDim ReturnArray(1 + Adj To NumRowsInReturn + Adj, 1 + Adj To NumColsInReturn + Adj)
+109       MSLIA = MaxStringLengthInArray()
+110       ShowMissingsAsEmpty = IsEmpty(ShowMissingsAs)
               
-109       For k = 1 To NumFields
-110           i = RowIndexes(k)
-111           j = ColIndexes(k) - SkipToCol + 1
-112           If j >= 1 And j <= NumColsInReturn Then
-113               If CallingFromWorksheet Then
-114                   If Lengths(k) > MSLIA Then
+111       For k = 1 To NumFields
+112           i = RowIndexes(k)
+113           j = ColIndexes(k) - SkipToCol + 1
+114           If j >= 1 And j <= NumColsInReturn Then
+115               If CallingFromWorksheet Then
+116                   If Lengths(k) > MSLIA Then
                           Dim UnquotedLength As Long
-115                       UnquotedLength = Len(Unquote(Mid$(CSVContents, Starts(k), Lengths(k)), DQ, 4, KeepQuotes))
-116                       If UnquotedLength > MSLIA Then
-117                           Err_StringTooLong = "The file has a field (row " & CStr(i + SkipToRow - 1) & _
+117                       UnquotedLength = Len(Unquote(Mid$(CSVContents, Starts(k), Lengths(k)), DQ, 4, KeepQuotes))
+118                       If UnquotedLength > MSLIA Then
+119                           Err_StringTooLong = "The file has a field (row " & CStr(i + SkipToRow - 1) & _
                                   ", column " & CStr(j + SkipToCol - 1) & ") of length " & Format$(UnquotedLength, "###,###")
-118                           If MSLIA >= 32767 Then
-119                               Err_StringTooLong = Err_StringTooLong & ". Excel cells cannot contain strings longer than " & Format$(MSLIA, "####,####")
-120                           Else 'Excel 2013 and earlier
-121                               Err_StringTooLong = Err_StringTooLong & _
+120                           If MSLIA >= 32767 Then
+121                               Err_StringTooLong = Err_StringTooLong & ". Excel cells cannot contain strings longer than " & Format$(MSLIA, "####,####")
+122                           Else 'Excel 2013 and earlier
+123                               Err_StringTooLong = Err_StringTooLong & _
                                       ". An array containing a string longer than " & Format$(MSLIA, "###,###") & _
                                       " cannot be returned from VBA to an Excel worksheet"
-122                           End If
-123                           Throw Err_StringTooLong
-124                       End If
-125                   End If
-126               End If
+124                           End If
+125                           Throw Err_StringTooLong
+126                       End If
+127                   End If
+128               End If
               
-127               If ColByColFormatting Then
-128                   ReturnArray(i + Adj, j + Adj) = Mid$(CSVContents, Starts(k), Lengths(k))
-129               Else
-130                   ReturnArray(i + Adj, j + Adj) = ConvertField(Mid$(CSVContents, Starts(k), Lengths(k)), _
+129               If ColByColFormatting Then
+130                   ReturnArray(i + Adj, j + Adj) = Mid$(CSVContents, Starts(k), Lengths(k))
+131               Else
+132                   ReturnArray(i + Adj, j + Adj) = ConvertField(Mid$(CSVContents, Starts(k), Lengths(k)), _
                           Lengths(k), QuoteCounts(k), Settings)
-131               End If
-132           End If
-133       Next k
+133               End If
+134           End If
+135       Next k
           't2 = Timer 'Diagnostic timer (Experimental branch) - commented out
 
-134       NumRowsPopulated = NumRowsFound
-135       NumColsPopulated = NumColsFound - SkipToCol + 1
+136       NumRowsPopulated = NumRowsFound
+137       NumColsPopulated = NumColsFound - SkipToCol + 1
           
-136       If NCols(ReturnArray) <> NumColsInReturn Then
-137           Throw "Assertion failed"
-138       End If
+138       If NCols(ReturnArray) <> NumColsInReturn Then
+139           Throw "Assertion failed"
+140       End If
           
-139       If Ragged Then
-140           If Not ShowMissingsAsEmpty Then
-141               For i = 1 + Adj To NumRowsInReturn + Adj
-142                   For j = 1 + Adj To NumColsInReturn + Adj
-143                       If IsEmpty(ReturnArray(i, j)) Then
-144                           ReturnArray(i, j) = ShowMissingsAs
-145                       End If
-146                   Next j
-147               Next i
-148           End If
-149           If Not IsEmpty(HeaderRow) Then
-150               If NCols(HeaderRow) < NumColsInReturn + SkipToCol - 1 Then
-151                   ReDim Preserve HeaderRow(1 To 1, 1 To NumColsInReturn + SkipToCol - 1)
-152               End If
-153           End If
-154       End If
+141       If Ragged Then
+142           If Not ShowMissingsAsEmpty Then
+143               For i = 1 + Adj To NumRowsInReturn + Adj
+144                   For j = 1 + Adj To NumColsInReturn + Adj
+145                       If IsEmpty(ReturnArray(i, j)) Then
+146                           ReturnArray(i, j) = ShowMissingsAs
+147                       End If
+148                   Next j
+149               Next i
+150           End If
+151           If Not IsEmpty(HeaderRow) Then
+152               If NCols(HeaderRow) < NumColsInReturn + SkipToCol - 1 Then
+153                   ReDim Preserve HeaderRow(1 To 1, 1 To NumColsInReturn + SkipToCol - 1)
+154               End If
+155           End If
+156       End If
 
-155       If Not Ragged Then
-156           If Not ShowMissingsAsEmpty Then
-157               If NumColsInReturn > NumColsPopulated Then
-158                   For i = 1 + Adj To NumRowsInReturn + Adj
-159                       For j = NumColsPopulated + 1 + Adj To NumColsInReturn + Adj
-160                           ReturnArray(i, j) = ShowMissingsAs
-161                       Next j
-162                   Next i
-163               End If
-164               If NumRowsInReturn > NumRowsPopulated Then
-165                   For i = NumRowsPopulated + 1 + Adj To NumRowsInReturn + Adj
-166                       For j = 1 + Adj To NumColsInReturn + Adj
-167                           If IsEmpty(ReturnArray(i, j)) Then
-168                               ReturnArray(i, j) = ShowMissingsAs
-169                           End If
-170                       Next j
-171                   Next i
-172               End If
-173           End If
-174       End If
+157       If Not Ragged Then
+158           If Not ShowMissingsAsEmpty Then
+159               If NumColsInReturn > NumColsPopulated Then
+160                   For i = 1 + Adj To NumRowsInReturn + Adj
+161                       For j = NumColsPopulated + 1 + Adj To NumColsInReturn + Adj
+162                           ReturnArray(i, j) = ShowMissingsAs
+163                       Next j
+164                   Next i
+165               End If
+166               If NumRowsInReturn > NumRowsPopulated Then
+167                   For i = NumRowsPopulated + 1 + Adj To NumRowsInReturn + Adj
+168                       For j = 1 + Adj To NumColsInReturn + Adj
+169                           If IsEmpty(ReturnArray(i, j)) Then
+170                               ReturnArray(i, j) = ShowMissingsAs
+171                           End If
+172                       Next j
+173                   Next i
+174               End If
+175           End If
+176       End If
 
-175       If SkipToCol > 1 Then
-176           If Not IsEmpty(HeaderRow) Then
+177       If SkipToCol > 1 Then
+178           If Not IsEmpty(HeaderRow) Then
                   Dim HeaderRowTruncated() As String
-177               ReDim HeaderRowTruncated(1 To 1, 1 To NumColsInReturn)
-178               For i = 1 To NumColsInReturn
-179                   If i + SkipToCol - 1 <= NCols(HeaderRow) Then HeaderRowTruncated(1, i) = HeaderRow(1, i + SkipToCol - 1)
-180               Next i
-181               HeaderRow = HeaderRowTruncated
-182           End If
-183       End If
+179               ReDim HeaderRowTruncated(1 To 1, 1 To NumColsInReturn)
+180               For i = 1 To NumColsInReturn
+181                   If i + SkipToCol - 1 <= NCols(HeaderRow) Then HeaderRowTruncated(1, i) = HeaderRow(1, i + SkipToCol - 1)
+182               Next i
+183               HeaderRow = HeaderRowTruncated
+184           End If
+185       End If
           
           'In this case no type conversion should be applied to the top row of the return (nor should
-          'header fields matching MissingStrings become ShowMissingsAs)
-184       If HeaderRowNum = SkipToRow Then
-185           If AnyConversion Or AnySentinels Then
-186               For i = 1 To MinLngs(NCols(HeaderRow), NumColsInReturn)
-187                   ReturnArray(1 + Adj, i + Adj) = HeaderRow(1, i)
-188               Next
-189           End If
-190       End If
+          'header fields matching MissingStrings become ShowMissingsAs). With ConvertTypes an array the
+          'top row holds the raw fields, still quoted, so it is always replaced, and the column-by-column
+          'conversion below skips it.
+186       If HeaderRowNum = SkipToRow Then
+187           If AnyConversion Or AnySentinels Or ColByColFormatting Then
+188               For i = 1 To MinLngs(NCols(HeaderRow), NumColsInReturn)
+189                   ReturnArray(1 + Adj, i + Adj) = HeaderRow(1, i)
+190               Next
+191           End If
+192       End If
 
-191       If ColByColFormatting Then
+193       If ColByColFormatting Then
               Dim CT As Variant
               Dim Field As String
               Dim NC As Long
@@ -562,41 +564,41 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
               Dim NR As Long
               Dim QC As Long
               Dim UnQuotedHeader As String
-192           NR = NRows(ReturnArray)
-193           NC = NCols(ReturnArray)
-194           If IsEmpty(HeaderRow) Then
-195               NCH = 0
-196           Else
-197               NCH = NCols(HeaderRow) 'possible that headers has fewer than expected columns if file is ragged
-198           End If
+194           NR = NRows(ReturnArray)
+195           NC = NCols(ReturnArray)
+196           If IsEmpty(HeaderRow) Then
+197               NCH = 0
+198           Else
+199               NCH = NCols(HeaderRow) 'possible that headers has fewer than expected columns if file is ragged
+200           End If
 
-199           For j = 1 To NC
-200               If j <= NCH Then
-201                   UnQuotedHeader = HeaderRow(1, j)
-202               Else
-203                   UnQuotedHeader = -1 'Guaranteed not to be a key of the Dictionary
-204               End If
-205               If CTDict.Exists(j + SkipToCol - 1) Then
-206                   CT = CTDict.item(j + SkipToCol - 1)
-207               ElseIf CTDict.Exists(UnQuotedHeader) Then
-208                   CT = CTDict.item(UnQuotedHeader)
-209               ElseIf CTDict.Exists(0) Then
-210                   CT = CTDict.item(0)
-211               Else
-212                   CT = vbNullString
-213               End If
+201           For j = 1 To NC
+202               If j <= NCH Then
+203                   UnQuotedHeader = HeaderRow(1, j)
+204               Else
+205                   UnQuotedHeader = -1 'Guaranteed not to be a key of the Dictionary
+206               End If
+207               If CTDict.Exists(j + SkipToCol - 1) Then
+208                   CT = CTDict.item(j + SkipToCol - 1)
+209               ElseIf CTDict.Exists(UnQuotedHeader) Then
+210                   CT = CTDict.item(UnQuotedHeader)
+211               ElseIf CTDict.Exists(0) Then
+212                   CT = CTDict.item(0)
+213               Else
+214                   CT = vbNullString
+215               End If
                   
-214               If VarType(CT) = vbBoolean Then CT = StandardiseCT(CT)
+216               If VarType(CT) = vbBoolean Then CT = StandardiseCT(CT)
                   
-215               ParseCTString CT, ShowNumbersAsNumbers, ShowDatesAsDates, ShowBooleansAsBooleans, _
+217               ParseCTString CT, ShowNumbersAsNumbers, ShowDatesAsDates, ShowBooleansAsBooleans, _
                       ShowErrorsAsErrors, ConvertQuoted, KeepQuotes, TrimFields
                   
-216               AnyConversion = ShowNumbersAsNumbers Or ShowDatesAsDates Or _
+218               AnyConversion = ShowNumbersAsNumbers Or ShowDatesAsDates Or _
                       ShowBooleansAsBooleans Or ShowErrorsAsErrors
                       
-217               Set Sentinels = New Scripting.Dictionary
+219               Set Sentinels = New Scripting.Dictionary
                   
-218               MakeSentinels Sentinels, ConvertQuoted, strDelimiter, MaxSentinelLength, AnySentinels, ShowBooleansAsBooleans, _
+220               MakeSentinels Sentinels, ConvertQuoted, strDelimiter, MaxSentinelLength, AnySentinels, ShowBooleansAsBooleans, _
                       ShowErrorsAsErrors, ShowMissingsAs, TrueStrings, FalseStrings, MissingStrings: TryNumberFirst = ShowNumbersAsNumbers _
                       And (Not AnySentinels Or SentinelsAreNumericSafe(Sentinels, SepStandard, DecimalSeparator, AscSeparator, SysDecimalSeparator)): _
                       Settings.AnyConversion = AnyConversion: Settings.TrimFields = TrimFields: Settings.QuoteChar = DQ: _
@@ -610,24 +612,24 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
                       Settings.ShowMissingsAs = ShowMissingsAs: Settings.AscSeparator = AscSeparator: _
                       Settings.TryNumberFirst = TryNumberFirst: Set Settings.Sentinels = Sentinels
 
-219               For i = 1 To NR
-220                   If Not IsEmpty(ReturnArray(i + Adj, j + Adj)) Then
-221                       Field = CStr(ReturnArray(i + Adj, j + Adj))
-222                       QC = CountQuotes(Field, DQ)
-223                       ReturnArray(i + Adj, j + Adj) = ConvertField(Field, _
+221               For i = IIf(HeaderRowNum = SkipToRow, 2, 1) To NR
+222                   If Not IsEmpty(ReturnArray(i + Adj, j + Adj)) Then
+223                       Field = CStr(ReturnArray(i + Adj, j + Adj))
+224                       QC = CountQuotes(Field, DQ)
+225                       ReturnArray(i + Adj, j + Adj) = ConvertField(Field, _
                               Len(ReturnArray(i + Adj, j + Adj)), QC, Settings)
-224                   End If
-225               Next i
-226           Next j
-227       End If
+226                   End If
+227               Next i
+228           Next j
+229       End If
 
           'Debug.Print "CSVRead: Parse=" & Format$(t1 - T0, "0.000") & "s  Convert=" & Format$(t2 - t1, "0.000") & "s  Total=" & Format$(Timer - T0, "0.000") & "s" 'Diagnostic - commented out
-228       CSVRead = ReturnArray
+230       CSVRead = ReturnArray
 
-229       Exit Function
+231       Exit Function
 
 ErrHandler:
-230       CSVRead = ReThrow("CSVRead", Err, m_ErrorStyle = es_ReturnString)
+232       CSVRead = ReThrow("CSVRead", Err, m_ErrorStyle = es_ReturnString)
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
@@ -720,9 +722,9 @@ Private Sub ReadAllFromStream(Stream As ADODB.Stream, ByRef Contents As String, 
 14            Contents = Left$(Contents, i - 1)
 15        End If
 
-17        Exit Sub
+16        Exit Sub
 ErrHandler:
-18        ReThrow "ReadAllFromStream", Err
+17        ReThrow "ReadAllFromStream", Err
 End Sub
 
 ' -----------------------------------------------------------------------------------------------------------------------
@@ -1031,42 +1033,42 @@ Private Sub ParseCTString(ByVal ConvertTypes As String, ByRef ShowNumbersAsNumbe
 5         ShowErrorsAsErrors = False
 6         ConvertQuoted = False
 7         KeepQuotes = False
-          TrimFields = False
-8         For i = 1 To Len(ConvertTypes)
+8         TrimFields = False
+9         For i = 1 To Len(ConvertTypes)
               'Adding another letter? Also change methods IsCTValid and StandardiseCT.
-9             Select Case UCase$(Mid$(ConvertTypes, i, 1))
+10            Select Case UCase$(Mid$(ConvertTypes, i, 1))
                   Case "N"
-10                    ShowNumbersAsNumbers = True
-11                Case "D"
-12                    ShowDatesAsDates = True
-13                Case "B"
-14                    ShowBooleansAsBooleans = True
-15                Case "E"
-16                    ShowErrorsAsErrors = True
-17                Case "Q"
-18                    ConvertQuoted = True
-19                Case "T"
-20                    TrimFields = True
-21                Case "K"
-22                    KeepQuotes = True
-23                Case Else
-24                    Throw Err_ConvertTypes & " Found unrecognised character '" _
+11                    ShowNumbersAsNumbers = True
+12                Case "D"
+13                    ShowDatesAsDates = True
+14                Case "B"
+15                    ShowBooleansAsBooleans = True
+16                Case "E"
+17                    ShowErrorsAsErrors = True
+18                Case "Q"
+19                    ConvertQuoted = True
+20                Case "T"
+21                    TrimFields = True
+22                Case "K"
+23                    KeepQuotes = True
+24                Case Else
+25                    Throw Err_ConvertTypes & " Found unrecognised character '" _
                           & Mid$(ConvertTypes, i, 1) & "'"
-25            End Select
-26        Next i
+26            End Select
+27        Next i
           
-27        If ConvertQuoted And KeepQuotes Then
-28            Throw Err_KQ
-29        End If
+28        If ConvertQuoted And KeepQuotes Then
+29            Throw Err_KQ
+30        End If
           
-30        If ConvertQuoted And Not (ShowNumbersAsNumbers Or ShowDatesAsDates Or _
+31        If ConvertQuoted And Not (ShowNumbersAsNumbers Or ShowDatesAsDates Or _
               ShowBooleansAsBooleans Or ShowErrorsAsErrors) Then
-31            Throw Err_Quoted
-32        End If
+32            Throw Err_Quoted
+33        End If
 
-33        Exit Sub
+34        Exit Sub
 ErrHandler:
-34        ReThrow "ParseCTString", Err
+35        ReThrow "ParseCTString", Err
 End Sub
 
 ' -----------------------------------------------------------------------------------------------------------------------
@@ -1496,31 +1498,31 @@ Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, Quo
 
 3         If Stream Is Nothing Then
               'Buffer already holds the contents
-5             Streaming = False
-6         Else
-8             If NumRows = 0 Then
-9                 ReadAllFromStream Stream, Buffer
-10                Streaming = False
-11            Else
-12                GetMoreFromStream Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo
-13                Streaming = True
-14            End If
-15        End If
+4             Streaming = False
+5         Else
+6             If NumRows = 0 Then
+7                 ReadAllFromStream Stream, Buffer
+8                 Streaming = False
+9             Else
+10                GetMoreFromStream Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo
+11                Streaming = True
+12            End If
+13        End If
 
-16        LComment = Len(Comment)
-17        If LComment > 0 Or IgnoreEmptyLines Then
-18            DoSkipping = True
-19        End If
+14        LComment = Len(Comment)
+15        If LComment > 0 Or IgnoreEmptyLines Then
+16            DoSkipping = True
+17        End If
 
-20        If Streaming Then
-21            ReDim SearchFor(1 To 4)
-22            SearchFor(1) = Delimiter
-23            SearchFor(2) = vbLf
-24            SearchFor(3) = vbCr
-25            SearchFor(4) = QuoteChar
-26            ReDim QuoteArray(1 To 1)
-27            QuoteArray(1) = QuoteChar
-28        End If
+18        If Streaming Then
+19            ReDim SearchFor(1 To 4)
+20            SearchFor(1) = Delimiter
+21            SearchFor(2) = vbLf
+22            SearchFor(3) = vbCr
+23            SearchFor(4) = QuoteChar
+24            ReDim QuoteArray(1 To 1)
+25            QuoteArray(1) = QuoteChar
+26        End If
 
           ' Estimate how many fields we'll actually collect, to reduce the number of ReDim Preserve
           ' reallocations in the loop below - only an estimate (a poor one just costs a few extra
@@ -1531,247 +1533,247 @@ Private Sub ParseCSVContents(ByRef Buffer As String, ByVal Stream As Object, Quo
           ' instead. Either way, capped at TotalCharsForEstimate - can't plausibly need more field
           ' slots than there are characters in the (known or estimated) file, which also protects
           ' against the opposite mistake: a huge/unrealistic NumRows requested against a small file.
-29        FirstLineEnd = InStr(1, Buffer, vbLf)
-30        If FirstLineEnd = 0 Then FirstLineEnd = InStr(1, Buffer, vbCr)
-31        If FirstLineEnd = 0 Or FirstLineEnd > Len(Buffer) Then FirstLineEnd = Len(Buffer)
-32        If FirstLineEnd < 1 Then FirstLineEnd = 1
-33        EstColsPerRow = (FirstLineEnd - Len(Replace$(Left$(Buffer, FirstLineEnd), Delimiter, vbNullString))) \ Len(Delimiter) + 1
-34        If Streaming Then
-35            TotalCharsForEstimate = EstNumChars
-36        Else
-37            TotalCharsForEstimate = Len(Buffer)
-38        End If
-39        If TotalCharsForEstimate <= 0 Then TotalCharsForEstimate = 10000
-40        If NumRows > 0 Then
-41            EstRows = NumRows
-42        Else
-43            EstRows = TotalCharsForEstimate \ FirstLineEnd
-44        End If
-45        If EstRows < 1 Then EstRows = 1
-46        EstFieldCount = EstColsPerRow * EstRows
-47        If EstFieldCount > TotalCharsForEstimate Then EstFieldCount = TotalCharsForEstimate
-48        If EstFieldCount < 8 Then EstFieldCount = 8
-49        If SkipToRow = 1 Then
-50            InitialSize = EstFieldCount
-51        Else
-52            InitialSize = 8
-53        End If
+27        FirstLineEnd = InStr(1, Buffer, vbLf)
+28        If FirstLineEnd = 0 Then FirstLineEnd = InStr(1, Buffer, vbCr)
+29        If FirstLineEnd = 0 Or FirstLineEnd > Len(Buffer) Then FirstLineEnd = Len(Buffer)
+30        If FirstLineEnd < 1 Then FirstLineEnd = 1
+31        EstColsPerRow = (FirstLineEnd - Len(Replace$(Left$(Buffer, FirstLineEnd), Delimiter, vbNullString))) \ Len(Delimiter) + 1
+32        If Streaming Then
+33            TotalCharsForEstimate = EstNumChars
+34        Else
+35            TotalCharsForEstimate = Len(Buffer)
+36        End If
+37        If TotalCharsForEstimate <= 0 Then TotalCharsForEstimate = 10000
+38        If NumRows > 0 Then
+39            EstRows = NumRows
+40        Else
+41            EstRows = TotalCharsForEstimate \ FirstLineEnd
+42        End If
+43        If EstRows < 1 Then EstRows = 1
+44        EstFieldCount = EstColsPerRow * EstRows
+45        If EstFieldCount > TotalCharsForEstimate Then EstFieldCount = TotalCharsForEstimate
+46        If EstFieldCount < 8 Then EstFieldCount = 8
+47        If SkipToRow = 1 Then
+48            InitialSize = EstFieldCount
+49        Else
+50            InitialSize = 8
+51        End If
 
-54        ReDim Starts(1 To InitialSize): ReDim Lengths(1 To InitialSize): ReDim RowIndexes(1 To InitialSize)
-55        ReDim ColIndexes(1 To InitialSize): ReDim QuoteCounts(1 To InitialSize)
+52        ReDim Starts(1 To InitialSize): ReDim Lengths(1 To InitialSize): ReDim RowIndexes(1 To InitialSize)
+53        ReDim ColIndexes(1 To InitialSize): ReDim QuoteCounts(1 To InitialSize)
           
-56        LDlm = Len(Delimiter)
-57        If LDlm = 0 Then Throw Err_Delimiter 'Avoid infinite loop!
-58        OrigLen = Len(Buffer)
-59        If Not Streaming Then
+54        LDlm = Len(Delimiter)
+55        If LDlm = 0 Then Throw Err_Delimiter 'Avoid infinite loop!
+56        OrigLen = Len(Buffer)
+57        If Not Streaming Then
               'Ensure Buffer terminates with vbCrLf
-60            If Right$(Buffer, 1) <> vbCr And Right$(Buffer, 1) <> vbLf Then
-61                Buffer = Buffer & vbCrLf
-62            ElseIf Right$(Buffer, 1) = vbCr Then
-63                Buffer = Buffer & vbLf
-64            End If
-65            BufferUpdatedTo = Len(Buffer)
-66        End If
+58            If Right$(Buffer, 1) <> vbCr And Right$(Buffer, 1) <> vbLf Then
+59                Buffer = Buffer & vbCrLf
+60            ElseIf Right$(Buffer, 1) = vbCr Then
+61                Buffer = Buffer & vbLf
+62            End If
+63            BufferUpdatedTo = Len(Buffer)
+64        End If
           
-67        i = 0: j = 1
+65        i = 0: j = 1
           
-68        If DoSkipping Then
-69            SkipLines Streaming, Comment, LComment, IgnoreEmptyLines, _
+66        If DoSkipping Then
+67            SkipLines Streaming, Comment, LComment, IgnoreEmptyLines, _
                   Stream, Delimiter, Buffer, i, QuoteChar, PosLF, PosCR, BufferUpdatedTo
-70        End If
+68        End If
           
-71        If IgnoreRepeated Then
+69        If IgnoreRepeated Then
               'IgnoreRepeated: Handle repeated delimiters at the start of the first line
-72            Do While DelimiterAt(i + 1, Streaming, Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo)
-73                i = i + LDlm
-74            Loop
-75        End If
+70            Do While DelimiterAt(i + 1, Streaming, Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo)
+71                i = i + LDlm
+72            Loop
+73        End If
           
-76        ColNum = 1: RowNum = 1
-77        EvenQuotes = True
-78        Starts(1) = i + 1
-79        If SkipToRow = 1 Then HaveReachedSkipToRow = True
+74        ColNum = 1: RowNum = 1
+75        EvenQuotes = True
+76        Starts(1) = i + 1
+77        If SkipToRow = 1 Then HaveReachedSkipToRow = True
 
-80        Do
-81            If EvenQuotes Then
-82                If Not Streaming Then
-83                    If PosDL <= i Then PosDL = InStr(i + 1, Buffer, Delimiter): If PosDL = 0 Then PosDL = BufferUpdatedTo + 1
-84                    If PosLF <= i Then PosLF = InStr(i + 1, Buffer, vbLf): If PosLF = 0 Then PosLF = BufferUpdatedTo + 1
-85                    If PosCR <= i Then PosCR = InStr(i + 1, Buffer, vbCr): If PosCR = 0 Then PosCR = BufferUpdatedTo + 1
-86                    If PosQC <= i Then PosQC = InStr(i + 1, Buffer, QuoteChar): If PosQC = 0 Then PosQC = BufferUpdatedTo + 1
-87                    i = Min4(PosDL, PosLF, PosCR, PosQC, Which)
-88                Else
-89                    i = SearchInBuffer(SearchFor, i + 1, Stream, Delimiter, QuoteChar, Which, Buffer, BufferUpdatedTo)
-90                End If
+78        Do
+79            If EvenQuotes Then
+80                If Not Streaming Then
+81                    If PosDL <= i Then PosDL = InStr(i + 1, Buffer, Delimiter): If PosDL = 0 Then PosDL = BufferUpdatedTo + 1
+82                    If PosLF <= i Then PosLF = InStr(i + 1, Buffer, vbLf): If PosLF = 0 Then PosLF = BufferUpdatedTo + 1
+83                    If PosCR <= i Then PosCR = InStr(i + 1, Buffer, vbCr): If PosCR = 0 Then PosCR = BufferUpdatedTo + 1
+84                    If PosQC <= i Then PosQC = InStr(i + 1, Buffer, QuoteChar): If PosQC = 0 Then PosQC = BufferUpdatedTo + 1
+85                    i = Min4(PosDL, PosLF, PosCR, PosQC, Which)
+86                Else
+87                    i = SearchInBuffer(SearchFor, i + 1, Stream, Delimiter, QuoteChar, Which, Buffer, BufferUpdatedTo)
+88                End If
 
-91                If i >= BufferUpdatedTo + 1 Then
-92                    Exit Do
-93                End If
+89                If i >= BufferUpdatedTo + 1 Then
+90                    Exit Do
+91                End If
 
-94                If j + 1 > UBound(Starts) Then
-95                    ReDim Preserve Starts(1 To UBound(Starts) * 2)
-96                    ReDim Preserve Lengths(1 To UBound(Lengths) * 2)
-97                    ReDim Preserve RowIndexes(1 To UBound(RowIndexes) * 2)
-98                    ReDim Preserve ColIndexes(1 To UBound(ColIndexes) * 2)
-99                    ReDim Preserve QuoteCounts(1 To UBound(QuoteCounts) * 2)
-100                End If
+92                If j + 1 > UBound(Starts) Then
+93                    ReDim Preserve Starts(1 To UBound(Starts) * 2)
+94                    ReDim Preserve Lengths(1 To UBound(Lengths) * 2)
+95                    ReDim Preserve RowIndexes(1 To UBound(RowIndexes) * 2)
+96                    ReDim Preserve ColIndexes(1 To UBound(ColIndexes) * 2)
+97                    ReDim Preserve QuoteCounts(1 To UBound(QuoteCounts) * 2)
+98                 End If
 
-101                Select Case Which
+99                 Select Case Which
                       Case 1
                           'Found Delimiter
-102                        Lengths(j) = i - Starts(j)
-103                        If IgnoreRepeated Then
-104                            Do While DelimiterAt(i + LDlm, Streaming, Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo)
-105                                i = i + LDlm
-106                            Loop
-107                        End If
+100                        Lengths(j) = i - Starts(j)
+101                        If IgnoreRepeated Then
+102                            Do While DelimiterAt(i + LDlm, Streaming, Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo)
+103                                i = i + LDlm
+104                            Loop
+105                        End If
                           
-108                        Starts(j + 1) = i + LDlm
-109                        ColIndexes(j) = ColNum: RowIndexes(j) = RowNum
-110                        ColNum = ColNum + 1
-111                        QuoteCounts(j) = quoteCount: quoteCount = 0
-112                        j = j + 1
-113                        NumFields = NumFields + 1
-114                        i = i + LDlm - 1
-115                    Case 2, 3
+106                        Starts(j + 1) = i + LDlm
+107                        ColIndexes(j) = ColNum: RowIndexes(j) = RowNum
+108                        ColNum = ColNum + 1
+109                        QuoteCounts(j) = quoteCount: quoteCount = 0
+110                        j = j + 1
+111                        NumFields = NumFields + 1
+112                        i = i + LDlm - 1
+113                    Case 2, 3
                           'Found line ending
-116                        Lengths(j) = i - Starts(j)
-117                        If Which = 3 Then 'Found a vbCr
-118                            If Mid$(Buffer, i + 1, 1) = vbLf Then
+114                        Lengths(j) = i - Starts(j)
+115                        If Which = 3 Then 'Found a vbCr
+116                            If Mid$(Buffer, i + 1, 1) = vbLf Then
                                   'Ending is Windows rather than Mac or Unix.
-119                                i = i + 1
-120                            End If
-121                        End If
+117                                i = i + 1
+118                            End If
+119                        End If
                           
-122                        If DoSkipping Then
-123                            SkipLines Streaming, Comment, LComment, IgnoreEmptyLines, Stream, _
+120                        If DoSkipping Then
+121                            SkipLines Streaming, Comment, LComment, IgnoreEmptyLines, Stream, _
                                   Delimiter, Buffer, i, QuoteChar, PosLF, PosCR, BufferUpdatedTo
-124                        End If
+122                        End If
                           
-125                       If IgnoreRepeated Then
+123                       If IgnoreRepeated Then
                               'IgnoreRepeated: Handle repeated delimiters at the end of the line, _
                                all but one will have already been handled.
-126                           If Lengths(j) = 0 Then
-127                               If ColNum > 1 Then
-128                                   j = j - 1
-129                                   ColNum = ColNum - 1
-130                                   NumFields = NumFields - 1
-131                               End If
-132                           End If
+124                           If Lengths(j) = 0 Then
+125                               If ColNum > 1 Then
+126                                   j = j - 1
+127                                   ColNum = ColNum - 1
+128                                   NumFields = NumFields - 1
+129                               End If
+130                           End If
                               'IgnoreRepeated: handle delimiters at the start of the next line to be parsed
-133                           Do While DelimiterAt(i + 1, Streaming, Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo)
-134                               i = i + LDlm
-135                           Loop
-136                       End If
-137                       Starts(j + 1) = i + 1
+131                           Do While DelimiterAt(i + 1, Streaming, Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo)
+132                               i = i + LDlm
+133                           Loop
+134                       End If
+135                       Starts(j + 1) = i + 1
 
-138                       If ColNum > NumColsFound Then
-139                           If NumColsFound > 0 Then
-140                               Ragged = True
-141                           End If
-142                           NumColsFound = ColNum
-143                       ElseIf ColNum < NumColsFound Then
-144                           Ragged = True
-145                       End If
+136                       If ColNum > NumColsFound Then
+137                           If NumColsFound > 0 Then
+138                               Ragged = True
+139                           End If
+140                           NumColsFound = ColNum
+141                       ElseIf ColNum < NumColsFound Then
+142                           Ragged = True
+143                       End If
                           
-146                       ColIndexes(j) = ColNum: RowIndexes(j) = RowNum
-147                       QuoteCounts(j) = quoteCount: quoteCount = 0
+144                       ColIndexes(j) = ColNum: RowIndexes(j) = RowNum
+145                       QuoteCounts(j) = quoteCount: quoteCount = 0
                           
-148                       If HaveReachedSkipToRow Then
-149                           If RowNum + SkipToRow - 1 = HeaderRowNum Then
-150                               HeaderRow = GetLastParsedRow(Buffer, Starts, Lengths, _
+146                       If HaveReachedSkipToRow Then
+147                           If RowNum + SkipToRow - 1 = HeaderRowNum Then
+148                               HeaderRow = GetLastParsedRow(Buffer, Starts, Lengths, _
                                       ColIndexes, QuoteCounts, j, False) 'TODO need to consider whether passing KeepQuotes as false is correct behaviour in this case
-151                           End If
-152                       Else
-153                           If RowNum = HeaderRowNum Then
-154                               HeaderRow = GetLastParsedRow(Buffer, Starts, Lengths, _
+149                           End If
+150                       Else
+151                           If RowNum = HeaderRowNum Then
+152                               HeaderRow = GetLastParsedRow(Buffer, Starts, Lengths, _
                                       ColIndexes, QuoteCounts, j, False) 'TODO need to consider whether passing KeepQuotes as false is correct behaviour in this case
-155                           End If
-156                       End If
+153                           End If
+154                       End If
                           
-157                       ColNum = 1: RowNum = RowNum + 1
+155                       ColNum = 1: RowNum = RowNum + 1
                           
-158                       j = j + 1
-159                       NumFields = NumFields + 1
+156                       j = j + 1
+157                       NumFields = NumFields + 1
                           
-160                       If HaveReachedSkipToRow Then
-161                           If RowNum = NumRows + 1 Then
-162                               Exit Do
-163                           End If
-164                       Else
-165                           If RowNum = SkipToRow Then
-166                               HaveReachedSkipToRow = True
-167                               Tmp = Starts(j)
-168                               ReDim Starts(1 To 8): ReDim Lengths(1 To 8): ReDim RowIndexes(1 To 8)
-169                               ReDim ColIndexes(1 To 8): ReDim QuoteCounts(1 To 8)
-170                               RowNum = 1: j = 1: NumFields = 0
-171                               Starts(1) = Tmp
-172                           End If
-173                       End If
-174                   Case 4
+158                       If HaveReachedSkipToRow Then
+159                           If RowNum = NumRows + 1 Then
+160                               Exit Do
+161                           End If
+162                       Else
+163                           If RowNum = SkipToRow Then
+164                               HaveReachedSkipToRow = True
+165                               Tmp = Starts(j)
+166                               ReDim Starts(1 To 8): ReDim Lengths(1 To 8): ReDim RowIndexes(1 To 8)
+167                               ReDim ColIndexes(1 To 8): ReDim QuoteCounts(1 To 8)
+168                               RowNum = 1: j = 1: NumFields = 0
+169                               Starts(1) = Tmp
+170                           End If
+171                       End If
+172                   Case 4
                           'Found QuoteChar
-175                       EvenQuotes = False
-176                       quoteCount = quoteCount + 1
-177               End Select
-178           Else
-179               If Not Streaming Then
-180                   PosQC = InStr(i + 1, Buffer, QuoteChar)
-181               Else
-182                   If PosQC <= i Then PosQC = SearchInBuffer(QuoteArray, i + 1, Stream, _
+173                       EvenQuotes = False
+174                       quoteCount = quoteCount + 1
+175               End Select
+176           Else
+177               If Not Streaming Then
+178                   PosQC = InStr(i + 1, Buffer, QuoteChar)
+179               Else
+180                   If PosQC <= i Then PosQC = SearchInBuffer(QuoteArray, i + 1, Stream, _
                           Delimiter, QuoteChar, 0, Buffer, BufferUpdatedTo)
-183               End If
+181               End If
                   
-184               If PosQC = 0 Then
+182               If PosQC = 0 Then
                       'Malformed Buffer (not RFC4180 compliant). There should always be an even number of double quotes.
                       'If there are an odd number then all text after the last double quote in the file will be (part of)
                       'the last field in the last line.
-185                   Lengths(j) = OrigLen - Starts(j) + 1
-186                   ColIndexes(j) = ColNum: RowIndexes(j) = RowNum
+183                   Lengths(j) = OrigLen - Starts(j) + 1
+184                   ColIndexes(j) = ColNum: RowIndexes(j) = RowNum
                       
-187                   RowNum = RowNum + 1
-188                   If ColNum > NumColsFound Then NumColsFound = ColNum
-189                   NumFields = NumFields + 1
-190                   Exit Do
-191               Else
-192                   i = PosQC
-193                   EvenQuotes = True
-194                   quoteCount = quoteCount + 1
-195               End If
-196           End If
-197       Loop
+185                   RowNum = RowNum + 1
+186                   If ColNum > NumColsFound Then NumColsFound = ColNum
+187                   NumFields = NumFields + 1
+188                   Exit Do
+189               Else
+190                   i = PosQC
+191                   EvenQuotes = True
+192                   quoteCount = quoteCount + 1
+193               End If
+194           End If
+195       Loop
 
-198       NumRowsFound = RowNum - 1
+196       NumRowsFound = RowNum - 1
           
-199       If HaveReachedSkipToRow Then
-200           NumRowsInFile = SkipToRow - 1 + RowNum - 1
-201       Else
-202           NumRowsInFile = RowNum - 1
-203       End If
+197       If HaveReachedSkipToRow Then
+198           NumRowsInFile = SkipToRow - 1 + RowNum - 1
+199       Else
+200           NumRowsInFile = RowNum - 1
+201       End If
           
-204       If SkipToRow > NumRowsInFile Then
-205           If NumRows = 0 Then 'Attempting to read from SkipToRow to the end of the file, but that would be zero or
+202       If SkipToRow > NumRowsInFile Then
+203           If NumRows = 0 Then 'Attempting to read from SkipToRow to the end of the file, but that would be zero or
                   'a negative number of rows. So throw an error.
                   Dim RowDescription As String
-206               If IgnoreEmptyLines And Len(Comment) > 0 Then
-207                   RowDescription = "not commented, not empty "
-208               ElseIf IgnoreEmptyLines Then
-209                   RowDescription = "not empty "
-210               ElseIf Len(Comment) > 0 Then
-211                   RowDescription = "not commented "
-212               End If
+204               If IgnoreEmptyLines And Len(Comment) > 0 Then
+205                   RowDescription = "not commented, not empty "
+206               ElseIf IgnoreEmptyLines Then
+207                   RowDescription = "not empty "
+208               ElseIf Len(Comment) > 0 Then
+209                   RowDescription = "not commented "
+210               End If
                                    
-213               Throw "SkipToRow (" & CStr(SkipToRow) & ") exceeds the number of " & RowDescription & _
+211               Throw "SkipToRow (" & CStr(SkipToRow) & ") exceeds the number of " & RowDescription & _
                       "rows in the file (" & CStr(NumRowsInFile) & ")"
-214           Else
+212           Else
                   'Attempting to read a set number of rows, function CSVRead will return an array of Empty values.
-215               NumFields = 0
-216               NumRowsFound = 0
-217           End If
-218       End If
+213               NumFields = 0
+214               NumRowsFound = 0
+215           End If
+216       End If
 
-220       Exit Sub
+217       Exit Sub
 ErrHandler:
-221       ReThrow "ParseCSVContents", Err
+218       ReThrow "ParseCSVContents", Err
 End Sub
 
 ' -----------------------------------------------------------------------------------------------------------------------
@@ -2068,28 +2070,28 @@ Private Sub GetMoreFromStream(Stream As ADODB.Stream, Delimiter As String, Quote
 25            If Len(Delimiter) > 1 Then
 26                For i = 1 To Len(Delimiter) - 1
 27                    If i <= BufferUpdatedTo Then
-                          If Mid$(Buffer, BufferUpdatedTo - i + 1, i) = Left$(Delimiter, i) Then
-28                            OKToExit = False
-29                            Exit For
-30                        End If
-                      End If
-31                Next i
-32                If BufferUpdatedTo >= Len(Delimiter) Then
-                      If Mid$(Buffer, BufferUpdatedTo - Len(Delimiter) + 1, Len(Delimiter)) = Delimiter Then
-33                        OKToExit = True
-34                    End If
-                  End If
-35            End If
-36            If OKToExit Then Exit Do
-37        Loop
+28                        If Mid$(Buffer, BufferUpdatedTo - i + 1, i) = Left$(Delimiter, i) Then
+29                            OKToExit = False
+30                            Exit For
+31                        End If
+32                    End If
+33                Next i
+34                If BufferUpdatedTo >= Len(Delimiter) Then
+35                    If Mid$(Buffer, BufferUpdatedTo - Len(Delimiter) + 1, Len(Delimiter)) = Delimiter Then
+36                        OKToExit = True
+37                    End If
+38                End If
+39            End If
+40            If OKToExit Then Exit Do
+41        Loop
 
           'Line below arranges that when calling Instr(Buffer,....) we don't pointlessly scan the space characters
           'we can be sure that there is space in the buffer to write the extra characters thanks to
-38        Mid$(Buffer, BufferUpdatedTo + 1, 2 + Len(QuoteChar) + Len(Delimiter)) = vbCrLf & QuoteChar & Delimiter
+42        Mid$(Buffer, BufferUpdatedTo + 1, 2 + Len(QuoteChar) + Len(Delimiter)) = vbCrLf & QuoteChar & Delimiter
 
-39        Exit Sub
+43        Exit Sub
 ErrHandler:
-40        ReThrow "GetMoreFromStream", Err
+44        ReThrow "GetMoreFromStream", Err
 End Sub
 
 ' -----------------------------------------------------------------------------------------------------------------------
@@ -3432,37 +3434,37 @@ Private Function SaveTextFile(FileName As String, FileContents As String, Encodi
                   'German sharp s), so check first: converting to the code page and back changes such characters.
                   Dim RoundTripped As String
                   Dim k As Long
-                  RoundTripped = StrConv(StrConv(FileContents, vbFromUnicode), vbUnicode)
-                  If RoundTripped <> FileContents Then
-                      For k = 1 To Len(FileContents)
-                          If Mid$(RoundTripped, k, 1) <> Mid$(FileContents, k, 1) Then Exit For
-                      Next k
-                      Throw "Data contains characters that cannot be written to an ascii file (first found is '" & _
+39                RoundTripped = StrConv(StrConv(FileContents, vbFromUnicode), vbUnicode)
+40                If RoundTripped <> FileContents Then
+41                    For k = 1 To Len(FileContents)
+42                        If Mid$(RoundTripped, k, 1) <> Mid$(FileContents, k, 1) Then Exit For
+43                    Next k
+44                    Throw "Data contains characters that cannot be written to an ascii file (first found is '" & _
                           Mid$(FileContents, k, 1) & "' with unicode character code " & AscW(Mid$(FileContents, k, 1)) & _
                           "). Try calling CSVWrite with argument Encoding as ""UTF-8"" or ""UTF-16"""
-                  End If
-39                If m_FSO Is Nothing Then Set m_FSO = New Scripting.FileSystemObject
+45                End If
+46                If m_FSO Is Nothing Then Set m_FSO = New Scripting.FileSystemObject
                   Dim ED As String
                   Dim EN As Long
-40                On Error Resume Next
-41                Set Stream = m_FSO.CreateTextFile(FileName, True, False)
-42                EN = Err.Number: ED = Err.Description
-43                On Error GoTo ErrHandler
-44                If EN <> 0 Then Throw "Error '" & ED & "' when attempting to create file '" + FileName + "'"
-45                Stream.Write FileContents
-46                Stream.Close: Set Stream = Nothing
-47                SaveTextFile = FileName
-48            Case Else
-49                Throw Err_Encoding
-50        End Select
+47                On Error Resume Next
+48                Set Stream = m_FSO.CreateTextFile(FileName, True, False)
+49                EN = Err.Number: ED = Err.Description
+50                On Error GoTo ErrHandler
+51                If EN <> 0 Then Throw "Error '" & ED & "' when attempting to create file '" + FileName + "'"
+52                Stream.Write FileContents
+53                Stream.Close: Set Stream = Nothing
+54                SaveTextFile = FileName
+55            Case Else
+56                Throw Err_Encoding
+57        End Select
 
-51        Exit Function
+58        Exit Function
 ErrHandler:
-52        If Not Stream Is Nothing Then
-53            Stream.Close
-54            Set Stream = Nothing
-55        End If
-56        ReThrow "SaveTextFile", Err
+59        If Not Stream Is Nothing Then
+60            Stream.Close
+61            Set Stream = Nothing
+62        End If
+63        ReThrow "SaveTextFile", Err
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------

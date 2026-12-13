@@ -1,55 +1,56 @@
 ﻿,"Audit",,,,,,
 ,,,,,,,
-,"All 280 rows shown.",,,,,,
+,"All 281 rows shown.",,,,,,
 ,"Dbl-click","Double-click","Dbl-click","Double-click","Double-click to filter",,"Check list for release"
 ,"Version","Date","Time","Author","Comment",,"Tests pass (Button Test on worksheet Test)"
-,280,2026-12-12,0.833113425927877,"Philip Swannell","Tests 290 & 291 now pass for C# code.",,"Round trip tests pass (VBA method RoundTripTest)"
-,279,2026-12-12,0.827499999999418,"Philip Swannell","Added tests 290 and 291 concerning handling of MissingStrings when ConvertTypes is FALSE. Currently pass on VBA, fail on C#.",,"Recalculate worksheet CSVWriteTests"
-,278,2026-12-12,0.791412037040573,"Philip Swannell","Ran methods RegisterCSVRead and RegisterCSVWrite to update VB_Description attributes.",,"Recalculate worksheet DateParsingTest"
-,277,2026-12-12,0.772673611114442,"Philip Swannell","Used Claude to re-write the function help.",,"MZTools Review code quality"
-,276,2026-12-12,0.703472222223354,"Philip Swannell","All tests pass for both VBA and C#.",,"No links to other workbooks"
-,275,2026-12-12,0.691932870373421,"Philip Swannell","Tets 287, 288 and 289 now pass for the C# code, fail for the VBA.",,"modCSVReadWrite has line numbers"
-,274,2026-12-12,0.661736111112987,"Philip Swannell","Imported tests 287, 288 and 289 and edited worksheetTests as appropriate.",,"No line numbers in other modules."
-,273,2026-12-12,0.469120370369637,"Philip Swannell","Worksheet CSVWrite tests now does a case sensitive check using EXACT.",,"No Stop Resume statements left over from debugging"
-,272,2026-12-12,0.427210648151231,"Philip Swannell","Recalculated sheets CSVReadTests and CSVWriteTests now showing all tests pass.",,"Updated ref at top of modules to version numbers. NB two edits required."
-,271,2026-12-12,0.410509259258106,"Philip Swannell","Changes on sheets CSVReadTests and CSVWriteTests to cope with differences in behaviour between the VBA and C#, namely that errors come back mentioning the functions own name, hence error strings differ between the two.",,"modCSVReadWrite has no dependencies on other modules - test by copying to new project and compiling."
-,270,2026-12-11,0.582962962966121,"Philip Swannell","Fixed formulas calling CSVRead giving a #NAME? error.",,
-,269,2026-12-11,0.575428240743349,"Philip Swannell","Added worksheet CSVReadTests to test calling the two read functions from worksheet formulas as opposed to calling from VBA or VBA via com. The sheet was mostly written by Claude (as a tsv file).",,"ToDo"
-,268,2026-12-11,0.546076388891379,"Philip Swannell","Amended sheet DataParsingTest to test both the C# and VBA implementations.",,"Optimise speed for very small files?"
-,267,2026-12-11,0.504826388889342,"Philip Swannell","Added additional test on sheet CSVWriteTests for QuoteAllStrings based as a blank cell.",,"Change CSVWrite to use ADODB? See http://www.sysmod.com/ADOStream.bas"
-,266,2026-12-11,0.492094907407591,"Philip Swannell","Amended CSVWriteTests to test both the VBA and C# functions.",,"My Repo"
-,265,2026-12-11,0.47105324074073,"Philip Swannell","CSVWrite fixes: DateTimeFormat ""ISOZ"" no longer writes a colon after the T, and puts the time zone in the format as literal text; Encoding ""UTF8NOBOM"" (without hyphen) now writes UTF-8, not UTF-16; with Encoding ""ANSI"", characters that the system's code page can't represent now give an error instead of being silently replaced (WriteWrap and CanWriteCharToAscii removed). RoundTripTest takes SilentMode and Implementation like RunTests, and for the C# add-in also tests Doubles at full precision. Test failure messages show non-ASCII characters as \uXXXX.",,"https://github.com/PGS62/VBA-CSV"
-,264,2026-12-11,0.416215277778974,"Philip Swannell","Performance: CSVRead no longer copies the file's contents three times while reading it (ReadAllFromStream and ParseCSVContents are now Subs that work on the caller's string). About 4% faster on a 327 MB file, with much lower peak memory.",,"Promotion"
-,263,2026-12-10,0.798576388886431,"Philip Swannell","Fixed bug: a field starting with a non-default DecimalSeparator (e.g. "",5"") was never converted to a number (AscSeparator was never set). Tests can now be run against the C# add-in as well as the VBA: RunTestsSilently(1) calls CSVRead through the add-in's COM server (CSVReadImpl, g_Implementation).",,"https://dev.to/nastyox1/8-concrete-steps-to-get-stars-on-github-355c"
-,262,2026-12-10,0.713692129625997,"Philip Swannell","Fixed bugs in CSVRead found while porting to C#: IgnoreRepeated at the start of a line (completing the fix in version 261), TrimFields not reset for column-by-column ConvertTypes, empty and very small UTF-8/UTF-16 files, files shorter than a multi-character delimiter with NumRows, header-name lookup with SkipToCol > 1, and NumCols beyond the header row with SkipToCol > 1.",,"Stackoverflow questions"
-,261,2026-12-10,0.674513888887304,"Philip Swannell","Fixed bug in method Unquote. Fixed bug in handling ""ignore repeated delimiters when delimiter has more than one character"".",,"https://stackoverflow.com/questions/12259595/load-csv-file-into-a-vba-array-rather-than-excel-sheet?"
-,260,2026-12-10,0.59917824074364,"Philip Swannell","Fixed typo in methods RegisterCSVWrite and RegisterCSVRead.",,"https://stackoverflow.com/questions/68354563/difficulty-forcing-vba-to-parse-dates-in-us-uk-format"
-,259,2026-08-26,0.635972222218697,"Philip Swannell","Performance improvement of approx. 6% (113Mb file, mostly numeric) aided by Claude Sonnet 5.",,"https://stackoverflow.com/questions/6780765/parse-csv-ignoring-commas-inside-string-literals-in-vba"
-,258,2025-09-10,0.538877314815181,"Philip Swannell","Ran performance measurements, generating worksheet 'Performance (11)'.",,
-,257,2025-09-10,0.491493055553292,"Philip Swannell","Replaced use of function TypeName with TypeOf.",,"Other resources"
-,256,2025-09-10,0.437152777776646,"Philip Swannell","When NumRows or NumCols are such that the returned array has more rows or columns than the file then the additional rows/columns are now padded with ShowMissingsAs rather than Empty.",,"Python"
-,255,2024-07-01,0.454421296293731,"Philip Swannell","Rebased tests 145 and 221.",,"https://docs.python.org/3/library/csv.html"
-,254,2024-06-27,0.707476851850515,"Philip Swannell","Can now test CSVWrite when host application is Word/Outlook.",,"Julia"
-,253,2024-06-26,0.750763888885558,"Philip Swannell","Updated definition of constant Err_Encoding in method ParseEncoding.",,"https://csv.juliadata.org/stable/"
-,252,2024-06-26,0.692002314812271,"Philip Swannell","Further changes to make testing on Word, PowerPoint etc. easier.",,"R"
-,251,2024-06-26,0.668634259258397,"Philip Swannell","Changes in other modules to make it simpler to run tests when the host application is not Excel. Bumped to 0.31.",,"https://www.rdocumentation.org/packages/data.table/versions/1.14.0/topics/fread"
-,250,2024-06-26,0.604918981480296,"Philip Swannell","Changes so that the code of modCSVReadWrite compiles when the host application is Word or PowerPoint rather than Excel.",,"https://raw.githubusercontent.com/plotly/datasets/master/mtcars.csv"
-,249,2023-12-02,0.404907407406427,"Philip Swannell","Bumped to 0.30.",,"Javascript"
-,248,2023-12-02,0.388888888890506,"Philip Swannell","SCVWrite now supports UTF-8NOBOM and UTF-16NOBOM as Encoding argument.",,"https://www.papaparse.com/"
-,247,2023-10-26,0.512777777774318,"Philip Swannell","Code comments only.",,
-,246,2023-10-26,0.498171296298096,"Philip Swannell","CSVWrite now supports ""Raw"" as value for QuoteAllStrings argument.",,"Article on security vulnerability of CSV files"
-,245,2023-10-26,0.409305555556784,"Philip Swannell","Added tests 272 to 274 to test behaviour of new ""K"" option to ConvertTypes. Updated ""docstrings"" for CSVRead and CSVWrite. Updated method RegisterCSVRead.",,"https://www.contextis.com/en/blog/comma-separated-vulnerabilities"
-,244,2023-10-23,0.690902777780138,"Philip Swannell","Rebased tests 178, 207 & 208. Necessary thanks to changes in file https://vincentarelbundock.github.io/Rdatasets/csv/carData/TitanicSurvival.csv. Example changes: top left element was null string is now text ""rownames"", yes and no previously appeared quoted, now unquoted.",,
-,243,2023-10-23,0.688229166669771,"Philip Swannell","Re-arranged file locations.",,"Parsing non-standard CSV"
-,242,2023-03-06,0.705763888887304,"Philip Swannell","Deleted worksheets NotRFC4180, Demo, Col-by-col, Sheet1, Notes",,"https://github.com/osiegmar/JavaCsvComparison"
-,241,2023-03-02,0.505555555559113,"Philip Swannell","Tweaks to TestImpactOfTypeConversion.",,
-,240,2023-03-02,0.464050925926131,"Philip Swannell","Added method TestImpactOfTypeConversion",,"Backports to SAI"
-,239,2023-03-02,0.445162037038244,"Philip Swannell","Improved error message when file is over 2GB.",,"Improve code for VBA header generation"
-,238,2023-03-01,0.846192129632982,"Philip Swannell","Added two more tests - Test270 & Test271, testing ""date format conflicts"".",,"Hstack and VStack treatment of 1-d arrays"
-,237,2023-03-01,0.459652777775773,"Philip Swannell","Refactor test code - now easy to run a subset of the tests.",,
-,236,2023-02-28,0.448194444441469,"Philip Swannell","Re-wrote method CastToDouble for better speed.",,"See also"
-,235,2023-02-27,0.862777777780138,"Philip Swannell","Fix to method ParseDateFromat.",,"https://github.com/22222/CsvTextFieldParser#error-handling"
-,234,2023-02-27,0.802569444444089,"Philip Swannell","Ran ""AmendVBA"" script.",,"Interesting comments on possible errors when parsing a csv file"
+,281,2026-12-13,0.357314814813435,"Philip Swannell","Added test 292 - tests that contents that header row always comes back as strings, even with column-by-column ConvertTypes.",,"Round trip tests pass (VBA method RoundTripTest)"
+,280,2026-12-12,0.833113425927877,"Philip Swannell","Tests 290 & 291 now pass for C# code.",,"Recalculate worksheet CSVWriteTests"
+,279,2026-12-12,0.827499999999418,"Philip Swannell","Added tests 290 and 291 concerning handling of MissingStrings when ConvertTypes is FALSE. Currently pass on VBA, fail on C#.",,"Recalculate worksheet DateParsingTest"
+,278,2026-12-12,0.791412037040573,"Philip Swannell","Ran methods RegisterCSVRead and RegisterCSVWrite to update VB_Description attributes.",,"MZTools Review code quality"
+,277,2026-12-12,0.772673611114442,"Philip Swannell","Used Claude to re-write the function help.",,"No links to other workbooks"
+,276,2026-12-12,0.703472222223354,"Philip Swannell","All tests pass for both VBA and C#.",,"modCSVReadWrite has line numbers"
+,275,2026-12-12,0.691932870373421,"Philip Swannell","Tets 287, 288 and 289 now pass for the C# code, fail for the VBA.",,"No line numbers in other modules."
+,274,2026-12-12,0.661736111112987,"Philip Swannell","Imported tests 287, 288 and 289 and edited worksheetTests as appropriate.",,"No Stop Resume statements left over from debugging"
+,273,2026-12-12,0.469120370369637,"Philip Swannell","Worksheet CSVWrite tests now does a case sensitive check using EXACT.",,"Updated ref at top of modules to version numbers. NB two edits required."
+,272,2026-12-12,0.427210648151231,"Philip Swannell","Recalculated sheets CSVReadTests and CSVWriteTests now showing all tests pass.",,"modCSVReadWrite has no dependencies on other modules - test by copying to new project and compiling."
+,271,2026-12-12,0.410509259258106,"Philip Swannell","Changes on sheets CSVReadTests and CSVWriteTests to cope with differences in behaviour between the VBA and C#, namely that errors come back mentioning the functions own name, hence error strings differ between the two.",,
+,270,2026-12-11,0.582962962966121,"Philip Swannell","Fixed formulas calling CSVRead giving a #NAME? error.",,"ToDo"
+,269,2026-12-11,0.575428240743349,"Philip Swannell","Added worksheet CSVReadTests to test calling the two read functions from worksheet formulas as opposed to calling from VBA or VBA via com. The sheet was mostly written by Claude (as a tsv file).",,"Optimise speed for very small files?"
+,268,2026-12-11,0.546076388891379,"Philip Swannell","Amended sheet DataParsingTest to test both the C# and VBA implementations.",,"Change CSVWrite to use ADODB? See http://www.sysmod.com/ADOStream.bas"
+,267,2026-12-11,0.504826388889342,"Philip Swannell","Added additional test on sheet CSVWriteTests for QuoteAllStrings based as a blank cell.",,"My Repo"
+,266,2026-12-11,0.492094907407591,"Philip Swannell","Amended CSVWriteTests to test both the VBA and C# functions.",,"https://github.com/PGS62/VBA-CSV"
+,265,2026-12-11,0.47105324074073,"Philip Swannell","CSVWrite fixes: DateTimeFormat ""ISOZ"" no longer writes a colon after the T, and puts the time zone in the format as literal text; Encoding ""UTF8NOBOM"" (without hyphen) now writes UTF-8, not UTF-16; with Encoding ""ANSI"", characters that the system's code page can't represent now give an error instead of being silently replaced (WriteWrap and CanWriteCharToAscii removed). RoundTripTest takes SilentMode and Implementation like RunTests, and for the C# add-in also tests Doubles at full precision. Test failure messages show non-ASCII characters as \uXXXX.",,"Promotion"
+,264,2026-12-11,0.416215277778974,"Philip Swannell","Performance: CSVRead no longer copies the file's contents three times while reading it (ReadAllFromStream and ParseCSVContents are now Subs that work on the caller's string). About 4% faster on a 327 MB file, with much lower peak memory.",,"https://dev.to/nastyox1/8-concrete-steps-to-get-stars-on-github-355c"
+,263,2026-12-10,0.798576388886431,"Philip Swannell","Fixed bug: a field starting with a non-default DecimalSeparator (e.g. "",5"") was never converted to a number (AscSeparator was never set). Tests can now be run against the C# add-in as well as the VBA: RunTestsSilently(1) calls CSVRead through the add-in's COM server (CSVReadImpl, g_Implementation).",,"Stackoverflow questions"
+,262,2026-12-10,0.713692129625997,"Philip Swannell","Fixed bugs in CSVRead found while porting to C#: IgnoreRepeated at the start of a line (completing the fix in version 261), TrimFields not reset for column-by-column ConvertTypes, empty and very small UTF-8/UTF-16 files, files shorter than a multi-character delimiter with NumRows, header-name lookup with SkipToCol > 1, and NumCols beyond the header row with SkipToCol > 1.",,"https://stackoverflow.com/questions/12259595/load-csv-file-into-a-vba-array-rather-than-excel-sheet?"
+,261,2026-12-10,0.674513888887304,"Philip Swannell","Fixed bug in method Unquote. Fixed bug in handling ""ignore repeated delimiters when delimiter has more than one character"".",,"https://stackoverflow.com/questions/68354563/difficulty-forcing-vba-to-parse-dates-in-us-uk-format"
+,260,2026-12-10,0.59917824074364,"Philip Swannell","Fixed typo in methods RegisterCSVWrite and RegisterCSVRead.",,"https://stackoverflow.com/questions/6780765/parse-csv-ignoring-commas-inside-string-literals-in-vba"
+,259,2026-08-26,0.635972222218697,"Philip Swannell","Performance improvement of approx. 6% (113Mb file, mostly numeric) aided by Claude Sonnet 5.",,
+,258,2025-09-10,0.538877314815181,"Philip Swannell","Ran performance measurements, generating worksheet 'Performance (11)'.",,"Other resources"
+,257,2025-09-10,0.491493055553292,"Philip Swannell","Replaced use of function TypeName with TypeOf.",,"Python"
+,256,2025-09-10,0.437152777776646,"Philip Swannell","When NumRows or NumCols are such that the returned array has more rows or columns than the file then the additional rows/columns are now padded with ShowMissingsAs rather than Empty.",,"https://docs.python.org/3/library/csv.html"
+,255,2024-07-01,0.454421296293731,"Philip Swannell","Rebased tests 145 and 221.",,"Julia"
+,254,2024-06-27,0.707476851850515,"Philip Swannell","Can now test CSVWrite when host application is Word/Outlook.",,"https://csv.juliadata.org/stable/"
+,253,2024-06-26,0.750763888885558,"Philip Swannell","Updated definition of constant Err_Encoding in method ParseEncoding.",,"R"
+,252,2024-06-26,0.692002314812271,"Philip Swannell","Further changes to make testing on Word, PowerPoint etc. easier.",,"https://www.rdocumentation.org/packages/data.table/versions/1.14.0/topics/fread"
+,251,2024-06-26,0.668634259258397,"Philip Swannell","Changes in other modules to make it simpler to run tests when the host application is not Excel. Bumped to 0.31.",,"https://raw.githubusercontent.com/plotly/datasets/master/mtcars.csv"
+,250,2024-06-26,0.604918981480296,"Philip Swannell","Changes so that the code of modCSVReadWrite compiles when the host application is Word or PowerPoint rather than Excel.",,"Javascript"
+,249,2023-12-02,0.404907407406427,"Philip Swannell","Bumped to 0.30.",,"https://www.papaparse.com/"
+,248,2023-12-02,0.388888888890506,"Philip Swannell","SCVWrite now supports UTF-8NOBOM and UTF-16NOBOM as Encoding argument.",,
+,247,2023-10-26,0.512777777774318,"Philip Swannell","Code comments only.",,"Article on security vulnerability of CSV files"
+,246,2023-10-26,0.498171296298096,"Philip Swannell","CSVWrite now supports ""Raw"" as value for QuoteAllStrings argument.",,"https://www.contextis.com/en/blog/comma-separated-vulnerabilities"
+,245,2023-10-26,0.409305555556784,"Philip Swannell","Added tests 272 to 274 to test behaviour of new ""K"" option to ConvertTypes. Updated ""docstrings"" for CSVRead and CSVWrite. Updated method RegisterCSVRead.",,
+,244,2023-10-23,0.690902777780138,"Philip Swannell","Rebased tests 178, 207 & 208. Necessary thanks to changes in file https://vincentarelbundock.github.io/Rdatasets/csv/carData/TitanicSurvival.csv. Example changes: top left element was null string is now text ""rownames"", yes and no previously appeared quoted, now unquoted.",,"Parsing non-standard CSV"
+,243,2023-10-23,0.688229166669771,"Philip Swannell","Re-arranged file locations.",,"https://github.com/osiegmar/JavaCsvComparison"
+,242,2023-03-06,0.705763888887304,"Philip Swannell","Deleted worksheets NotRFC4180, Demo, Col-by-col, Sheet1, Notes",,
+,241,2023-03-02,0.505555555559113,"Philip Swannell","Tweaks to TestImpactOfTypeConversion.",,"Backports to SAI"
+,240,2023-03-02,0.464050925926131,"Philip Swannell","Added method TestImpactOfTypeConversion",,"Improve code for VBA header generation"
+,239,2023-03-02,0.445162037038244,"Philip Swannell","Improved error message when file is over 2GB.",,"Hstack and VStack treatment of 1-d arrays"
+,238,2023-03-01,0.846192129632982,"Philip Swannell","Added two more tests - Test270 & Test271, testing ""date format conflicts"".",,
+,237,2023-03-01,0.459652777775773,"Philip Swannell","Refactor test code - now easy to run a subset of the tests.",,"See also"
+,236,2023-02-28,0.448194444441469,"Philip Swannell","Re-wrote method CastToDouble for better speed.",,"https://github.com/22222/CsvTextFieldParser#error-handling"
+,235,2023-02-27,0.862777777780138,"Philip Swannell","Fix to method ParseDateFromat.",,"Interesting comments on possible errors when parsing a csv file"
+,234,2023-02-27,0.802569444444089,"Philip Swannell","Ran ""AmendVBA"" script.",,
 ,233,2023-02-27,0.798252314816636,"Philip Swannell","Tweak to CastToDouble.",,
 ,232,2023-02-27,0.700011574073869,"Philip Swannell","Tweak to CastISO8601.",,
 ,231,2023-02-27,0.697453703702195,"Philip Swannell","Tweak to ParseDateFormat.",,

@@ -96,6 +96,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             }
             ConversionTests();
             MissingStringsTests();
+            HeaderRowTests();
             StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
@@ -435,6 +436,41 @@ namespace CSVReadWrite.AddIn.TestHarness
             test("ConvertTypes Q, quoted field missing", "a,\"NA\"\n", "NQ", 0, 0, new object[,] { { "a", "#" } });
             test("ConvertTypes FALSE, header row returned unchanged", "h,NA\nx,NA\n", false, 1, 1,
                 new object[,] { { "h", "NA" }, { "x", "#" } });
+        }
+
+        // With HeaderRowNum = SkipToRow, the header row is returned trimmed and unquoted but not
+        // type-converted, nor turned into ShowMissingsAs - also when ConvertTypes is an array.
+        private static void HeaderRowTests()
+        {
+            Func<object[,], object> oneBased = pairs =>
+            {
+                var a = Array.CreateInstance(typeof(object), new[] { pairs.GetLength(0), pairs.GetLength(1) }, new[] { 1, 1 });
+                for (int i = 0; i < pairs.GetLength(0); i++)
+                    for (int j = 0; j < pairs.GetLength(1); j++) a.SetValue(pairs[i, j], i + 1, j + 1);
+                return a;
+            };
+            Action<string, string, object, object[,]> test = (name, csv, convertTypes, expected) =>
+            {
+                foreach (int numRows in new[] { 0, expected.GetLength(0) })
+                {
+                    object hr = null;
+                    object observed = CsvReader.CSVRead(csv, convertTypes, null, false, "Y-M-D", "", false, 1, 1, 1,
+                        numRows, 0, null, null, "NA", "#", null, "", ref hr, CallContext.Com);
+                    var obs = observed as object[,];
+                    bool ok = obs != null && obs.GetLength(0) == expected.GetLength(0) && obs.GetLength(1) == expected.GetLength(1);
+                    for (int i = 0; ok && i < expected.GetLength(0); i++)
+                        for (int j = 0; ok && j < expected.GetLength(1); j++)
+                            ok = Equals(obs[i + 1, j + 1], expected[i, j]);
+                    Check("Header row: " + name + (numRows == 0 ? ", whole read" : ", streamed"), ok, Describe(observed));
+                }
+            };
+            test("ConvertTypes N", "h,1\n2,3\n", "N", new object[,] { { "h", "1" }, { 2.0, 3.0 } });
+            test("ConvertTypes array, all columns N", "h,1\n2,3\n", oneBased(new object[,] { { 0, "N" } }),
+                new object[,] { { "h", "1" }, { 2.0, 3.0 } });
+            test("ConvertTypes array, quoted header", "\"h\",\"NA\"\n2,NA\n", oneBased(new object[,] { { 0, "N" } }),
+                new object[,] { { "h", "NA" }, { 2.0, "#" } });
+            test("ConvertTypes array, column by header", "h,1\n2,3\n", oneBased(new object[,] { { "h", "N" } }),
+                new object[,] { { "h", "1" }, { 2.0, "3" } });
         }
 
         private static void ConversionTests()

@@ -7856,5 +7856,27 @@ ErrHandler:
     ReThrow "Test291", Err
 End Sub
 
+Public Sub Test292(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    'ConvertTypes an array, HeaderRowNum = SkipToRow: the header row is returned unquoted but not type-converted,
+    'and its "NA" is not a missing string.
+    TestDescription = "column-by-column, header row returned"
+    FileName = "test_header_row_column_by_column.csv"
+    Expected = HStack(Array("h", 2#), Array("1", 3#), Array("NA", "#"))
+    TestRes = TestCSVRead(292, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, ConvertTypes:=HStack(Array(0), Array("N")), HeaderRowNum:=1, SkipToRow:=1, MissingStrings:="NA", ShowMissingsAs:="#")
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test292", Err
+End Sub
+
 
 
