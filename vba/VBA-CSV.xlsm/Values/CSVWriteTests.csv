@@ -210,7 +210,7 @@ false,""Ba,r""
 1::T
 3::F
 ",True,True
-,,,,"Data",True,,,,,,,,,"#CSVWrite: Delimiter must have at least one character!","#CSVWrite_DNA: Delimiter must have at least one character!","#CSVWrite: Delimiter must have at least one character!","#CSVWrite_DNA: Delimiter must have at least one character!",True,True
+,,,,"Data",True,,,,".",,,,,"#CSVWrite: Delimiter cannot start with '.', the Windows decimal separator, which numbers are written with!","#CSVWrite_DNA: Delimiter cannot start with '.', the Windows decimal separator, which numbers are written with!","#CSVWrite: Delimiter cannot start with '.', the Windows decimal separator, which numbers are written with!","#CSVWrite_DNA: Delimiter cannot start with '.', the Windows decimal separator, which numbers are written with!",True,True
 ,,,,"Data",True,,,,"""foo",,,,,"#CSVWrite: Delimiter cannot start with a double quote, line feed or carriage return!","#CSVWrite_DNA: Delimiter cannot start with a double quote, line feed or carriage return!","#CSVWrite: Delimiter cannot start with a double quote, line feed or carriage return!","#CSVWrite_DNA: Delimiter cannot start with a double quote, line feed or carriage return!",True,True
 ,,,,"Data",True,,,,"
 ",,,,,"#CSVWrite: Delimiter cannot start with a double quote, line feed or carriage return!","#CSVWrite_DNA: Delimiter cannot start with a double quote, line feed or carriage return!","#CSVWrite: Delimiter cannot start with a double quote, line feed or carriage return!","#CSVWrite_DNA: Delimiter cannot start with a double quote, line feed or carriage return!",True,True

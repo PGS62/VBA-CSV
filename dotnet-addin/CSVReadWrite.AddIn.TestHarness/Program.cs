@@ -98,6 +98,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             MissingStringsTests();
             HeaderRowTests();
             IntelliSenseFileTests();
+            WriteDelimiterTests();
             StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
@@ -505,6 +506,44 @@ namespace CSVReadWrite.AddIn.TestHarness
                 new object[,] { { "h", "1" }, { 2.0, "3" } });
         }
 
+        // CSVWrite writes numbers with the Windows decimal separator, so its default delimiter is
+        // comma, or semicolon where that separator is a comma, and a delimiter starting with the
+        // separator is an error. The separator is faked by setting Files._sysDecimalSeparator.
+        private static void WriteDelimiterTests()
+        {
+            string saved = Files.SystemDecimalSeparator();
+            object data = new object[,] { { 1.5, "a" } };
+            Func<string, string> write = delimiter => CsvWriter.CSVWrite(data, "", false, null, null, delimiter, null, null, null, null, CallContext.Com);
+            try
+            {
+                Files._sysDecimalSeparator = ".";
+                string r = write("");
+                Check("CSVWrite, decimal point: default delimiter is comma", r == "1.5,a\n", r);
+                r = write(null);
+                Check("CSVWrite, decimal point: omitted delimiter is comma", r == "1.5,a\n", r);
+                r = write(".");
+                Check("CSVWrite, decimal point: delimiter . is an error",
+                    r == "#CSVWrite: Delimiter cannot start with '.', the Windows decimal separator, which numbers are written with!", r);
+                r = write(".x");
+                Check("CSVWrite, decimal point: delimiter starting with . is an error", r.StartsWith("#CSVWrite: Delimiter cannot start with '.'"), r);
+
+                Files._sysDecimalSeparator = ",";
+                r = write("");
+                Check("CSVWrite, decimal comma: default delimiter is semicolon", r == "1,5;a\n", r);
+                r = write(",");
+                Check("CSVWrite, decimal comma: delimiter , is an error",
+                    r == "#CSVWrite: Delimiter cannot start with ',', the Windows decimal separator, which numbers are written with!", r);
+                r = write(";,");
+                Check("CSVWrite, decimal comma: delimiter ;, is allowed", r == "1,5;,a\n", r);
+                r = write("\t");
+                Check("CSVWrite, decimal comma: tab delimiter is allowed", r == "1,5\ta\n", r);
+            }
+            finally
+            {
+                Files._sysDecimalSeparator = saved;
+            }
+        }
+
         // The long IntelliSense descriptions come from the README's Documentation section.
         private static void IntelliSenseFileTests()
         {
@@ -538,13 +577,13 @@ namespace CSVReadWrite.AddIn.TestHarness
 
         private static void ConversionTests()
         {
-            string error = CsvWriter.CSVWrite(1, "", true, null, null, "", null, null, null, null, CallContext.Com);
+            string error = CsvWriter.CSVWrite(1, "", true, null, null, "\"x", null, null, null, null, CallContext.Com);
             Check("Error string has VBA's ReThrow format",
-                error == "#CSVWrite: Delimiter must have at least one character!", error);
+                error == "#CSVWrite: Delimiter cannot start with a double quote, line feed or carriage return!", error);
             var worksheet = new CallContext { FromWorksheet = true, LowerBound = 0, NameSuffix = "_DNA" };
-            error = CsvWriter.CSVWrite(1, "", true, null, null, "", null, null, null, null, worksheet);
+            error = CsvWriter.CSVWrite(1, "", true, null, null, "\"x", null, null, null, null, worksheet);
             Check("Error string from a worksheet names CSVWrite_DNA",
-                error == "#CSVWrite_DNA: Delimiter must have at least one character!", error);
+                error == "#CSVWrite_DNA: Delimiter cannot start with a double quote, line feed or carriage return!", error);
 
             // In the Function Wizard, as the VBA: invalid arguments give their error, valid ones
             // stop before the file is read.

@@ -3224,11 +3224,12 @@ End Function
 '             `yyyy-mm-ddThh:mm:ss`. `ISOZ` adds the PC's current offset from UTC, such as `+01:00`,
 '             without converting the times, so the offset is wrong for datetimes in the other
 '             daylight-saving period.
-' Delimiter : The string that separates fields. Defaults to a comma. It may have several characters, but
-'             cannot start with a double quote, line feed or carriage return.
+' Delimiter : The string that separates fields. Defaults to a comma, or to a semicolon where the Windows
+'             decimal separator is a comma. It may have several characters, but cannot start with a double
+'             quote, line feed or carriage return.
 '
-'             Numbers are written with the Windows decimal separator and are not quoted, so where that
-'             separator is a comma, use another delimiter, such as `;`.
+'             Numbers are written with the Windows decimal separator and are not quoted, so the delimiter
+'             cannot start with that separator.
 ' Encoding  : `ANSI` (the default); `UTF-8` or `UTF-16`, written with a byte order mark; or `UTF-8NOBOM` or
 '             `UTF-16NOBOM`, without one. With `ANSI`, Data must contain only characters in the system's
 '             ANSI code page (Windows-1252 on Western-locale PCs), or CSVWrite returns an error.
@@ -3249,13 +3250,12 @@ End Function
 ' -----------------------------------------------------------------------------------------------------------------------
 Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As String, _
           Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As String = "YYYY-MM-DD", _
-          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String = ",", _
+          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String, _
           Optional ByVal Encoding As String = "ANSI", Optional ByVal EOL As String = vbNullString, _
           Optional TrueString As String = "True", Optional FalseString As String = "False") As String
 Attribute CSVWrite.VB_Description = "Writes Data to a CSV file, overwriting any existing file, and returns FileName; or, if FileName is omitted, returns Data as CSV text. If it fails, returns an error string starting with # and ending with !."
 Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
 
-          Const Err_Delimiter1 = "Delimiter must have at least one character"
           Const Err_Delimiter2 As String = "Delimiter cannot start with a " & _
               "double quote, line feed or carriage return"
               
@@ -3276,12 +3276,19 @@ Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
           
 2         WriteToFile = Len(FileName) > 0
                     
+          'Numbers are written with the Windows decimal separator, so the default Delimiter is comma, or semicolon
+          'where that separator is a comma; and a Delimiter starting with it would make the file ambiguous (and
+          'CSVRead refuses a DecimalSeparator equal to the first character of Delimiter).
 3         If Len(Delimiter) = 0 Then
-4             Throw Err_Delimiter1
+4             If SystemDecimalSeparator() = "," Then Delimiter = ";" Else Delimiter = ","
 5         End If
 6         If Left$(Delimiter, 1) = DQ Or Left$(Delimiter, 1) = vbLf Or Left$(Delimiter, 1) = vbCr Then
 7             Throw Err_Delimiter2
 8         End If
+          If Left$(Delimiter, 1) = SystemDecimalSeparator() Then
+              Throw "Delimiter cannot start with '" & SystemDecimalSeparator() & _
+                  "', the Windows decimal separator, which numbers are written with"
+          End If
           
 9         ParseQuoteAllStrings QuoteAllStrings, QuoteSimpleStrings, QuoteComplexStrings
           
@@ -4572,8 +4579,9 @@ Public Sub RegisterCSVWrite()
 7         ArgDescs(5) = "The format for dates with a time: ISO (the default, yyyy-mm-ddThh:mm:ss), ISOZ (adds the PC's " & _
                         "current offset from UTC, which may be wrong for other daylight-saving periods), or a VBA Format " & _
                         "string."
-8         ArgDescs(6) = "The delimiter, a comma by default; it may have several characters. Numbers use the Windows " & _
-                        "decimal separator, so if that is a comma, choose another delimiter."
+8         ArgDescs(6) = "The delimiter, a comma by default, or a semicolon if the Windows decimal separator is a comma; " & _
+                        "it may have several characters. Numbers are written with that separator, so the delimiter cannot " & _
+                        "start with it."
 9         ArgDescs(7) = "ANSI (the default), UTF-8 or UTF-16 (with a byte order mark), UTF-8NOBOM or UTF-16NOBOM. With " & _
                         "ANSI, characters outside the system's ANSI code page give an error."
 10        ArgDescs(8) = "Windows (CR LF), Unix (LF) or Mac (CR), or CRLF, LF or CR. Defaults to Windows when writing a " & _

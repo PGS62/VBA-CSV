@@ -371,7 +371,7 @@ End Sub
 ' name, or an error string). With FileName given, also compares the files' bytes.
 Public Sub CmpWrite(Desc As String, Data As Variant, Optional FileName As String, _
     Optional QuoteAllStrings As Variant = True, Optional DateFormat As String = "YYYY-MM-DD", _
-    Optional DateTimeFormat As String = "ISO", Optional Delimiter As String = ",", _
+    Optional DateTimeFormat As String = "ISO", Optional Delimiter As String, _
     Optional Encoding As String = "ANSI", Optional EOL As String = vbNullString, _
     Optional TrueString As String = "True", Optional FalseString As String = "False")
 

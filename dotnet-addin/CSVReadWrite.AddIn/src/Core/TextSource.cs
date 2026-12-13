@@ -443,7 +443,8 @@ namespace CSVReadWrite.AddIn.Core
         }
 
         // The system's decimal separator, read from the registry as modCSVReadWrite.bas does.
-        private static string _sysDecimalSeparator;
+        // Internal so that the test harness can set it.
+        internal static string _sysDecimalSeparator;
         internal static string SystemDecimalSeparator()
         {
             if (_sysDecimalSeparator == null)

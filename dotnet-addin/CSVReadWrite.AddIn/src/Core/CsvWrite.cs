@@ -23,7 +23,7 @@ namespace CSVReadWrite.AddIn.Core
             try
             {
                 return Write(data, fileName ?? "", quoteAllStrings, dateFormat ?? "YYYY-MM-DD", dateTimeFormat ?? "ISO",
-                    delimiter ?? ",", encoding ?? "ANSI", eol ?? "", trueString ?? "True", falseString ?? "False", context);
+                    delimiter ?? "", encoding ?? "ANSI", eol ?? "", trueString ?? "True", falseString ?? "False", context);
             }
             catch (Exception ex)
             {
@@ -35,12 +35,21 @@ namespace CSVReadWrite.AddIn.Core
             string dateTimeFormat, string delimiter, string encoding, string eol, string trueString, string falseString,
             CallContext context)
         {
-            const string errDelimiter1 = "Delimiter must have at least one character";
             const string errDelimiter2 = "Delimiter cannot start with a double quote, line feed or carriage return";
             const string errDimensions = "Data has more than two dimensions, which is not supported";
 
-            if (delimiter.Length == 0) throw new CsvException(errDelimiter1);
+            // Numbers are written with the Windows decimal separator, so the default delimiter is
+            // comma, or semicolon where that separator is a comma; and a delimiter starting with it
+            // would make the file ambiguous (and CSVRead refuses a DecimalSeparator equal to the
+            // first character of Delimiter).
+            string sysDecimalSeparator = Files.SystemDecimalSeparator();
+            if (delimiter.Length == 0) delimiter = sysDecimalSeparator == "," ? ";" : ",";
             if (delimiter[0] == '"' || delimiter[0] == '\n' || delimiter[0] == '\r') throw new CsvException(errDelimiter2);
+            if (delimiter.StartsWith(sysDecimalSeparator, StringComparison.Ordinal))
+            {
+                throw new CsvException("Delimiter cannot start with '" + sysDecimalSeparator +
+                    "', the Windows decimal separator, which numbers are written with");
+            }
 
             bool quoteSimpleStrings, quoteComplexStrings;
             ParseQuoteAllStrings(quoteAllStrings, out quoteSimpleStrings, out quoteComplexStrings);

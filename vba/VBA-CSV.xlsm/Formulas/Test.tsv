@@ -395,3 +395,5 @@ B303	=FileSize(Folder&[@FileName])
 B304	=FileSize(Folder&[@FileName])
 B305	=FileSize(Folder&[@FileName])
 F305	"=""0,N""&CHAR(10)&""foo,N"""
+B306	=FileSize(Folder&[@FileName])
+B307	=FileSize(Folder&[@FileName])

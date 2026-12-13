@@ -67,7 +67,7 @@ End Function
 ' -----------------------------------------------------------------------------------------------------------------------
 Public Function CSVWriteImpl(ByVal Data As Variant, Optional ByVal FileName As String, _
           Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As String = "YYYY-MM-DD", _
-          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String = ",", _
+          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String, _
           Optional ByVal Encoding As String = "ANSI", Optional ByVal EOL As String = vbNullString, _
           Optional TrueString As String = "True", Optional FalseString As String = "False") As String
 

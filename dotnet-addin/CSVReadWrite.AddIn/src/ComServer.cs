@@ -48,7 +48,7 @@ namespace CSVReadWrite.AddIn
             [Optional, DefaultParameterValue(true)] object QuoteAllStrings,
             [Optional, DefaultParameterValue("YYYY-MM-DD")] string DateFormat,
             [Optional, DefaultParameterValue("ISO")] string DateTimeFormat,
-            [Optional, DefaultParameterValue(",")] string Delimiter,
+            [Optional, DefaultParameterValue("")] string Delimiter,
             [Optional, DefaultParameterValue("ANSI")] string Encoding,
             [Optional, DefaultParameterValue("")] string EOL,
             [Optional, DefaultParameterValue("True")] string TrueString,

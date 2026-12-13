@@ -116,7 +116,7 @@ Writes `Data` to a CSV file, overwriting any existing file, and returns `FileNam
 ```vba
 Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As String, _
           Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As String = "YYYY-MM-DD", _
-          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String = ",", _
+          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String, _
           Optional ByVal Encoding As String = "ANSI", Optional ByVal EOL As String = vbNullString, _
           Optional TrueString As String = "True", Optional FalseString As String = "False") As String
 ```
@@ -128,7 +128,7 @@ Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As Strin
 |`QuoteAllStrings`|How strings are quoted. Other values (numbers, dates, Booleans and errors) are never quoted.<br/>1) `TRUE` (the default): every string is quoted.<br/>2) `FALSE`: only strings containing `Delimiter`, a double quote, a line feed or a carriage return are quoted.<br/>3) `"Raw"`: no string is quoted, and double quotes are not doubled, so the file may not be valid CSV.<br/><br/>With `TRUE` or `FALSE`, double quotes within strings are doubled.|
 |`DateFormat`|The format for dates without a time, as a VBA `Format` string. Defaults to `yyyy-mm-dd`, which `ISO` also means. Dates with a time use `DateTimeFormat`.|
 |`DateTimeFormat`|The format for dates with a time, as a VBA `Format` string. Defaults to `ISO`, meaning `yyyy-mm-ddThh:mm:ss`. `ISOZ` adds the PC's current offset from UTC, such as `+01:00`, without converting the times, so the offset is wrong for datetimes in the other daylight-saving period.|
-|`Delimiter`|The string that separates fields. Defaults to a comma. It may have several characters, but cannot start with a double quote, line feed or carriage return.<br/><br/>Numbers are written with the Windows decimal separator and are not quoted, so where that separator is a comma, use another delimiter, such as `;`.|
+|`Delimiter`|The string that separates fields. Defaults to a comma, or to a semicolon where the Windows decimal separator is a comma. It may have several characters, but cannot start with a double quote, line feed or carriage return.<br/><br/>Numbers are written with the Windows decimal separator and are not quoted, so the delimiter cannot start with that separator.|
 |`Encoding`|`ANSI` (the default); `UTF-8` or `UTF-16`, written with a byte order mark; or `UTF-8NOBOM` or `UTF-16NOBOM`, without one. With `ANSI`, `Data` must contain only characters in the system's ANSI code page (Windows-1252 on Western-locale PCs), or `CSVWrite` returns an error.|
 |`EOL`|The line ending: `Windows` (CR LF), `Unix` (LF) or `Mac` (CR); `CRLF`, `LF`, `CR` or the characters themselves also work. Defaults to `Windows` when writing a file and `Unix` when returning text. Every line, including the last, ends with it.|
 |`TrueString`|How `TRUE` is written. Defaults to `True`. It must not be empty, contain `Delimiter` or a line break, or look like a number or a date, and may contain double quotes only at its start and end.|
