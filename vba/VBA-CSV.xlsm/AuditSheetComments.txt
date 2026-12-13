@@ -1,4 +1,5 @@
 ﻿Version	Date	Time	Author	Comment
+287	13-Dec-2026	11:21	Philip Swannell	ANSI now means the windows ansi code page for both reading and writing.
 286	13-Dec-2026	10:54	Philip Swannell	Fixed test failures caused by corrupted VBA code (thanks to incorrect encoding of .bas files).
 285	13-Dec-2026	10:25	Philip Swannell	Changes giving improved behaviour when the Windows decimal separator is comma.
 284	13-Dec-2026	10:05	Philip Swannell	Added tests 293 and 294 for streamed reads of files with unbalanced quotes.

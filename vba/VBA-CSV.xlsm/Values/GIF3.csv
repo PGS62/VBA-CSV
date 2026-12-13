@@ -1,33 +1,33 @@
 ﻿"Data",,,
 "Nums","Bools","Dates","Strings"
-1,False,2026-12-12,"Text"
-2,True,2026-12-13,"A, comma"
-3,False,2026-12-14,"A
+1,False,2026-12-14,"Text"
+2,True,2026-12-15,"A, comma"
+3,False,2026-12-16,"A
 LF"
-4,True,2026-12-15,"A CR"
-5,False,2026-12-16,"""Quotes"""
+4,True,2026-12-17,"A CR"
+5,False,2026-12-18,"""Quotes"""
 ,,,
 "CSVWrite",,,
 "C:\Temp\Test.csv",,,
 ,,,
 "CSVRead (Delimited = FALSE)",,,
 """Nums"",""Bools"",""Dates"",""Strings""",,,
-"1,False,2026-12-12,""Text""",,,
-"2,True,2026-12-13,""A, comma""",,,
-"3,False,2026-12-14,""A",,,
+"1,False,2026-12-14,""Text""",,,
+"2,True,2026-12-15,""A, comma""",,,
+"3,False,2026-12-16,""A",,,
 "LF""",,,
-"4,True,2026-12-15,""A",,,
+"4,True,2026-12-17,""A",,,
 " CR""",,,
-"5,False,2026-12-16,""""""Quotes""""""",,,
+"5,False,2026-12-18,""""""Quotes""""""",,,
 ,,,
 "CSVRead",,,
 "Nums","Bools","Dates","Strings"
-1,False,2026-12-12,"Text"
-2,True,2026-12-13,"A, comma"
-3,False,2026-12-14,"A
+1,False,2026-12-14,"Text"
+2,True,2026-12-15,"A, comma"
+3,False,2026-12-16,"A
 LF"
-4,True,2026-12-15,"A CR"
-5,False,2026-12-16,"""Quotes"""
+4,True,2026-12-17,"A CR"
+5,False,2026-12-18,"""Quotes"""
 ,,,
 "Test equality (A2:D7=A23:D28)",,,
 True,True,True,True

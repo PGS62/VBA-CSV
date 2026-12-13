@@ -289,15 +289,17 @@ namespace CSVReadWrite.AddIn.Core
                     // The system's ANSI code page. A character it lacks would be replaced by a
                     // "best fit" (e.g. Greek beta by German sharp s): an error instead, as the VBA
                     // checks with StrConv to the code page and back.
-                    byte[] bytes = Encoding.Default.GetBytes(text);
-                    string roundTripped = Encoding.Default.GetString(bytes);
+                    Encoding ansi = Files.AnsiEncoding();
+                    byte[] bytes = ansi.GetBytes(text);
+                    string roundTripped = ansi.GetString(bytes);
                     if (roundTripped != text)
                     {
                         int k = 0;
                         while (k < text.Length && k < roundTripped.Length && text[k] == roundTripped[k]) k++;
                         char c = k < text.Length ? text[k] : text[text.Length - 1];
-                        throw new CsvException("Data contains characters that cannot be written to an ascii file (first found is '" +
-                            c + "' with unicode character code " + (short)c + "). Try calling " + functionName + " with argument Encoding as \"UTF-8\" or \"UTF-16\"");
+                        throw new CsvException("Data contains characters that the Windows ANSI code page (" + Files.AnsiCodePage() +
+                            ") lacks (first found is '" + c + "' with unicode character code " + (short)c + "). Try calling " +
+                            functionName + " with argument Encoding as \"UTF-8\" or \"UTF-16\"");
                     }
                     WriteBytes(fileName, new byte[0], bytes, null);
                     return fileName;

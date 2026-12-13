@@ -6,8 +6,8 @@ using System.Text;
 namespace CSVReadWrite.AddIn.Core
 {
     // Reads a file as text, as modCSVReadWrite.bas does with an ADODB.Stream whose CharSet is
-    // one of "us-ascii", "windows-1252", "utf-8" or "utf-16". As ADODB does, the utf-8 and
-    // utf-16 character sets skip a byte order mark; the others decode every byte.
+    // "us-ascii", the Windows ANSI code page's ("ansi" here), "utf-8" or "utf-16". As ADODB does,
+    // the utf-8 and utf-16 character sets skip a byte order mark; the others decode every byte.
     internal sealed class TextSource : IDisposable
     {
         private readonly FileStream _file;
@@ -33,8 +33,8 @@ namespace CSVReadWrite.AddIn.Core
                     // ADODB's us-ascii clears the high bit of each byte; .NET's ASCII gives "?".
                     encoding = new SevenBitEncoding();
                     break;
-                case "windows-1252":
-                    encoding = Encoding.GetEncoding(1252);
+                case "ansi":
+                    encoding = Files.AnsiEncoding();
                     break;
                 case "utf-8":
                     encoding = new UTF8Encoding(false);
@@ -353,8 +353,10 @@ namespace CSVReadWrite.AddIn.Core
                     encoding = "ASCII";
                     return "us-ascii";
                 case "ANSI":
+                    // The Windows ANSI code page, as CSVWrite writes it (and as Notepad and Excel's
+                    // CSV export mean by ANSI): Windows-1252 on Western-locale PCs.
                     encoding = "ANSI";
-                    return "windows-1252";
+                    return "ansi";
                 case "UTF8":
                 case "UTF8NOBOM":
                     encoding = "UTF-8";
@@ -440,6 +442,18 @@ namespace CSVReadWrite.AddIn.Core
                 case 0x800C0016: return "Cannot Lock Request";
                 default: return "Unknown";
             }
+        }
+
+        // The Windows ANSI code page (Encoding.Default is that on .NET Framework), for CSVRead and
+        // CSVWrite's Encoding "ANSI". The test harness can set _ansiCodePage to fake another.
+        internal static int _ansiCodePage;
+        internal static int AnsiCodePage()
+        {
+            return _ansiCodePage != 0 ? _ansiCodePage : Encoding.Default.CodePage;
+        }
+        internal static Encoding AnsiEncoding()
+        {
+            return Encoding.GetEncoding(AnsiCodePage());
         }
 
         // The system's decimal separator, read from the registry as modCSVReadWrite.bas does.

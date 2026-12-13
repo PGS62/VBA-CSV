@@ -184,9 +184,10 @@ End Type
 ' ShowMissingsAs: The value returned for missing fields: empty fields, fields that match MissingStrings, and
 '             the padding added for short lines or when NumRows or NumCols exceed the file's size. Defaults
 '             to Empty; the empty string or `#N/A` are common alternatives.
-' Encoding  : `ASCII`, `ANSI` (meaning `Windows-1252`), `UTF-8` or `UTF-16`. Usually best omitted: CSVRead
-'             recognises UTF-8 and UTF-16 files by their byte order mark and otherwise assumes ANSI. Give
-'             `UTF-8` or `UTF-16` for a file in that encoding that has no byte order mark.
+' Encoding  : `ASCII`, `ANSI`, `UTF-8` or `UTF-16`. `ANSI` means the Windows ANSI code page, which CSVWrite
+'             also uses: `Windows-1252` on Western-locale PCs. Usually best omitted: CSVRead recognises
+'             UTF-8 and UTF-16 files by their byte order mark and otherwise assumes ANSI. Give `UTF-8` or
+'             `UTF-16` for a file in that encoding that has no byte order mark.
 ' DecimalSeparator: The character used as the decimal point in the file's numbers, such as a comma in
 '             `3,14`. Defaults to the Windows regional setting. When it is a comma, comma is not considered
 '             when detecting the Delimiter.
@@ -756,12 +757,11 @@ Private Sub ParseEncoding(FileName As String, ByRef Encoding As Variant, ByRef C
 7                     Encoding = "ASCII"
 8                     CharSet = "us-ascii"
 9                 Case "ANSI"
-                      'Unfortunately "ANSI" is not well defined. See
+                      '"ANSI" means the Windows ANSI code page, as CSVWrite writes it (and as Notepad and Excel's CSV
+                      'export mean by it): Windows-1252 on Western-locale PCs. See
                       'https://stackoverflow.com/questions/701882/what-is-ansi-format
-                      'For a list of the character set names that are known by a system, see the subkeys of
-                      'HKEY_CLASSES_ROOT\MIME\Database\Charset in the Windows Registry.
 10                    Encoding = "ANSI"
-11                    CharSet = "windows-1252"
+11                    CharSet = AnsiCharSet()
 12                Case "UTF8", "UTF8NOBOM"
 13                    Encoding = "UTF-8"
 14                    CharSet = "utf-8"
@@ -3455,9 +3455,9 @@ Private Function SaveTextFile(FileName As String, FileContents As String, Encodi
 41                    For k = 1 To Len(FileContents)
 42                        If Mid$(RoundTripped, k, 1) <> Mid$(FileContents, k, 1) Then Exit For
 43                    Next k
-44                    Throw "Data contains characters that cannot be written to an ascii file (first found is '" & _
-                          Mid$(FileContents, k, 1) & "' with unicode character code " & AscW(Mid$(FileContents, k, 1)) & _
-                          "). Try calling CSVWrite with argument Encoding as ""UTF-8"" or ""UTF-16"""
+44                    Throw "Data contains characters that the Windows ANSI code page (" & CStr(AnsiCodePage()) & _
+                          ") lacks (first found is '" & Mid$(FileContents, k, 1) & "' with unicode character code " & _
+                          AscW(Mid$(FileContents, k, 1)) & "). Try calling CSVWrite with argument Encoding as ""UTF-8"" or ""UTF-16"""
 45                End If
 46                If m_FSO Is Nothing Then Set m_FSO = New Scripting.FileSystemObject
                   Dim ED As String
@@ -3529,6 +3529,58 @@ Private Function SystemDateSeparator()
 4         End If
 5         SystemDateSeparator = Sep
 End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : AnsiCodePage
+' Purpose    : The Windows ANSI code page, such as 1252 on Western-locale PCs: what Encoding "ANSI" means, for CSVRead
+'              and CSVWrite. (CSVWrite's StrConv and FileSystemObject use it without being told.)
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function AnsiCodePage() As Long
+          Static CP As Long
+1         If CP = 0 Then
+              Dim shell As Object
+2             Set shell = CreateObject("WScript.Shell")
+3             CP = CLng(shell.RegRead("HKLM\SYSTEM\CurrentControlSet\Control\Nls\CodePage\ACP"))
+4         End If
+5         AnsiCodePage = CP
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : AnsiCharSet
+' Purpose    : The ADODB.Stream CharSet for the Windows ANSI code page. The common code pages by name (the names under
+'              HKEY_CLASSES_ROOT\MIME\Database\Charset in the registry); for others, the name the registry gives the
+'              code page under HKEY_CLASSES_ROOT\MIME\Database\Codepage. Not that name for all: for 1252 it is
+'              iso-8859-1, a different character set.
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function AnsiCharSet() As String
+          Dim CP As Long
+          Dim Res As String
+          Dim shell As Object
+1         CP = AnsiCodePage()
+2         Select Case CP
+              Case 874, 1250 To 1258
+3                 Res = "windows-" & CStr(CP)
+4             Case 932
+5                 Res = "shift_jis"
+6             Case 936
+7                 Res = "gb2312"
+8             Case 949
+9                 Res = "ks_c_5601-1987"
+10            Case 950
+11                Res = "big5"
+12            Case 65001
+13                Res = "utf-8"
+14            Case Else
+15                Set shell = CreateObject("WScript.Shell")
+16                On Error Resume Next
+17                Res = shell.RegRead("HKCR\MIME\Database\Codepage\" & CStr(CP) & "\WebCharset")
+18                If Res = vbNullString Then Res = shell.RegRead("HKCR\MIME\Database\Codepage\" & CStr(CP) & "\BodyCharset")
+19                On Error GoTo 0
+20                If Res = vbNullString Then Res = "windows-" & CStr(CP)
+21        End Select
+22        AnsiCharSet = Res
+End Function
+
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : SystemDecimalSeparator
 ' Author     : Philip Swannell

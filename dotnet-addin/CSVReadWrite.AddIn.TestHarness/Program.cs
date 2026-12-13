@@ -99,6 +99,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             HeaderRowTests();
             IntelliSenseFileTests();
             WriteDelimiterTests();
+            AnsiCodePageTests();
             StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
@@ -541,6 +542,51 @@ namespace CSVReadWrite.AddIn.TestHarness
             finally
             {
                 Files._sysDecimalSeparator = saved;
+            }
+        }
+
+        // Encoding "ANSI" is the Windows ANSI code page, for CSVRead as for CSVWrite, so text CSVWrite writes
+        // as ANSI reads back with CSVRead's defaults (a file without a byte order mark is read as ANSI).
+        // The code page is faked by setting Files._ansiCodePage.
+        private static void AnsiCodePageTests()
+        {
+            string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "CSVReadWrite.TestHarness");
+            System.IO.Directory.CreateDirectory(folder);
+            string file = System.IO.Path.Combine(folder, "ansi.csv");
+            int saved = Files._ansiCodePage;
+            Func<string, object> read = numRows =>
+            {
+                object hr = null;
+                return CsvReader.CSVRead(file, false, ",", false, "Y-M-D", "", false, 0, 0, 1, int.Parse(numRows), 0,
+                    null, null, null, "", null, "", ref hr, CallContext.Com);
+            };
+            try
+            {
+                foreach (var c in new[] { new { CodePage = 1253, Text = "\u03b1\u03b2\u03b3", Name = "Greek (1253)" },
+                                          new { CodePage = 932, Text = "\u65e5\u672c", Name = "Japanese (932)" } })
+                {
+                    Files._ansiCodePage = c.CodePage;
+                    object data = new object[,] { { "x", c.Text } };
+                    string r = CsvWriter.CSVWrite(data, file, false, null, null, ",", "ANSI", "Unix", null, null, CallContext.Com);
+                    byte[] bytes = System.IO.File.ReadAllBytes(file);
+                    byte[] expected = System.Text.Encoding.GetEncoding(c.CodePage).GetBytes("x," + c.Text + "\n");
+                    Check("ANSI " + c.Name + ": CSVWrite writes the code page", r == file && System.Linq.Enumerable.SequenceEqual(bytes, expected), r);
+                    foreach (string numRows in new[] { "0", "1" })
+                    {
+                        var obs = read(numRows) as object[,];
+                        Check("ANSI " + c.Name + ": CSVRead reads it back" + (numRows == "0" ? "" : ", streamed"),
+                            obs != null && obs.GetLength(1) == 2 && Equals(obs[1, 2], c.Text), Describe(obs));
+                    }
+                }
+                Files._ansiCodePage = 1252;
+                string err = CsvWriter.CSVWrite(new object[,] { { "\u03b1" } }, file, false, null, null, ",", "ANSI", null, null, null, CallContext.Com);
+                Check("ANSI 1252: a character the code page lacks is an error that names it",
+                    err == "#CSVWrite: Data contains characters that the Windows ANSI code page (1252) lacks (first found is '\u03b1' with unicode character code 945). Try calling CSVWrite with argument Encoding as \"UTF-8\" or \"UTF-16\"!", err);
+            }
+            finally
+            {
+                Files._ansiCodePage = saved;
+                try { System.IO.File.Delete(file); } catch (Exception) { }
             }
         }
 
