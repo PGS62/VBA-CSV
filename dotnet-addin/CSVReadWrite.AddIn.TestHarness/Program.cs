@@ -100,6 +100,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             IntelliSenseFileTests();
             WriteDelimiterTests();
             AnsiCodePageTests();
+            ReviewFindingTests();
             StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
@@ -588,6 +589,85 @@ namespace CSVReadWrite.AddIn.TestHarness
                 Files._ansiCodePage = saved;
                 try { System.IO.File.Delete(file); } catch (Exception) { }
             }
+        }
+
+        // The first four findings of the independent review of 2026-12-13, in both readers:
+        // 1. Delimiter FALSE with SkipToRow beyond about half the lines: a false error, or blank lines.
+        // 2. The default DecimalSeparator must apply before the delimiter is inferred, and a Delimiter
+        //    starting with the decimal separator is an error even when that is the system's.
+        // 3. ConvertTypes as an array, with TrueStrings and FalseStrings, gave an error.
+        // 4. ConvertTypes as an array converted the padding (ShowMissingsAs) again.
+        private static void ReviewFindingTests()
+        {
+            string folder = TestFilesFolder();
+            Func<object[,], object> oneBased = pairs =>
+            {
+                var a = Array.CreateInstance(typeof(object), new[] { pairs.GetLength(0), pairs.GetLength(1) }, new[] { 1, 1 });
+                for (int i = 0; i < pairs.GetLength(0); i++)
+                    for (int j = 0; j < pairs.GetLength(1); j++) a.SetValue(pairs[i, j], i + 1, j + 1);
+                return a;
+            };
+            Func<object, object[,], bool> same = (observed, expected) =>
+            {
+                var obs = observed as object[,];
+                bool ok = obs != null && obs.GetLength(0) == expected.GetLength(0) && obs.GetLength(1) == expected.GetLength(1);
+                for (int i = 0; ok && i < expected.GetLength(0); i++)
+                    for (int j = 0; ok && j < expected.GetLength(1); j++)
+                        ok = Equals(obs[i + 1, j + 1], expected[i, j]);
+                return ok;
+            };
+            Func<string, object, object, int, int, object, object, object, string, object> read =
+                (src, ct, delimiter, skipToRow, numRows, trueStrings, falseStrings, showMissingsAs, decimalSeparator) =>
+                {
+                    object hr = null;
+                    return CsvReader.CSVRead(src, ct, delimiter, false, "Y-M-D", "", false, 0, skipToRow, 1, numRows, 0,
+                        trueStrings, falseStrings, null, showMissingsAs, null, decimalSeparator, ref hr, CallContext.Com);
+                };
+            string lines = System.IO.Path.Combine(folder, "test_not_delimited_skiptorow.txt");
+
+            // 1
+            object r = read(lines, false, false, 8, 0, null, null, null, "");
+            Check("Review 1: Delimiter FALSE, SkipToRow 8 of 10 lines", same(r, new object[,] { { "line8" }, { "line9" }, { "line10" } }), Describe(r));
+            r = read(lines, false, false, 8, 2, null, null, null, "");
+            Check("Review 1: Delimiter FALSE, SkipToRow 8, NumRows 2 (streamed)", same(r, new object[,] { { "line8" }, { "line9" } }), Describe(r));
+            r = read("1\n2\n3\n4\n", false, false, 3, 0, null, null, null, "");
+            Check("Review 1: Delimiter FALSE, text, SkipToRow 3 of 4 lines", same(r, new object[,] { { "3" }, { "4" } }), Describe(r));
+
+            // 2
+            string saved = Files.SystemDecimalSeparator();
+            try
+            {
+                Files._sysDecimalSeparator = ",";
+                r = read("1,5;2,5\n3,5;4,5\n", "N", null, 0, 0, null, null, null, "");
+                Check("Review 2: decimal comma PC, DecimalSeparator omitted: delimiter inferred as ;, not ,",
+                    same(r, new object[,] { { 1.5, 2.5 }, { 3.5, 4.5 } }), Describe(r));
+                r = read("1,5;2,5\n", "N", ",", 0, 0, null, null, null, "");
+                Check("Review 2: decimal comma PC, Delimiter , with DecimalSeparator omitted is an error",
+                    Equals(r, "#CSVRead: DecimalSeparator must not be equal to the first character of Delimiter or to a line-feed or carriage-return!"), Describe(r));
+                Files._sysDecimalSeparator = ".";
+                r = read("1.5.2\n", "N", ".", 0, 0, null, null, null, "");
+                Check("Review 2: decimal point PC, Delimiter . with DecimalSeparator omitted is an error",
+                    Equals(r, "#CSVRead: DecimalSeparator must not be equal to the first character of Delimiter or to a line-feed or carriage-return!"), Describe(r));
+            }
+            finally
+            {
+                Files._sysDecimalSeparator = saved;
+            }
+
+            // 3
+            r = read("Yes,No\n", oneBased(new object[,] { { 0.0, "B" } }), null, 0, 0, "Yes", "No", null, "");
+            Check("Review 3: ConvertTypes array with TrueStrings and FalseStrings", same(r, new object[,] { { true, false } }), Describe(r));
+
+            // 4
+            object na = new ErrorValue(2042);
+            r = read("a,b\n1\n", oneBased(new object[,] { { 0.0, "N" } }), null, 0, 0, null, null, na, "");
+            Check("Review 4: ConvertTypes array, ragged, ShowMissingsAs #N/A", same(r, new object[,] { { "a", "b" }, { 1.0, na } }), Describe(r));
+            r = read("a,b\n1,2\n", oneBased(new object[,] { { 0.0, "N" } }), null, 0, 3, null, null, na, "");
+            Check("Review 4: ConvertTypes array, NumRows beyond the file, ShowMissingsAs #N/A",
+                same(r, new object[,] { { "a", "b" }, { 1.0, 2.0 }, { na, na } }), Describe(r));
+            r = read("a,b\nTRUE\n", oneBased(new object[,] { { 0.0, "B" } }), null, 0, 0, null, null, 0.0, "");
+            Check("Review 4: ConvertTypes array, ragged, ShowMissingsAs 0 stays a number",
+                same(r, new object[,] { { "a", "b" }, { true, 0.0 } }), Describe(r));
         }
 
         // The long IntelliSense descriptions come from the README's Documentation section.

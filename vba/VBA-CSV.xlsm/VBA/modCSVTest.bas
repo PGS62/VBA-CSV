@@ -39,7 +39,6 @@ Public Function TempPath() As String
     TempPath = Environ$("TEMP")
 End Function
 
-
 #If HOST_IS_EXCEL Then
 
 Sub RunCSharpTests()
@@ -8208,6 +8207,185 @@ Public Sub Test294(Folder As String)
     Exit Sub
 ErrHandler:
     ReThrow "Test294", Err
+End Sub
+
+'Delimiter FALSE with SkipToRow beyond half the file's lines (8 of 10): the lines from SkipToRow to the end.
+'Gave the error "SkipToLine (8) exceeds the number of lines in the file (3)" (review of 2026-12-13).
+Public Sub Test295(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "Delimiter FALSE, SkipToRow 8 of 10 lines"
+    FileName = "test_not_delimited_skiptorow.txt"
+    Expected = HStack(Array("line8", "line9", "line10"))
+    TestRes = TestCSVRead(295, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, Delimiter:=False, SkipToRow:=8, ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test295", Err
+End Sub
+
+'Streamed read (NumRows > 0) with Delimiter FALSE and SkipToRow 8 of 10 lines: lines 8 and 9. Gave two empty
+'strings (review of 2026-12-13).
+Public Sub Test296(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "Delimiter FALSE, SkipToRow 8, NumRows 2"
+    FileName = "test_not_delimited_skiptorow.txt"
+    Expected = HStack(Array("line8", "line9"))
+    TestRes = TestCSVRead(296, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, Delimiter:=False, SkipToRow:=8, NumRows:=2, ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test296", Err
+End Sub
+
+'Delimiter FALSE on CSV text with SkipToRow 3 of 4 lines: lines 3 and 4. Gave the error "SkipToLine (3)
+'exceeds the number of lines in the file (2)" (review of 2026-12-13).
+Public Sub Test297(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "Delimiter FALSE, text, SkipToRow 3 of 4 lines"
+    FileName = "1" & vbLf & "2" & vbLf & "3" & vbLf & "4" & vbLf
+    Expected = HStack(Array("3", "4"))
+    TestRes = TestCSVRead(297, TestDescription, Expected, FileName, Observed, WhatDiffers, Delimiter:=False, SkipToRow:=3, ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test297", Err
+End Sub
+
+'A Delimiter equal to the Windows decimal separator is an error even when DecimalSeparator is omitted, as when it is
+'given: numbers in the file could not be told from delimiters. Was accepted, so that on a PC whose separator is "."
+'Delimiter "." split 1.5 into two fields (review of 2026-12-13).
+Public Sub Test298(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Dim Sep As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "Delimiter equal to the system decimal separator"
+    Sep = CreateObject("WScript.Shell").RegRead("HKCU\Control Panel\International\sDecimal")
+    FileName = "1" & Sep & "5" & Sep & "2" & vbLf
+    Expected = "#CSVRead: DecimalSeparator must not be equal to the first character of Delimiter or to a line-feed or carriage-return!"
+    TestRes = TestCSVRead(298, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:="N", Delimiter:=Sep, ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test298", Err
+End Sub
+
+'ConvertTypes given as an array, with TrueStrings and FalseStrings. Gave the error "TrueStrings has been provided,
+'but type conversion for Booleans is not switched on for any column" (review of 2026-12-13).
+Public Sub Test299(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "ConvertTypes array with TrueStrings and FalseStrings"
+    FileName = "Yes,No" & vbLf
+    Expected = HStack(True, False)
+    TestRes = TestCSVRead(299, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:=HStack(Array(0), Array("B")), TrueStrings:="Yes", FalseStrings:="No", ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test299", Err
+End Sub
+
+'ConvertTypes given as an array, a ragged file, ShowMissingsAs #N/A: the short row is padded with #N/A. Gave
+'"Type mismatch", as the padding was converted again (review of 2026-12-13).
+Public Sub Test300(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "ConvertTypes array, ragged, ShowMissingsAs #N/A"
+    FileName = "a,b" & vbLf & "1" & vbLf
+    Expected = HStack(Array("a", 1#), Array("b", CVErr(2042)))
+    TestRes = TestCSVRead(300, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:=HStack(Array(0), Array("N")), ShowMissingsAs:=CVErr(2042))
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test300", Err
+End Sub
+
+'ConvertTypes given as an array, NumRows beyond the file, ShowMissingsAs #N/A: the extra row is #N/A. Gave
+'"Type mismatch" (review of 2026-12-13).
+Public Sub Test301(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "ConvertTypes array, NumRows beyond the file, ShowMissingsAs #N/A"
+    FileName = "a,b" & vbLf & "1,2" & vbLf
+    Expected = HStack(Array("a", 1#, CVErr(2042)), Array("b", 2#, CVErr(2042)))
+    TestRes = TestCSVRead(301, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:=HStack(Array(0), Array("N")), NumRows:=3, ShowMissingsAs:=CVErr(2042))
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test301", Err
+End Sub
+
+'ConvertTypes given as an array, a ragged file, ShowMissingsAs 0: the padding is the number 0. Was the string
+'"0", as the padding was converted again (review of 2026-12-13).
+Public Sub Test302(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "ConvertTypes array, ragged, ShowMissingsAs 0"
+    FileName = "a,b" & vbLf & "TRUE" & vbLf
+    Expected = HStack(Array("a", True), Array("b", 0#))
+    TestRes = TestCSVRead(302, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:=HStack(Array(0), Array("B")), ShowMissingsAs:=0)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test302", Err
 End Sub
 
 

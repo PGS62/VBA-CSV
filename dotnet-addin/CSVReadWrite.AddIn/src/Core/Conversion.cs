@@ -358,6 +358,11 @@ namespace CSVReadWrite.AddIn.Core
                     string std = StandardiseCT(ctI);
                     // So that the DateFormat given is parsed for column-by-column conversion
                     if (std.IndexOf('D') >= 0) f.ShowDatesAsDates = true;
+                    // And these so that TrueStrings and FalseStrings are allowed (and checked) when any
+                    // column converts Booleans, and the Excel errors' strings are checked against
+                    // MissingStrings when any converts errors.
+                    if (std.IndexOf('B') >= 0) f.ShowBooleansAsBooleans = true;
+                    if (std.IndexOf('E') >= 0) f.ShowErrorsAsErrors = true;
                     if (colIdentifier is string && headerRowNum == 0) throw new CsvException(errHeaderRowNum);
                     ctDict.Add(key, std);
                 }

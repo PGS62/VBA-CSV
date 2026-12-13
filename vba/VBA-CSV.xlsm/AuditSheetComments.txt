@@ -1,4 +1,6 @@
 ﻿Version	Date	Time	Author	Comment
+289	13-Dec-2026	18:19	Philip Swannell	Tests added in release 288 now pass.
+288	13-Dec-2026	17:35	Philip Swannell	Added currently failing tests to test the following bugs found by an agent review:<LF>Delimiter FALSE with SkipToRow past the middle of the file gives a false "exceeds the number of lines" error, or blank rows when NumRows is also given.<LF>On a PC whose decimal separator is a comma, an omitted DecimalSeparator doesn't stop comma being guessed as the delimiter. On a German PC that can turn "1.5" into 15. I checked this one in the code.<LF>ConvertTypes as an array combined with TrueStrings or FalseStrings always gives an error. I checked this one in the code.<LF>ConvertTypes as an array converts padding cells again, which gives "Type mismatch" when ShowMissingsAs is #N/A.
 287	13-Dec-2026	11:21	Philip Swannell	ANSI now means the windows ansi code page for both reading and writing.
 286	13-Dec-2026	10:54	Philip Swannell	Fixed test failures caused by corrupted VBA code (thanks to incorrect encoding of .bas files).
 285	13-Dec-2026	10:25	Philip Swannell	Changes giving improved behaviour when the Windows decimal separator is comma.

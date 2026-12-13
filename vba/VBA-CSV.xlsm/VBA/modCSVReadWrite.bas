@@ -316,6 +316,11 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 12            EstNumChars = EstimateNumChars(FileSize, CStr(Encoding))
 13        End If
 
+          'DecimalSeparator defaults to the system's before the delimiter is inferred, since InferDelimiter skips it
+          '(so that where it is a comma, comma is not taken as the delimiter).
+          SysDecimalSeparator = SystemDecimalSeparator()
+          If DecimalSeparator = vbNullString Then DecimalSeparator = SysDecimalSeparator
+
 14        If VarType(Delimiter) = vbBoolean Then
 15            If Not Delimiter Then
 16                NotDelimited = True
@@ -336,15 +341,15 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 31            Throw Err_Delimiter
 32        End If
 
-33        SysDecimalSeparator = SystemDecimalSeparator()
-34        If DecimalSeparator = vbNullString Then DecimalSeparator = SysDecimalSeparator
 35        AscSeparator = Asc(DecimalSeparator)
 
 36        If DecimalSeparator = SysDecimalSeparator Then
 37            SepStandard = True
 38        ElseIf Len(DecimalSeparator) <> 1 Then
 39            Throw Err_Seps1
-40        ElseIf DecimalSeparator = strDelimiter Or DecimalSeparator = vbLf Or DecimalSeparator = vbCr Then
+          End If
+          'Whether or not DecimalSeparator is the system's: numbers in the file could not be told from delimiters
+40        If DecimalSeparator = strDelimiter Or DecimalSeparator = vbLf Or DecimalSeparator = vbCr Then
 41            Throw Err_Seps2
 42        End If
 
@@ -499,8 +504,10 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 139           Throw "Assertion failed"
 140       End If
           
+          'With ConvertTypes an array, the padding is done after the column-by-column conversion below, so that it isn't
+          'converted itself.
 141       If Ragged Then
-142           If Not ShowMissingsAsEmpty Then
+142           If Not ShowMissingsAsEmpty And Not ColByColFormatting Then
 143               For i = 1 + Adj To NumRowsInReturn + Adj
 144                   For j = 1 + Adj To NumColsInReturn + Adj
 145                       If IsEmpty(ReturnArray(i, j)) Then
@@ -517,7 +524,7 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 156       End If
 
 157       If Not Ragged Then
-158           If Not ShowMissingsAsEmpty Then
+158           If Not ShowMissingsAsEmpty And Not ColByColFormatting Then
 159               If NumColsInReturn > NumColsPopulated Then
 160                   For i = 1 + Adj To NumRowsInReturn + Adj
 161                       For j = NumColsPopulated + 1 + Adj To NumColsInReturn + Adj
@@ -625,6 +632,14 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 226                   End If
 227               Next i
 228           Next j
+              'The padding, deferred from above: the cells not populated from the file are still Empty.
+              If Not ShowMissingsAsEmpty Then
+                  For i = 1 + Adj To NumRowsInReturn + Adj
+                      For j = 1 + Adj To NumColsInReturn + Adj
+                          If IsEmpty(ReturnArray(i, j)) Then ReturnArray(i, j) = ShowMissingsAs
+                      Next j
+                  Next i
+              End If
 229       End If
 
           'Debug.Print "CSVRead: Parse=" & Format$(t1 - T0, "0.000") & "s  Convert=" & Format$(t2 - t1, "0.000") & "s  Total=" & Format$(Timer - T0, "0.000") & "s" 'Diagnostic - commented out
@@ -985,6 +1000,10 @@ Private Sub ParseConvertTypes(ByVal ConvertTypes As Variant, ByRef ShowNumbersAs
 63                CT = StandardiseCT(CT)
                   'Need this line to ensure that we parse the DateFormat provided when doing Col-by-col type conversion
 64                If InStr(CT, "D") > 0 Then ShowDatesAsDates = True
+                  'And these so that TrueStrings and FalseStrings are allowed (and checked) when any column converts
+                  'Booleans, and the Excel errors' strings are checked against MissingStrings when any converts errors.
+                  If InStr(CT, "B") > 0 Then ShowBooleansAsBooleans = True
+                  If InStr(CT, "E") > 0 Then ShowErrorsAsErrors = True
 65                If VarType(ColIdentifier) = vbString Then
 66                    If HeaderRowNum = 0 Then
 67                        Throw Err_HeaderRowNum
@@ -3050,6 +3069,7 @@ Private Function ParseTextFile(FileNameOrContents As String, isFile As Boolean, 
           Dim Lengths() As Long
           Dim MSLIA As Long
           Dim NumLinesFound As Long
+          Dim NumLinesInFile As Long
           Dim PosCR As Long
           Dim PosLF As Long
           Dim ReturnArray() As String
@@ -3159,12 +3179,18 @@ Private Function ParseTextFile(FileNameOrContents As String, isFile As Boolean, 
 80            End If
 81        Loop
          
-82        If SkipToLine > NumLinesFound Then
+          'Once SkipToLine is reached, NumLinesFound counts only the lines from there on.
+          If HaveReachedSkipToLine Then
+              NumLinesInFile = SkipToLine - 1 + NumLinesFound
+          Else
+              NumLinesInFile = NumLinesFound
+          End If
+82        If SkipToLine > NumLinesInFile Then
 83            If NumLinesToReturn = 0 Then 'Attempting to read from SkipToLine to the end of the file, but that would _
                                             be zero or a negative number of rows. So throw an error.
                                    
 84                Throw "SkipToLine (" & CStr(SkipToLine) & ") exceeds the number of lines in the file (" & _
-                      CStr(NumLinesFound) & ")"
+                      CStr(NumLinesInFile) & ")"
 85            Else
                   'Attempting to read a set number of rows, function will return an array of null strings
 86                NumLinesFound = 0

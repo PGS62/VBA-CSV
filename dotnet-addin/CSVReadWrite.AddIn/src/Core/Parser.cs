@@ -1065,12 +1065,14 @@ namespace CSVReadWrite.AddIn.Core
                 }
             }
 
-            if (skipToLine > numLinesFound)
+            // Once SkipToLine is reached, numLinesFound counts only the lines from there on.
+            int numLinesInFile = haveReachedSkipToLine ? skipToLine - 1 + numLinesFound : numLinesFound;
+            if (skipToLine > numLinesInFile)
             {
                 if (numLinesToReturn == 0)
                 {
                     throw new CsvException("SkipToLine (" + skipToLine + ") exceeds the number of lines in the file (" +
-                        numLinesFound + ")");
+                        numLinesInFile + ")");
                 }
                 numLinesFound = 0;
             }

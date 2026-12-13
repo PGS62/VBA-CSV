@@ -1,7 +1,9 @@
 ﻿Address	Formula
 C2	=TestFolder()
-C3	"=IF(OR(LEFT(INDEX(Tests[FileName],RowNo),4)=""http"",ISNUMBER(SEARCH("","",INDEX(Tests[FileName],RowNo))),ISNUMBER(SEARCH(CHAR(10),INDEX(Tests[FileName],RowNo)))),INDEX(Tests[FileName],RowNo),Folder&INDEX(Tests[FileName],RowNo))"
+C3	"=LET(FN,INDEX(Tests[FileName],RowNo),
+IF(REGEXTEST(FN,""[,\n↵]|^http""),SUBSTITUTE(FN,""↵"",CHAR(10)),Folder&FN))"
 C5	=MATCH(TestNo,Tests[TestNo],0)
+AC5	=unpack(INDEX(Tests[ConvertTypes],RowNo))
 B7	=B13
 E7	=E13
 F7	=F13
@@ -21,8 +23,9 @@ S7	=S13
 T7	=T13
 U7	=U13
 V7	=V13
-W7:W307	"=fill("" "",ROWS(Tests[TestNo])+7,1)"
-AB12	"=IF(INDEX(Tests[HeaderRowNum],RowNo)=0,""#Not requested!"",CSVRead(FileName,
+W7	=W13
+X7:X315	"=fill("" "",ROWS(Tests[TestNo])+7,1)"
+AC12	"=IF(INDEX(Tests[HeaderRowNum],RowNo)=0,""#Not requested!"",CSVRead(FileName,
 FALSE,
 INDEX(Tests[Delimiter],RowNo),
 INDEX(Tests[IgnoreRepeated],RowNo),
@@ -40,10 +43,10 @@ INDEX(Tests[NumCols],RowNo),
 ""I'm missing!"",
 INDEX(Tests[Encoding],RowNo),
 INDEX(Tests[DecimalSeparator],RowNo)))"
-X13	"=""VBA code for Test""&TestNo"
-AB13	"=ROWS(CallToCSVRead#)&"" x ""&COLUMNS(CallToCSVRead#)"
+Y13	"=""VBA code for Test""&TestNo"
+AC13	"=ROWS(CallToCSVRead#)&"" x ""&COLUMNS(CallToCSVRead#)"
 B14	=FileSize(Folder&[@FileName])
-X14:X41	"=GenerateTestCode(TestNo,
+Y14:Y38	"=GenerateTestCode(TestNo,
 INDEX(Tests[FileName],RowNo),
 CallToCSVRead#,
 unpack(INDEX(Tests[ConvertTypes],RowNo)),
@@ -62,12 +65,12 @@ INDEX(Tests[FalseStrings],RowNo),
 INDEX(Tests[MissingStrings],RowNo),
 INDEX(Tests[Encoding],RowNo),
 INDEX(Tests[DecimalSeparator],RowNo),HeaderRow#)"
-Y14:Y59	"{=""""}"
-Z14	"=IF(Test!Implementation=""VBA"",
+Z14:Z59	"{=""""}"
+AA14:AA23	"=IF(Test!Implementation=""VBA"",
 CSVRead(FileName,FALSE,FALSE,,,,,,,,,,,,,,INDEX(Tests[Encoding],RowNo)),
 CSVRead_DNA(FileName,FALSE,FALSE,,,,,,,,,,,,,,INDEX(Tests[Encoding],RowNo)))"
-AA14	"=fill("" "",ROWS(Z14#),1)"
-AB14	"=IF(Test!Implementation=""VBA"",CSVRead(FileName,
+AB14:AB23	"=fill("" "",ROWS(AA14#),1)"
+AC14:AC16	"=IF(Test!Implementation=""VBA"",CSVRead(FileName,
 unpack(INDEX(Tests[ConvertTypes],RowNo)),
 INDEX(Tests[Delimiter],RowNo),
 INDEX(Tests[IgnoreRepeated],RowNo),
@@ -82,7 +85,7 @@ INDEX(Tests[NumCols],RowNo),
 INDEX(Tests[TrueStrings],RowNo),
 INDEX(Tests[FalseStrings],RowNo),
 INDEX(Tests[MissingStrings],RowNo),
-""I'm missing!"",
+INDEX(Tests[ShowMissingsAs],RowNo),
 INDEX(Tests[Encoding],RowNo),
 INDEX(Tests[DecimalSeparator],RowNo)),
 CSVRead_DNA(FileName,
@@ -100,7 +103,7 @@ INDEX(Tests[NumCols],RowNo),
 INDEX(Tests[TrueStrings],RowNo),
 INDEX(Tests[FalseStrings],RowNo),
 INDEX(Tests[MissingStrings],RowNo),
-""I'm missing!"",
+INDEX(Tests[ShowMissingsAs],RowNo),
 INDEX(Tests[Encoding],RowNo),
 INDEX(Tests[DecimalSeparator],RowNo)))"
 B15	=FileSize(Folder&[@FileName])
@@ -205,17 +208,11 @@ B112	=FileSize(Folder&[@FileName])
 B113	=FileSize(Folder&[@FileName])
 B114	=FileSize(Folder&[@FileName])
 B115	=FileSize(Folder&[@FileName])
-E115	"=SUBSTITUTE(E113,""ISO8601"",[@DateFormat])"
 B116	=FileSize(Folder&[@FileName])
-E116	"=SUBSTITUTE(E114,""ISO8601"",[@DateFormat])"
 B117	=FileSize(Folder&[@FileName])
-E117	"=SUBSTITUTE(E113,""ISO8601"",[@DateFormat])"
 B118	=FileSize(Folder&[@FileName])
-E118	"=SUBSTITUTE(E114,""ISO8601"",[@DateFormat])"
 B119	=FileSize(Folder&[@FileName])
-E119	"=SUBSTITUTE(E113,""ISO8601"",[@DateFormat])"
 B120	=FileSize(Folder&[@FileName])
-E120	"=SUBSTITUTE(E114,""ISO8601"",[@DateFormat])"
 B121	=FileSize(Folder&[@FileName])
 B122	=FileSize(Folder&[@FileName])
 B123	=FileSize(Folder&[@FileName])
@@ -293,8 +290,6 @@ B197	=FileSize(Folder&[@FileName])
 B198	=FileSize(Folder&[@FileName])
 B199	=FileSize(Folder&[@FileName])
 B200	=FileSize(Folder&[@FileName])
-E201	"=CSVWrite(SEQUENCE(10),,,,,,,""windows"")"
-E202	"=CSVWrite(SEQUENCE(6,3),,,,,,,""windows"")"
 B203	=FileSize(Folder&[@FileName])
 B204	=FileSize(Folder&[@FileName])
 B205	=FileSize(Folder&[@FileName])
@@ -397,3 +392,7 @@ B305	=FileSize(Folder&[@FileName])
 F305	"=""0,N""&CHAR(10)&""foo,N"""
 B306	=FileSize(Folder&[@FileName])
 B307	=FileSize(Folder&[@FileName])
+B308	=FileSize(Folder&[@FileName])
+B309	=FileSize(Folder&[@FileName])
+T313	=NA()
+T314	=NA()

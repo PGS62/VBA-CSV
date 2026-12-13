@@ -114,6 +114,11 @@ namespace CSVReadWrite.AddIn.Core
                 estNumChars = Files.EstimateNumChars(fileSize, (string)encoding);
             }
 
+            // DecimalSeparator defaults to the system's before the delimiter is inferred, since
+            // InferDelimiter skips it (so that where it is a comma, comma is not taken as the delimiter).
+            string sysDecimalSeparator = Files.SystemDecimalSeparator();
+            if (decimalSeparator.Length == 0) decimalSeparator = sysDecimalSeparator;
+
             bool notDelimited = false;
             string strDelimiter = "";
             if (delimiter is bool)
@@ -137,17 +142,13 @@ namespace CSVReadWrite.AddIn.Core
                 throw new CsvException(errDelimiter);
             }
 
-            string sysDecimalSeparator = Files.SystemDecimalSeparator();
-            if (decimalSeparator.Length == 0) decimalSeparator = sysDecimalSeparator;
-            if (decimalSeparator == sysDecimalSeparator)
-            {
-                // The system's own separator needs no checks.
-            }
-            else if (decimalSeparator.Length != 1)
+            if (decimalSeparator != sysDecimalSeparator && decimalSeparator.Length != 1)
             {
                 throw new CsvException(errSeps1);
             }
-            else if (decimalSeparator == strDelimiter || decimalSeparator == "\n" || decimalSeparator == "\r")
+            // Whether or not DecimalSeparator is the system's: numbers in the file could not be told
+            // from delimiters.
+            if (decimalSeparator == strDelimiter || decimalSeparator == "\n" || decimalSeparator == "\r")
             {
                 throw new CsvException(errSeps2);
             }
@@ -359,9 +360,12 @@ namespace CSVReadWrite.AddIn.Core
             int numRowsPopulated = pr.NumRowsFound;
             int numColsPopulated = pr.NumColsFound - sk + 1;
 
+            // With ConvertTypes an array, the padding is done after the column-by-column conversion
+            // below, so that it isn't converted itself.
+            bool padNow = !showMissingsAsEmpty && !colByColFormatting;
             if (pr.Ragged)
             {
-                if (!showMissingsAsEmpty)
+                if (padNow)
                 {
                     for (int i = 1 + adj; i <= numRowsInReturn + adj; i++)
                         for (int j = 1 + adj; j <= numColsInReturn + adj; j++)
@@ -373,7 +377,7 @@ namespace CSVReadWrite.AddIn.Core
                     headerRow = hr;
                 }
             }
-            else if (!showMissingsAsEmpty)
+            else if (padNow)
             {
                 if (numColsInReturn > numColsPopulated)
                 {
@@ -457,6 +461,13 @@ namespace CSVReadWrite.AddIn.Core
                             ret[i + adj, j + adj] = Conversion.ConvertField(field, field.Length, CountQuotes(field), colSettings);
                         }
                     }
+                }
+                // The padding, deferred from above: the cells not populated from the file are still null.
+                if (!showMissingsAsEmpty)
+                {
+                    for (int i = 1 + adj; i <= numRowsInReturn + adj; i++)
+                        for (int j = 1 + adj; j <= numColsInReturn + adj; j++)
+                            if (ret[i, j] == null) ret[i, j] = showMissingsAs;
                 }
             }
 

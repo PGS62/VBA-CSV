@@ -39,7 +39,7 @@ Function GenerateTestCode(TestNo As Long, FileName As String, ExpectedReturn As 
     Res = Res & vbLf & Indent & "On Error GoTo ErrHandler"
     
     Res = Res & vbLf & _
-        Indent & "TestDescription = """ & Replace(Replace(Replace(Replace(Replace(Replace(FileName, vbCrLf, "<CRLF>"), """", "DQ"), vbLf, "<LF>"), vbCr, "<CR>"), "_", " "), ".csv", vbNullString) & """"
+        Indent & "TestDescription = """ & Replace(Replace(Replace(Replace(Replace(Replace(Replace(FileName, vbCrLf, "<CRLF>"), """", "DQ"), vbLf, "<LF>"), vbCr, "<CR>"), "_", " "), ".csv", vbNullString), ChrW(8629), "<LF>") & """"
     
     If Not IsArray(ExpectedReturn) Then
         LitteralExpected = ElementToVBALiteral(ExpectedReturn)
@@ -196,6 +196,7 @@ Function ElementToVBALiteral(x As Variant) As String
                 x = Replace(x, """", """""")
                 x = Replace(x, vbCrLf, """ & vbCrLf & """)
                 x = Replace(x, vbLf, """ & vbLf & """)
+                x = Replace(x, ChrW(8629), """ & vbLf & """)
                 x = Replace(x, vbCr, """ & vbCr & """)
                 x = Replace(x, vbTab, """ & vbTab & """)
                 ElementToVBALiteral = """" & x & """"
