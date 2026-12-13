@@ -1,4 +1,6 @@
 ﻿Version	Date	Time	Author	Comment
+283	13-Dec-2026	09:00	Philip Swannell	Populated FileSize column on worksheet Test.
+282	13-Dec-2026	08:57	Philip Swannell	Populated the Notes column on worksheet Test. Thanks Claude.
 281	13-Dec-2026	08:34	Philip Swannell	Added test 292 - tests that contents that header row always comes back as strings, even with column-by-column ConvertTypes.
 280	12-Dec-2026	19:59	Philip Swannell	Tests 290 & 291 now pass for C# code.
 279	12-Dec-2026	19:51	Philip Swannell	Added tests 290 and 291 concerning handling of MissingStrings when ConvertTypes is FALSE. Currently pass on VBA, fail on C#.
