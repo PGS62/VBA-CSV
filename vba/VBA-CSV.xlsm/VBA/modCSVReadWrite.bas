@@ -889,7 +889,7 @@ Private Sub ParseConvertTypes(ByVal ConvertTypes As Variant, ByRef ShowNumbersAs
           Const Err_BadColumnIdentifier As String = "Column identifiers in the left column (or top row) of " & _
               "ConvertTypes must be strings or non-negative whole numbers"
           Const Err_BadCT As String = "Type Conversion given in bottom row (or right column) of ConvertTypes must be " & _
-              "Booleans or strings containing letters NDBETQ"
+              "Booleans or strings containing letters NDBETQK"
           Const Err_ConvertTypes As String = "ConvertTypes must be a Boolean, a string with allowed letters ""NDBETQK"" or an array"
           Const Err_HeaderRowNum As String = "ConvertTypes specifies columns by their header (instead of by number), " & _
               "but HeaderRowNum has not been specified"
@@ -1015,10 +1015,10 @@ Private Sub ParseCTString(ByVal ConvertTypes As String, ByRef ShowNumbersAsNumbe
           ByRef ShowDatesAsDates As Boolean, ByRef ShowBooleansAsBooleans As Boolean, _
           ByRef ShowErrorsAsErrors As Boolean, ByRef ConvertQuoted As Boolean, ByRef KeepQuotes As Boolean, ByRef TrimFields As Boolean)
 
-          Const Err_ConvertTypes As String = "ConvertTypes must be Boolean or string with allowed letters NDBETQ. " & _
+          Const Err_ConvertTypes As String = "ConvertTypes must be Boolean or string with allowed letters NDBETQK. " & _
               """N"" show numbers as numbers, ""D"" show dates as dates, ""B"" show Booleans " & _
               "as Booleans, ""E"" show Excel errors as errors, ""T"" to trim leading and trailing " & _
-              "spaces from fields, ""Q"" rules NDBE apply even to quoted fields, TRUE = ""NDB"" " & _
+              "spaces from fields, ""Q"" rules NDBE apply even to quoted fields, ""K"" keep quotes on quoted fields, TRUE = ""NDB"" " & _
               "(convert unquoted numbers, dates and Booleans), FALSE = no conversion"
           Const Err_Quoted As String = "ConvertTypes is incorrect, ""Q"" indicates that conversion should apply even to " & _
               "quoted fields, but none of ""N"", ""D"", ""B"" or ""E"" are present to indicate which type conversion to apply"

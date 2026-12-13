@@ -4330,7 +4330,7 @@ Public Sub Test160(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test bad inputs"
     FileName = "test_bad_inputs.csv"
-    Expected = "#CSVRead: ConvertTypes must be Boolean or string with allowed letters NDBETQ. ""N"" show numbers as numbers, ""D"" show dates as dates, ""B"" show Booleans as Booleans, ""E"" show Excel errors as errors, ""T"" to trim leading and trailing spaces from fields, ""Q"" rules NDBE apply even to quoted fields, TRUE = ""NDB"" (convert unquoted numbers, dates and Booleans), FALSE = no conversion Found unrecognised character 'X'!"
+    Expected = "#CSVRead: ConvertTypes must be Boolean or string with allowed letters NDBETQK. ""N"" show numbers as numbers, ""D"" show dates as dates, ""B"" show Booleans as Booleans, ""E"" show Excel errors as errors, ""T"" to trim leading and trailing spaces from fields, ""Q"" rules NDBE apply even to quoted fields, ""K"" keep quotes on quoted fields, TRUE = ""NDB"" (convert unquoted numbers, dates and Booleans), FALSE = no conversion Found unrecognised character 'X'!"
     TestRes = TestCSVRead(160, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:="XYZ", _
         IgnoreEmptyLines:=False, _
@@ -4699,7 +4699,7 @@ Public Sub Test173(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test column-by-column"
     FileName = "test_column-by-column.csv"
-    Expected = "#CSVRead: Type Conversion given in bottom row (or right column) of ConvertTypes must be Booleans or strings containing letters NDBETQ but ConvertTypes(2,2) is string ""XX""!"
+    Expected = "#CSVRead: Type Conversion given in bottom row (or right column) of ConvertTypes must be Booleans or strings containing letters NDBETQK but ConvertTypes(2,2) is string ""XX""!"
     TestRes = TestCSVRead(173, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=HStack(Array(0#, False), Array(2#, "XX"), Array(3#, "B"), Array(4#, "D")), _
         IgnoreEmptyLines:=False, _
@@ -4722,7 +4722,7 @@ Public Sub Test174(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test column-by-column"
     FileName = "test_column-by-column.csv"
-    Expected = "#CSVRead: Type Conversion given in bottom row (or right column) of ConvertTypes must be Booleans or strings containing letters NDBETQ but ConvertTypes(2,1) is of type Error!"
+    Expected = "#CSVRead: Type Conversion given in bottom row (or right column) of ConvertTypes must be Booleans or strings containing letters NDBETQK but ConvertTypes(2,1) is of type Error!"
     TestRes = TestCSVRead(174, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=HStack(Array(3#, CVErr(2007)), Array(4#, "D"), Array(5#, "E")), _
         IgnoreEmptyLines:=False, _

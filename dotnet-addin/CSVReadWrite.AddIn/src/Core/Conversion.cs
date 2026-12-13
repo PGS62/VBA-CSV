@@ -206,10 +206,10 @@ namespace CSVReadWrite.AddIn.Core
         // Port of ParseCTString.
         internal static void ParseCTString(string convertTypes, ref CTFlags f)
         {
-            const string errConvertTypes = "ConvertTypes must be Boolean or string with allowed letters NDBETQ. " +
+            const string errConvertTypes = "ConvertTypes must be Boolean or string with allowed letters NDBETQK. " +
                 "\"N\" show numbers as numbers, \"D\" show dates as dates, \"B\" show Booleans " +
                 "as Booleans, \"E\" show Excel errors as errors, \"T\" to trim leading and trailing " +
-                "spaces from fields, \"Q\" rules NDBE apply even to quoted fields, TRUE = \"NDB\" " +
+                "spaces from fields, \"Q\" rules NDBE apply even to quoted fields, \"K\" keep quotes on quoted fields, TRUE = \"NDB\" " +
                 "(convert unquoted numbers, dates and Booleans), FALSE = no conversion";
             const string errQuoted = "ConvertTypes is incorrect, \"Q\" indicates that conversion should apply even to " +
                 "quoted fields, but none of \"N\", \"D\", \"B\" or \"E\" are present to indicate which type conversion to apply";
@@ -261,7 +261,7 @@ namespace CSVReadWrite.AddIn.Core
             const string errBadColumnIdentifier = "Column identifiers in the left column (or top row) of " +
                 "ConvertTypes must be strings or non-negative whole numbers";
             const string errBadCT = "Type Conversion given in bottom row (or right column) of ConvertTypes must be " +
-                "Booleans or strings containing letters NDBETQ";
+                "Booleans or strings containing letters NDBETQK";
             const string errConvertTypes = "ConvertTypes must be a Boolean, a string with allowed letters \"NDBETQK\" or an array";
             const string errHeaderRowNum = "ConvertTypes specifies columns by their header (instead of by number), " +
                 "but HeaderRowNum has not been specified";

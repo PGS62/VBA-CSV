@@ -15,7 +15,13 @@ Function CodeToRegister(FunctionName, Description As String, ArgDescs)
 
     On Error GoTo ErrHandler
 
-    If Len(Description) > 255 Then Throw "Description " & CStr(i) & " is of length " & CStr(Len(Description)) & " but must be of length 255 or less."
+    'The Function Wizard shows plain text: drop the backticks that mark code in the source text
+    '(MarkdownHelp and HelpForVBE keep them).
+    Dim PlainDescription As String
+    Dim PlainArgDesc As String
+    PlainDescription = Replace(Description, "`", vbNullString)
+
+    If Len(PlainDescription) > 255 Then Throw "Description is of length " & CStr(Len(PlainDescription)) & " but must be of length 255 or less."
     
     code = code & "' " & String(119, "-") & vbLf
     code = code & "' Procedure  : Register" & FunctionName & vbLf
@@ -24,15 +30,16 @@ Function CodeToRegister(FunctionName, Description As String, ArgDescs)
     code = code & "' " & String(119, "-") & vbLf
 
     code = code & "Public Sub Register" & FunctionName & "()" & vbLf
-    code = code & "    Const Description As String = " & InsertBreaksInStringLiteral(DQ & Replace(Description, DQ, DQ & DQ) & DQ, 34) & vbLf
+    code = code & "    Const Description As String = " & InsertBreaksInStringLiteral(DQ & Replace(PlainDescription, DQ, DQ & DQ) & DQ, 34) & vbLf
     code = code & "    Dim " & "ArgDescs() As String" & vbLf & vbLf
     code = code & "    On Error GoTo ErrHandler" & vbLf & vbLf
     
     code = code & "    ReDim " & "ArgDescs(" & CStr(LBound(ArgDescs, 1)) & " To " & CStr(UBound(ArgDescs, 1)) & ")" & vbLf
 
     For i = LBound(ArgDescs, 1) To UBound(ArgDescs, 1)
-        If Len(ArgDescs(i, 1)) > 255 Then Throw "ArgDescs element " & CStr(i) & " is of length " & CStr(Len(ArgDescs(i, 1))) & " but must be of length 255 or less."
-        code = code & "    " & "ArgDescs(" & CStr(i) & ") = " & InsertBreaksInStringLiteral(DQ & Replace(ArgDescs(i, 1), DQ, DQ & DQ) & DQ, IIf(i < 10, 18, 19)) & vbLf
+        PlainArgDesc = Replace(ArgDescs(i, 1), "`", vbNullString)
+        If Len(PlainArgDesc) > 255 Then Throw "ArgDescs element " & CStr(i) & " is of length " & CStr(Len(PlainArgDesc)) & " but must be of length 255 or less."
+        code = code & "    " & "ArgDescs(" & CStr(i) & ") = " & InsertBreaksInStringLiteral(DQ & Replace(PlainArgDesc, DQ, DQ & DQ) & DQ, IIf(i < 10, 18, 19)) & vbLf
     Next i
 
     code = code & "    If Application.Name = ""Microsoft Excel"" Then" & vbLf
@@ -352,7 +359,8 @@ Function CSharp(FunctionName As String, ArgNames, ArgDescriptions, Optional Allo
 
     For i = 1 To NumArgs
         If Len(ArgNames(LBound(ArgNames, 1) + i - 1, LBound(ArgNames, 2))) = 0 Then Throw "ArgNames element " & CStr(i) & " is empty"
-        Escaped = ArgDescriptions(LBound(ArgDescriptions, 1) + i - 1, LBound(ArgDescriptions, 2))
+        'Plain text for the Function Wizard: no Markdown backticks
+        Escaped = Replace(ArgDescriptions(LBound(ArgDescriptions, 1) + i - 1, LBound(ArgDescriptions, 2)), "`", vbNullString)
         If Len(Escaped) > 255 Then
             Throw "ArgDescriptions element " & CStr(i) & " is of length " & CStr(Len(Escaped)) & _
                 " but must be of length 255 or less."
