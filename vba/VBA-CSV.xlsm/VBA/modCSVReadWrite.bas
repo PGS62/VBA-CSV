@@ -3275,10 +3275,14 @@ End Function
 '             With `TRUE` or `FALSE`, double quotes within strings are doubled.
 ' DateFormat: The format for dates without a time, as a VBA `Format` string. Defaults to `yyyy-mm-dd`, which
 '             `ISO` also means. Dates with a time use DateTimeFormat.
-' DateTimeFormat: The format for dates with a time, as a VBA `Format` string. Defaults to `ISO`, meaning
-'             `yyyy-mm-ddThh:mm:ss`. `ISOZ` adds the PC's current offset from UTC, such as `+01:00`,
-'             without converting the times, so the offset is wrong for datetimes in the other
-'             daylight-saving period.
+' DateTimeFormat: The format for dates with a time. Defaults to `ISO`, which writes `yyyy-mm-ddThh:mm:ss`,
+'             plus the milliseconds if they aren't zero, as in `2021-08-23T08:47:20.920`. `ISOZ` is the
+'             same, followed by the PC's offset from UTC at the time CSVWrite runs, such as `+01:00` for
+'             British summer time. That one offset is added to every date and time, and the times aren't
+'             converted. So if you write in July, a January time also gets `+01:00`, although Britain is
+'             then on UTC. Otherwise, a VBA `Format` string, such as `dd-mmm-yyyy hh:mm`. For fractions of
+'             a second, put `.0`, `.00` or `.000` after `ss`, as in `yyyy-mm-dd hh:mm:ss.000`. Those digits
+'             are written correctly, though VBA's own `Format` writes them as zeros.
 ' Delimiter : The string that separates fields. Defaults to a comma, or to a semicolon where the Windows
 '             decimal separator is a comma. It may have several characters, but cannot start with a double
 '             quote, line feed or carriage return.
@@ -4827,9 +4831,9 @@ Public Sub RegisterCSVWrite()
 5         ArgDescs(3) = "TRUE (the default) quotes all strings; FALSE only strings containing Delimiter, a double quote " & _
                         "or a line break; ""Raw"" none, so the file may not be valid CSV. Other values are never quoted."
 6         ArgDescs(4) = "The format for dates without a time, as a VBA Format string. Defaults to yyyy-mm-dd."
-7         ArgDescs(5) = "The format for dates with a time: ISO (the default, yyyy-mm-ddThh:mm:ss), ISOZ (adds the PC's " & _
-                        "current offset from UTC, which may be wrong for other daylight-saving periods), or a VBA Format " & _
-                        "string."
+7         ArgDescs(5) = "The format for dates with a time: ISO (the default, yyyy-mm-ddThh:mm:ss, with .000 if the " & _
+                        "milliseconds aren't zero), ISOZ (ISO plus the PC's current offset from UTC, added to every " & _
+                        "date), or a VBA Format string, such as yyyy-mm-dd hh:mm:ss.000."
 8         ArgDescs(6) = "The delimiter, a comma by default, or a semicolon if the Windows decimal separator is a comma; " & _
                         "it may have several characters. Numbers are written with that separator, so the delimiter cannot " & _
                         "start with it."
