@@ -3365,8 +3365,9 @@ Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
 28        End Select
 
 29        If TypeOf Data Is Range Then
-              'Preserve elements of type Date by using .Value, not .Value2
-30            Data = Data.value
+              'Preserve elements of type Date by using .Value, not .Value2, but not the Currency elements .Value
+              'gives for some currency formats - see RangeValueForWrite
+30            Data = RangeValueForWrite(Data)
 31        End If
 32        Select Case NumDimensions(Data)
               Case 0
@@ -3412,6 +3413,42 @@ Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
 65        Exit Function
 ErrHandler:
 66        CSVWrite = ReThrow("CSVWrite", Err, m_ErrorStyle = es_ReturnString)
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : RangeValueForWrite
+' Purpose    : Returns R.Value, so that cells holding dates are Dates, except that cells which .Value returns as
+'              Currency (as it does for some currency number formats, such as pounds sterling) take their value from
+'              .Value2 instead: Currency has only four decimal places, so 1.23456789 would be written as 1.2346.
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function RangeValueForWrite(R As Variant) As Variant
+          Dim GotValue2 As Boolean
+          Dim i As Long
+          Dim j As Long
+          Dim Result As Variant
+          Dim Value2 As Variant
+
+1         On Error GoTo ErrHandler
+2         Result = R.value
+3         If IsArray(Result) Then
+4             For i = LBound(Result, 1) To UBound(Result, 1)
+5                 For j = LBound(Result, 2) To UBound(Result, 2)
+6                     If VarType(Result(i, j)) = vbCurrency Then
+7                         If Not GotValue2 Then
+8                             Value2 = R.Value2
+9                             GotValue2 = True
+10                        End If
+11                        Result(i, j) = Value2(i, j)
+12                    End If
+13                Next j
+14            Next i
+15        ElseIf VarType(Result) = vbCurrency Then
+16            Result = R.Value2
+17        End If
+18        RangeValueForWrite = Result
+19        Exit Function
+ErrHandler:
+20        ReThrow "RangeValueForWrite", Err
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------

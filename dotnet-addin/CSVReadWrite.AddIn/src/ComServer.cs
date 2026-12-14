@@ -85,8 +85,9 @@ namespace CSVReadWrite.AddIn
         public string CSVWrite(object Data, string FileName, object QuoteAllStrings, string DateFormat,
             string DateTimeFormat, string Delimiter, string Encoding, string EOL, string TrueString, string FalseString)
         {
-            // A Range's Value rather than Value2, as the VBA reads it, so cells holding dates stay dates.
-            object data = IsOmitted(Data) ? null : FromVba(RangeToValue(Data, "Value"));
+            // A Range's Value rather than Value2, as the VBA reads it, so cells holding dates stay dates
+            // (but not its Currency cells: see RangeValueForWrite).
+            object data = IsOmitted(Data) ? null : FromVba(RangeValueForWrite(Data));
             return CsvWriter.CSVWrite(data, FileName,
                 IsOmitted(QuoteAllStrings) ? (object)true : FromVba(QuoteAllStrings),
                 DateFormat, DateTimeFormat, Delimiter, Encoding, EOL, TrueString, FalseString, CallContext.Com);
@@ -192,6 +193,36 @@ namespace CSVReadWrite.AddIn
             {
                 return value;
             }
+        }
+
+        // For CSVWrite: a Range's Value, so that cells holding dates are dates, except that cells which
+        // Value gives as Currency (as it does for some currency number formats, such as pounds sterling)
+        // take Value2's Double instead: Currency has only four decimal places, so 1.23456789 would be
+        // written as 1.2346. (Currency arrives as System.Decimal; Range.Value never gives VT_DECIMAL.)
+        // Value2 is read only if a Currency cell is found. As modCSVReadWrite.bas's RangeValueForWrite.
+        // Anything that isn't a Range is returned unchanged, as by RangeToValue.
+        internal static object RangeValueForWrite(object range)
+        {
+            object value = RangeToValue(range, "Value");
+            if (ReferenceEquals(value, range)) return value;
+            object[,] array = value as object[,];
+            if (array != null)
+            {
+                object[,] value2 = null;
+                for (int i = array.GetLowerBound(0); i <= array.GetUpperBound(0); i++)
+                {
+                    for (int j = array.GetLowerBound(1); j <= array.GetUpperBound(1); j++)
+                    {
+                        if (array[i, j] is decimal)
+                        {
+                            if (value2 == null) value2 = (object[,])RangeToValue(range, "Value2");
+                            array[i, j] = value2[i, j];
+                        }
+                    }
+                }
+                return array;
+            }
+            return value is decimal ? RangeToValue(range, "Value2") : value;
         }
 
         // The core's results for VBA: zero-based arrays rebased to 1-based, as modCSVReadWrite.bas

@@ -156,7 +156,8 @@ namespace CSVReadWrite.AddIn
         }
 
         // A range's Value (not Value2), read through Excel's object model as the VBA function's
-        // Range argument is, so that cells formatted as dates stay dates. Errors arrive as Int32
+        // Range argument is, so that cells formatted as dates stay dates (but Currency cells take
+        // Value2: see ComServer.RangeValueForWrite). Errors arrive as Int32
         // 0x800A0000 | code, as through COM. (Of a reference with several areas, the first, as
         // Range.Value.) The address is built here: the C API's xlfReftext is only for macro-type
         // functions, and CSVWrite_DNA isn't one.
@@ -177,8 +178,7 @@ namespace CSVReadWrite.AddIn
                 object worksheets = Get(workbook, "Worksheets", toRelease);
                 object worksheet = Get(worksheets, "Item", toRelease, worksheetName);
                 object range = Get(worksheet, "Range", toRelease, address);
-                object value = range.GetType().InvokeMember("Value", System.Reflection.BindingFlags.GetProperty, null, range, null);
-                return ComServer.FromVba(value);
+                return ComServer.FromVba(ComServer.RangeValueForWrite(range));
             }
             finally
             {

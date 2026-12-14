@@ -85,11 +85,11 @@
 ,"✕","✖",,"Data",True,,,,",",,"Unix","","y","#CSVWrite: TrueString contains a carriage return character (ascii 13), which is not permitted!","#CSVWrite_DNA: TrueString contains a carriage return character (ascii 13), which is not permitted!","#CSVWrite: TrueString contains a carriage return character (ascii 13), which is not permitted!","#CSVWrite_DNA: TrueString contains a carriage return character (ascii 13), which is not permitted!",True,True
 ,"✗","✘",,"Data",True,,,,",",,"Unix","xxx","""sdfvsdfv","#CSVWrite: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!","#CSVWrite_DNA: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!","#CSVWrite: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!","#CSVWrite_DNA: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!",True,True
 ,,,,"Data",True,,,,",",,"Unix","xxx","sdfv""sdf","#CSVWrite: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!","#CSVWrite_DNA: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!","#CSVWrite: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!","#CSVWrite_DNA: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!",True,True
-,,,,"Data",True,,,,",",,"Unix","xxx","sadfsdf""sdfv""","#CSVWrite: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!","#CSVWrite_DNA: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!","#CSVWrite: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!","#CSVWrite_DNA: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!",True,True
-,,,,"Data",True,,,,",",,"Unix","xxx","1","#CSVWrite: Got '1' as FalseString but that's not valid because it represents a number!","#CSVWrite_DNA: Got '1' as FalseString but that's not valid because it represents a number!","#CSVWrite: Got '1' as FalseString but that's not valid because it represents a number!","#CSVWrite_DNA: Got '1' as FalseString but that's not valid because it represents a number!",True,True
-,,,,"Data",True,,,,",",,"Unix","xxx","1e6","#CSVWrite: Got '1e6' as FalseString but that's not valid because it represents a number!","#CSVWrite_DNA: Got '1e6' as FalseString but that's not valid because it represents a number!","#CSVWrite: Got '1e6' as FalseString but that's not valid because it represents a number!","#CSVWrite_DNA: Got '1e6' as FalseString but that's not valid because it represents a number!",True,True
-,,,,"Data",True,,,,",",,"Unix","xxx","-1","#CSVWrite: Got '-1' as FalseString but that's not valid because it represents a number!","#CSVWrite_DNA: Got '-1' as FalseString but that's not valid because it represents a number!","#CSVWrite: Got '-1' as FalseString but that's not valid because it represents a number!","#CSVWrite_DNA: Got '-1' as FalseString but that's not valid because it represents a number!",True,True
-,,,,"Data",True,,,,",",,"Unix","xxx","2/2/2","""a"",""b""
+,"Data5",,,"Data",True,,,,",",,"Unix","xxx","sadfsdf""sdfv""","#CSVWrite: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!","#CSVWrite_DNA: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!","#CSVWrite: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!","#CSVWrite_DNA: When FalseString contains any double quote characters they must be at the start, the end and nowhere else!",True,True
+,"Dollar","Pound",,"Data",True,,,,",",,"Unix","xxx","1","#CSVWrite: Got '1' as FalseString but that's not valid because it represents a number!","#CSVWrite_DNA: Got '1' as FalseString but that's not valid because it represents a number!","#CSVWrite: Got '1' as FalseString but that's not valid because it represents a number!","#CSVWrite_DNA: Got '1' as FalseString but that's not valid because it represents a number!",True,True
+,9.29255065962014,47.8984,,"Data",True,,,,",",,"Unix","xxx","1e6","#CSVWrite: Got '1e6' as FalseString but that's not valid because it represents a number!","#CSVWrite_DNA: Got '1e6' as FalseString but that's not valid because it represents a number!","#CSVWrite: Got '1e6' as FalseString but that's not valid because it represents a number!","#CSVWrite_DNA: Got '1e6' as FalseString but that's not valid because it represents a number!",True,True
+,81.8450173343692,80.6508,,"Data",True,,,,",",,"Unix","xxx","-1","#CSVWrite: Got '-1' as FalseString but that's not valid because it represents a number!","#CSVWrite_DNA: Got '-1' as FalseString but that's not valid because it represents a number!","#CSVWrite: Got '-1' as FalseString but that's not valid because it represents a number!","#CSVWrite_DNA: Got '-1' as FalseString but that's not valid because it represents a number!",True,True
+,84.1521684022186,31.6059,,"Data",True,,,,",",,"Unix","xxx","2/2/2","""a"",""b""
 1,xxx
 3,2/2/2
 ","""a"",""b""
@@ -102,7 +102,7 @@
 1,xxx
 3,2/2/2
 ",True,True
-,,,,"Data",True,,,,",",,"Unix","xxx","2 2 2","""a"",""b""
+,66.6158607277275,21.5428,,"Data",True,,,,",",,"Unix","xxx","2 2 2","""a"",""b""
 1,xxx
 3,2 2 2
 ","""a"",""b""
@@ -116,13 +116,13 @@
 3,2 2 2
 ",True,True
 ,,,,"Data",True,,,,",",,"Unix","xxx","2 feb 2002","#CSVWrite: Got '2 feb 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '2 feb 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite: Got '2 feb 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '2 feb 2002' as FalseString but that's not valid because it represents a date!",True,True
-,,,,"Data",True,,,,",",,"Unix","xxx","
+,"Data6",,,"Data",True,,,,",",,"Unix","xxx","
 ","#CSVWrite: FalseString contains a line feed character (ascii 10), which is not permitted!","#CSVWrite_DNA: FalseString contains a line feed character (ascii 10), which is not permitted!","#CSVWrite: FalseString contains a line feed character (ascii 10), which is not permitted!","#CSVWrite_DNA: FalseString contains a line feed character (ascii 10), which is not permitted!",True,True
-,,,,"Data",True,,,,",",,"Unix","xxx","","#CSVWrite: FalseString contains a carriage return character (ascii 13), which is not permitted!","#CSVWrite_DNA: FalseString contains a carriage return character (ascii 13), which is not permitted!","#CSVWrite: FalseString contains a carriage return character (ascii 13), which is not permitted!","#CSVWrite_DNA: FalseString contains a carriage return character (ascii 13), which is not permitted!",True,True
-,,,,"Data",True,,,,",",,"Unix","xxx","31 12 2002","#CSVWrite: Got '31 12 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '31 12 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite: Got '31 12 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '31 12 2002' as FalseString but that's not valid because it represents a date!",True,True
-,,,,"Data",True,,,,",",,"Unix","xxx","12 31 2002","#CSVWrite: Got '12 31 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '12 31 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite: Got '12 31 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '12 31 2002' as FalseString but that's not valid because it represents a date!",True,True
-,,,,"Data",True,,,,",",,"Unix","xxx","2002 12 31","#CSVWrite: Got '2002 12 31' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '2002 12 31' as FalseString but that's not valid because it represents a date!","#CSVWrite: Got '2002 12 31' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '2002 12 31' as FalseString but that's not valid because it represents a date!",True,True
-,,,,"Data",True,,,,",",,"Unix","xxx","2002 31 12","""a"",""b""
+,"Dollar","Pound",,"Data",True,,,,",",,"Unix","xxx","","#CSVWrite: FalseString contains a carriage return character (ascii 13), which is not permitted!","#CSVWrite_DNA: FalseString contains a carriage return character (ascii 13), which is not permitted!","#CSVWrite: FalseString contains a carriage return character (ascii 13), which is not permitted!","#CSVWrite_DNA: FalseString contains a carriage return character (ascii 13), which is not permitted!",True,True
+,9.29255065962014,47.8983621509107,,"Data",True,,,,",",,"Unix","xxx","31 12 2002","#CSVWrite: Got '31 12 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '31 12 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite: Got '31 12 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '31 12 2002' as FalseString but that's not valid because it represents a date!",True,True
+,81.8450173343692,80.6507974290144,,"Data",True,,,,",",,"Unix","xxx","12 31 2002","#CSVWrite: Got '12 31 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '12 31 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite: Got '12 31 2002' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '12 31 2002' as FalseString but that's not valid because it represents a date!",True,True
+,84.1521684022186,31.6058505013727,,"Data",True,,,,",",,"Unix","xxx","2002 12 31","#CSVWrite: Got '2002 12 31' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '2002 12 31' as FalseString but that's not valid because it represents a date!","#CSVWrite: Got '2002 12 31' as FalseString but that's not valid because it represents a date!","#CSVWrite_DNA: Got '2002 12 31' as FalseString but that's not valid because it represents a date!",True,True
+,66.6158607277275,21.5427669813569,,"Data",True,,,,",",,"Unix","xxx","2002 31 12","""a"",""b""
 1,xxx
 3,2002 31 12
 ","""a"",""b""
@@ -275,3 +275,24 @@ False,Ba,r
 ✗,✘
 ",True,True
 ,,,,"Data",,,,,",",,,,,"#CSVWrite: QuoteAllStrings must be TRUE (quote all strings in Data), FALSE (quote only strings containing delimiter, double quote, line feed or carriage return) or ""Raw"" (no strings are not quoted)!","#CSVWrite_DNA: QuoteAllStrings must be TRUE (quote all strings in Data), FALSE (quote only strings containing delimiter, double quote, line feed or carriage return) or ""Raw"" (no strings are not quoted)!","#CSVWrite: QuoteAllStrings must be TRUE (quote all strings in Data), FALSE (quote only strings containing delimiter, double quote, line feed or carriage return) or ""Raw"" (no strings are not quoted)!","#CSVWrite_DNA: QuoteAllStrings must be TRUE (quote all strings in Data), FALSE (quote only strings containing delimiter, double quote, line feed or carriage return) or ""Raw"" (no strings are not quoted)!",True,True
+,,,,"Data5",True,,,,,,,"True","False","""Dollar"",""Pound""
+9.29255065962014,47.8983621509107
+81.8450173343692,80.6507974290144
+84.1521684022186,31.6058505013727
+66.6158607277275,21.5427669813569
+","""Dollar"",""Pound""
+9.29255065962014,47.8983621509107
+81.8450173343692,80.6507974290144
+84.1521684022186,31.6058505013727
+66.6158607277275,21.5427669813569
+","""Dollar"",""Pound""
+9.29255065962014,47.8983621509107
+81.8450173343692,80.6507974290144
+84.1521684022186,31.6058505013727
+66.6158607277275,21.5427669813569
+","""Dollar"",""Pound""
+9.29255065962014,47.8983621509107
+81.8450173343692,80.6507974290144
+84.1521684022186,31.6058505013727
+66.6158607277275,21.5427669813569
+",True,True
