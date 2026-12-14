@@ -8624,5 +8624,396 @@ ErrHandler:
     Err.Raise ErrNum, , "#Test311: " & ErrDesc & "!"
 End Sub
 
+'CSVWrite of Decimal values (as ADO returns SQL DECIMAL columns): written in full, without trailing zeros, with the
+'Windows decimal separator. The VBA refused them ("Cannot convert variant of type Decimal to String") and the C#
+'add-in wrote them as Currency, to four decimal places (review of 2026-12-13).
+Public Sub Test312(Unused As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Dim DS As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "CSVWrite Decimal values"
+    DS = Mid$(CStr(1.5), 2, 1) 'The Windows decimal separator, which CDec reads and CSVWrite writes numbers with
+    Observed = CSVWriteImpl(Array(CDec(Replace("1.23456789", ".", DS)), CDec("12345678901234567890"), _
+        CDec(Replace("1.5", ".", DS)), CDec(Replace("1.50", ".", DS)), CDec(Replace("-12345.6789", ".", DS)), _
+        CDec("79228162514264337593543950335")), Delimiter:=vbTab, EOL:=vbLf)
+    Expected = Replace("1.23456789" & vbLf & "12345678901234567890" & vbLf & "1.5" & vbLf & "1.5" & vbLf & _
+        "-12345.6789" & vbLf & "79228162514264337593543950335" & vbLf, ".", DS)
+    TestRes = TestCSVWriteText(312, TestDescription, CStr(Expected), CStr(Observed), WhatDiffers)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test312", Err
+End Sub
+
+'SkipToCol given as a header containing non-ASCII characters, in a UTF-8 file without a BOM, with Encoding "UTF-8".
+'The header was looked up in the file read without the Encoding argument, so as ANSI, and wasn't found (review of
+'2026-12-13).
+Public Sub Test313(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Dim Grosse As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "SkipToCol as non-ASCII header, UTF-8 without BOM"
+    Grosse = "Gr" & ChrW(246) & ChrW(223) & "e"
+    FileName = "test_header_utf8_nobom.csv"
+    Expected = HStack(Array(Grosse, "1", "2"), Array("Farbe", "rot", "gr" & ChrW(252) & "n"))
+    TestRes = TestCSVRead(313, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, Delimiter:=",", _
+        SkipToCol:=Grosse, Encoding:="UTF-8", ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test313", Err
+End Sub
+
+'NumCols given as a header containing non-ASCII characters, in a UTF-8 file without a BOM, with Encoding "UTF-8"
+'(as Test313, for NumCols).
+Public Sub Test314(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Dim Grosse As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "NumCols as non-ASCII header, UTF-8 without BOM"
+    Grosse = "Gr" & ChrW(246) & ChrW(223) & "e"
+    FileName = "test_header_utf8_nobom.csv"
+    Expected = HStack(Array("Name", "A", "B"), Array(Grosse, "1", "2"))
+    TestRes = TestCSVRead(314, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, Delimiter:=",", _
+        NumCols:=Grosse, Encoding:="UTF-8", ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test314", Err
+End Sub
+
+'Bad input: ConvertTypes E with MissingStrings "#N/A" and ShowMissingsAs omitted: "#N/A" would be both an error and
+'missing. Gave "Type mismatch" (the message was built with CStr of an error value) instead of saying so (review of
+'2026-12-13).
+Public Sub Test315(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "E with MissingStrings #N/A, ShowMissingsAs omitted"
+    Expected = "#CSVRead: There is a conflicting definition of what the string '#N/A' should be converted to, both the Error value '#N/A' and the Empty value '' have been specified. Please check the TrueStrings, FalseStrings and MissingStrings arguments!"
+    FileName = "a,#N/A" & vbLf
+    TestRes = TestCSVRead(315, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:="E", _
+        Delimiter:=",", MissingStrings:="#N/A", ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test315", Err
+End Sub
+
+'Bad input: DecimalSeparator "," with Delimiter ",;", whose first character it is. Was accepted: the check compared
+'DecimalSeparator with the whole Delimiter, though the message says "first character" (review of 2026-12-13).
+Public Sub Test316(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "DecimalSeparator equal to first character of Delimiter"
+    Expected = "#CSVRead: DecimalSeparator must not be equal to the first character of Delimiter or to a line-feed or carriage-return!"
+    FileName = "1,;2" & vbLf
+    TestRes = TestCSVRead(316, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:="N", _
+        Delimiter:=",;", DecimalSeparator:=",", ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test316", Err
+End Sub
+
+'Bad input: Comment a lone carriage return. Was accepted: the check looked for CR+LF, though the message says carriage
+'return (review of 2026-12-13).
+Public Sub Test317(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "Comment is a carriage return"
+    Expected = "#CSVRead: Comment must not contain double-quote, line feed or carriage return!"
+    FileName = "a,b" & vbLf
+    TestRes = TestCSVRead(317, TestDescription, Expected, FileName, Observed, WhatDiffers, Delimiter:=",", _
+        Comment:=vbCr, ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test317", Err
+End Sub
+
+'ConvertTypes E with MissingStrings "#N/A" and ShowMissingsAs #N/A: both map "#N/A" to the same error value, which is
+'no conflict. The VBA compared the two error values with = and gave "Type mismatch" (review of 2026-12-13).
+Public Sub Test318(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "E with MissingStrings #N/A and ShowMissingsAs #N/A"
+    Expected = HStack(Array(CVErr(2042)), Array("x"))
+    FileName = "#N/A,x" & vbLf
+    TestRes = TestCSVRead(318, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:="E", _
+        Delimiter:=",", MissingStrings:="#N/A", ShowMissingsAs:=CVErr(2042))
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test318", Err
+End Sub
+
+'MissingStrings "NA,NA" (a repeated string) with ShowMissingsAs #N/A: no conflict. The VBA compared the two error
+'values with = and gave "Type mismatch" (review of 2026-12-13).
+Public Sub Test319(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "MissingStrings repeated, ShowMissingsAs #N/A"
+    Expected = HStack(Array(CVErr(2042)), Array("x"))
+    FileName = "NA,x" & vbLf
+    TestRes = TestCSVRead(319, TestDescription, Expected, FileName, Observed, WhatDiffers, Delimiter:=",", _
+        MissingStrings:="NA,NA", ShowMissingsAs:=CVErr(2042))
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test319", Err
+End Sub
+
+'CSVWrite of error values that aren't Excel's (CVErr(5), and a Missing argument stored in an array): written as
+'empty fields, as the VBA always has. The C# add-in wrote them as large negative numbers (review of 2026-12-13).
+Public Sub Test320(Unused As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Dim Data(1 To 1, 1 To 3) As Variant
+
+    On Error GoTo ErrHandler
+    TestDescription = "CSVWrite non-Excel error values"
+    Data(1, 1) = CVErr(5)
+    Data(1, 2) = MissingArgument()
+    Data(1, 3) = CVErr(2042)
+    Observed = CSVWriteImpl(Data, Delimiter:=vbTab, EOL:=vbLf)
+    Expected = vbTab & vbTab & "#N/A" & vbLf
+    TestRes = TestCSVWriteText(320, TestDescription, CStr(Expected), CStr(Observed), WhatDiffers)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test320", Err
+End Sub
+
+'A URL whose scheme is in upper case ("HTTPS://") is downloaded, as one in lower case is. Was taken to be CSV text
+'(review of 2026-12-13). Needs an internet connection, as Test170.
+Public Sub Test321(Folder As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Const Rest As String = "raw.githubusercontent.com/fivethirtyeight/data/master/airline-safety/airline-safety.csv"
+
+    On Error GoTo ErrHandler
+    TestDescription = "URL with upper-case scheme"
+    Expected = CSVReadImpl("https://" & Rest, False, ",", ShowMissingsAs:=Empty)
+    TestRes = TestCSVRead(321, TestDescription, Expected, "HTTPS://" & Rest, Observed, WhatDiffers, Delimiter:=",", _
+        ShowMissingsAs:=Empty)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test321", Err
+End Sub
+
+'CSVWrite of an empty array (VBA's Array()) returns "". Gave "Subscript out of range" (review of 2026-12-13).
+Public Sub Test322(Unused As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "CSVWrite empty array"
+    Observed = CSVWriteImpl(Array(), Delimiter:=vbTab, EOL:=vbLf)
+    Expected = ""
+    TestRes = TestCSVWriteText(322, TestDescription, CStr(Expected), CStr(Observed), WhatDiffers)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test322", Err
+End Sub
+
+'CSVWrite with DateTimeFormat ISO writes milliseconds, when, rounded to the nearest millisecond, they aren't zero; and
+'a date within half a millisecond of midnight (here from adding 1/24 to midnight 24 times) is a date without a time,
+'as the C# add-in already wrote it. Wrote whole seconds only, and the VBA wrote the near-midnight date with a time.
+Public Sub Test323(Unused As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Dim d As Date
+    Dim i As Long
+    Dim NearMidnight As Date
+    Dim t As Date
+
+    On Error GoTo ErrHandler
+    TestDescription = "CSVWrite ISO with milliseconds"
+    d = DateSerial(2021, 8, 23)
+    t = d + TimeSerial(8, 47, 20)
+    NearMidnight = d
+    For i = 1 To 24
+        NearMidnight = NearMidnight + 1 / 24
+    Next i
+    If CDbl(NearMidnight) = Int(CDbl(NearMidnight)) Then Err.Raise vbObjectError + 1, , "NearMidnight should not be a whole number"
+    Observed = CSVWriteImpl(Array(t + 0.92 / 86400, t, t + 0.005 / 86400, t + 0.9996 / 86400, t + 0.0004 / 86400, _
+        NearMidnight, d), DateTimeFormat:="ISO", Delimiter:=vbTab, EOL:=vbLf)
+    Expected = "2021-08-23T08:47:20.920" & vbLf & "2021-08-23T08:47:20" & vbLf & "2021-08-23T08:47:20.005" & vbLf & _
+        "2021-08-23T08:47:21" & vbLf & "2021-08-23T08:47:20" & vbLf & "2021-08-24" & vbLf & "2021-08-23" & vbLf
+    TestRes = TestCSVWriteText(323, TestDescription, CStr(Expected), CStr(Observed), WhatDiffers)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test323", Err
+End Sub
+
+'CSVWrite with DateTimeFormat ISOZ writes milliseconds before the offset from UTC (the PC's current offset, taken
+'from CSVWrite of a time in whole seconds). Wrote whole seconds only.
+Public Sub Test324(Unused As String)
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Dim Offset As String
+    Dim t As Date
+
+    On Error GoTo ErrHandler
+    TestDescription = "CSVWrite ISOZ with milliseconds"
+    t = DateSerial(2021, 8, 23) + TimeSerial(8, 47, 20)
+    Offset = CSVWriteImpl(Array(t), DateTimeFormat:="ISOZ", Delimiter:=vbTab, EOL:=vbLf)
+    Offset = Mid$(Offset, 20, Len(Offset) - 20) 'Such as +01:00, or Z
+    Observed = CSVWriteImpl(Array(t + 0.92 / 86400), DateTimeFormat:="ISOZ", Delimiter:=vbTab, EOL:=vbLf)
+    Expected = "2021-08-23T08:47:20.920" & Offset & vbLf
+    TestRes = TestCSVWriteText(324, TestDescription, CStr(Expected), CStr(Observed), WhatDiffers)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test324", Err
+End Sub
+
+'CSVWrite with DateTimeFormat ISO and ISOZ on a PC whose time separator is a point (the test sets the Windows time
+'format to use it while it runs, then restores it): ISO 8601 needs colons whatever the PC's settings. Format$ reads ":"
+'as the time separator, so the times (and the ISOZ offset) were written with points (review of 2026-12-13).
+Public Sub Test325(Unused As String)
+    Dim ErrDesc As String
+    Dim ErrNum As Long
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Dim Flipped As Boolean
+    Dim OldTimeFormat As String
+    Dim Offset As String
+    Dim t As Date
+
+    On Error GoTo ErrHandler
+    TestDescription = "CSVWrite ISO and ISOZ with a point as time separator"
+    t = DateSerial(2021, 8, 23) + TimeSerial(8, 47, 20)
+    Offset = CSVWriteImpl(Array(t), DateTimeFormat:="ISOZ", Delimiter:=vbTab, EOL:=vbLf)
+    Offset = Mid$(Offset, 20, Len(Offset) - 20) 'Such as +01:00, or Z
+    SetTimeSeparator ".", OldTimeFormat
+    Flipped = True
+    Observed = CSVWriteImpl(Array(t), DateTimeFormat:="ISO", Delimiter:=vbTab, EOL:=vbLf) & _
+        CSVWriteImpl(Array(t + 0.92 / 86400), DateTimeFormat:="ISOZ", Delimiter:=vbTab, EOL:=vbLf)
+    Flipped = False
+    RestoreTimeFormat OldTimeFormat
+    Expected = "2021-08-23T08:47:20" & vbLf & "2021-08-23T08:47:20.920" & Offset & vbLf
+    TestRes = TestCSVWriteText(325, TestDescription, CStr(Expected), CStr(Observed), WhatDiffers)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ErrNum = Err.Number
+    ErrDesc = Err.Description
+    If Flipped Then RestoreTimeFormat OldTimeFormat
+    Err.Raise ErrNum, , "#Test325: " & ErrDesc & "!"
+End Sub
+
+'For tests of CSVWrite: whether the text CSVWrite returned is as expected; if not, WhatDiffers says how, with line
+'feeds shown as <LF> and tabs as <TAB>.
+Private Function TestCSVWriteText(TestNo As Long, TestDescription As String, Expected As String, Observed As String, _
+    ByRef WhatDiffers As String) As Boolean
+    Debug.Print "Running test " & CStr(TestNo)
+    WhatDiffers = vbNullString
+    If Observed = Expected Then
+        TestCSVWriteText = True
+    Else
+        WhatDiffers = "Test " & CStr(TestNo) & " " & TestDescription & " FAILED, expected '" & ShowControls(Expected) & _
+            "' but CSVWrite returned '" & ShowControls(Observed) & "'"
+    End If
+End Function
+
+Private Function ShowControls(s As String) As String
+    ShowControls = Replace(Replace(Replace(s, vbCr, "<CR>"), vbLf, "<LF>"), vbTab, "<TAB>")
+End Function
+
+'Returns a Missing value (an omitted optional argument), to store in an array.
+Private Function MissingArgument(Optional x As Variant) As Variant
+    MissingArgument = x
+End Function
+
 
 

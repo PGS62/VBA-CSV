@@ -161,19 +161,26 @@ namespace CSVReadWrite.AddIn
             {
                 int code;
                 if (TryGetErrorCode((int)element, out code)) return new ErrorValue(code);
+                // A Missing value stored in an array: an error value, but not Excel's (CSVWrite
+                // writes it as "", as the VBA does).
+                if ((int)element == DISP_E_PARAMNOTFOUND) return new ErrorValue(-1);
             }
+            // The same, as .NET's COM interop delivers it from a VBA array (VT_ERROR
+            // DISP_E_PARAMNOTFOUND becomes System.Reflection.Missing).
+            if (element is System.Reflection.Missing) return new ErrorValue(-1);
             var nested = element as System.Array;
             if (nested != null && nested.GetType().GetElementType() == typeof(object)) ErrorsInArray(nested);
             return element;
         }
 
-        // A CVErr arrives as an Int32 0x800A0000 | code. A genuine Long of that value (around
-        // -2146826200) is not a realistic collision.
+        // A CVErr(code) arrives as an Int32 0x800A0000 | code, for any code from 0 to 65535, not
+        // only Excel's (such as CVErr(5)). A genuine Long of that value (-2146828288 to
+        // -2146762753) is not a realistic collision.
         private static bool TryGetErrorCode(int value, out int code)
         {
             uint u = unchecked((uint)value);
             code = (int)(u & 0xFFFF);
-            return (u & 0xFFFF0000u) == 0x800A0000u && code >= 2000 && code <= 2100;
+            return (u & 0xFFFF0000u) == 0x800A0000u;
         }
 
         // A Range arrives as a COM object; use its Value2. Other COM objects (with no Value2

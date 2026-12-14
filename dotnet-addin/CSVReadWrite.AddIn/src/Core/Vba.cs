@@ -74,9 +74,6 @@ namespace CSVReadWrite.AddIn.Core
         [System.Runtime.InteropServices.DllImport("oleaut32.dll", ExactSpelling = true)]
         private static extern int VarBstrFromR4(float fltIn, int lcid, uint dwFlags, out IntPtr pbstrOut);
 
-        [System.Runtime.InteropServices.DllImport("oleaut32.dll", ExactSpelling = true)]
-        private static extern int VarBstrFromCy(long cyIn, int lcid, uint dwFlags, out IntPtr pbstrOut);
-
         private static string TakeBstr(int hr, IntPtr bstr)
         {
             if (hr != 0) return null;
@@ -90,7 +87,7 @@ namespace CSVReadWrite.AddIn.Core
             }
         }
 
-        // VBA's CStr of a Double, Single and Currency (15, 7 and up to 4 decimal places).
+        // VBA's CStr of a Double and Single (15 and 7 significant digits).
         internal static string CStr(double d)
         {
             IntPtr b;
@@ -101,12 +98,6 @@ namespace CSVReadWrite.AddIn.Core
         {
             IntPtr b;
             return TakeBstr(VarBstrFromR4(f, LOCALE_USER_DEFAULT, 0, out b), b);
-        }
-
-        internal static string CStrCurrency(decimal c)
-        {
-            IntPtr b;
-            return TakeBstr(VarBstrFromCy(decimal.ToOACurrency(c), LOCALE_USER_DEFAULT, 0, out b), b);
         }
 
         // A VARIANT holding a Date (VT_DATE): its OLE date double, passed as it is.
@@ -185,6 +176,30 @@ namespace CSVReadWrite.AddIn.Core
             if (x is ErrorValue) throw new CsvException("Type mismatch");
             if (x is VbaDate) return Convert.ToString(DateTime.FromOADate(((VbaDate)x).Value), CultureInfo.CurrentCulture);
             return Convert.ToString(x, CultureInfo.CurrentCulture);
+        }
+
+        // An Excel error value's text, as CSVWrite writes it (MakeEncoder's dictionary); "" for
+        // other codes.
+        internal static string ErrorText(int code)
+        {
+            switch (code)
+            {
+                case 2000: return "#NULL!";
+                case 2007: return "#DIV/0!";
+                case 2015: return "#VALUE!";
+                case 2023: return "#REF!";
+                case 2029: return "#NAME?";
+                case 2036: return "#NUM!";
+                case 2042: return "#N/A";
+                case 2043: return "#GETTING_DATA!";
+                case 2045: return "#SPILL!";
+                case 2046: return "#CONNECT!";
+                case 2047: return "#BLOCKED!";
+                case 2048: return "#UNKNOWN!";
+                case 2049: return "#FIELD!";
+                case 2050: return "#CALC!";
+                default: return "";
+            }
         }
 
         // VBA's TypeName, for the types the core can meet.

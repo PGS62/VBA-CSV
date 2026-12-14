@@ -281,8 +281,9 @@ namespace CSVReadWrite.AddIn.Core
             if (fileName.IndexOf('\r') >= 0) return SourceType.String;
             if (Vba.Mid(fileName, 2, 2) == ":\\") return SourceType.File;
             if (Vba.Left(fileName, 2) == "\\\\") return SourceType.File;
-            if (Vba.Left(fileName, 8) == "https://") return SourceType.URL;
-            if (Vba.Left(fileName, 7) == "http://") return SourceType.URL;
+            // A URL's scheme is case-insensitive
+            if (fileName.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return SourceType.URL;
+            if (fileName.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) return SourceType.URL;
             // Neither a file with a path, a URL nor CSV text: a file in the current directory?
             if (fileName.Length < 1000 && FileExists(fileName)) return SourceType.File;
             return SourceType.String;

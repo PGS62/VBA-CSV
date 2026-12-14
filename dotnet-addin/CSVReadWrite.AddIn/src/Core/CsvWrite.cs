@@ -63,14 +63,23 @@ namespace CSVReadWrite.AddIn.Core
             // Not the null string: that would make the output depend on the Windows locale.
             if (dateFormat.Length == 0 || dateFormat.ToUpperInvariant() == "ISO") dateFormat = "yyyy-mm-dd";
 
+            // ISO and ISOZ: the text is built by the Encoder (see EncodeDate), with milliseconds when
+            // they aren't zero, and ISOZ's offset from UTC as isoSuffix. DateTimeFormat is then used
+            // only for dates before 1900 (whose fraction is the time with the opposite sign), with the
+            // colons escaped, else Format$ would write the Windows time separator.
+            bool isIso = false;
+            string isoSuffix = "";
             switch (dateTimeFormat.ToUpperInvariant())
             {
                 case "ISO":
                 case "":
-                    dateTimeFormat = "yyyy-mm-ddThh:mm:ss";
+                    dateTimeFormat = "yyyy-mm-ddThh\\:mm\\:ss";
+                    isIso = true;
                     break;
                 case "ISOZ":
-                    dateTimeFormat = ISOZFormatString();
+                    dateTimeFormat = "yyyy-mm-ddThh\\:mm\\:ss";
+                    isIso = true;
+                    isoSuffix = ISOZSuffix();
                     break;
             }
 
@@ -106,7 +115,8 @@ namespace CSVReadWrite.AddIn.Core
                 throw new CsvException(errDimensions);
             }
 
-            var encoder = new Encoder(trueString, falseString, quoteSimpleStrings, quoteComplexStrings, dateFormat, dateTimeFormat, delimiter);
+            var encoder = new Encoder(trueString, falseString, quoteSimpleStrings, quoteComplexStrings, dateFormat, dateTimeFormat,
+                isIso, isoSuffix, delimiter);
 
             int r0 = grid.GetLowerBound(0), r1 = grid.GetUpperBound(0);
             int c0 = grid.GetLowerBound(1), c1 = grid.GetUpperBound(1);
@@ -222,32 +232,15 @@ namespace CSVReadWrite.AddIn.Core
             }
         }
 
-        // Port of ISOZFormatString: a format for dates-with-time with the PC's current offset to UTC.
-        private static string ISOZFormatString()
+        // Port of ISOZSuffix: the PC's current offset from UTC as ISO 8601 writes it, "Z" or such
+        // as "+01:00" (built here, not by Format$, which would write the Windows time separator).
+        private static string ISOZSuffix()
         {
             double timeZone = GetLocalOffsetToUTC();
-            string rightChars;
-            // The VBA keeps the offset in a String (CStr of the Double) and formats that.
-            double tz;
-            if (!OleAut.CDbl(Vba.CStr(timeZone), out tz)) tz = timeZone;
-            string hhmm;
-            if (tz == 0)
-            {
-                rightChars = "Z";
-            }
-            else if (tz > 0)
-            {
-                if (!OleAut.FormatDate(tz, "hh:mm", out hhmm)) throw new CsvException("Type mismatch");
-                rightChars = "+" + hhmm;
-            }
-            else
-            {
-                if (!OleAut.FormatDate(Math.Abs(tz), "hh:mm", out hhmm)) throw new CsvException("Type mismatch");
-                rightChars = "-" + hhmm;
-            }
-            // The time zone in double quotes, as literal text in the format, else Format$ would read
-            // its digits and colon as format codes.
-            return "yyyy-mm-ddThh:mm:ss\"" + rightChars + "\"";
+            int minutes = (int)Math.Round(Math.Abs(timeZone) * 1440, MidpointRounding.ToEven);
+            if (minutes == 0) return "Z";
+            return (timeZone > 0 ? "+" : "-") + (minutes / 60).ToString("00", CultureInfo.InvariantCulture) + ":" +
+                (minutes % 60).ToString("00", CultureInfo.InvariantCulture);
         }
 
         // Port of GetLocalOffsetToUTC: the PC's current offset to UTC, in days, a multiple of 15
@@ -349,14 +342,17 @@ namespace CSVReadWrite.AddIn.Core
         // Port of Encode and MakeEncoder.
         private sealed class Encoder
         {
-            private readonly string _trueString, _falseString, _dateFormat, _dateTimeFormat, _delimiter;
+            private readonly string _trueString, _falseString, _dateFormat, _dateTimeFormat, _isoSuffix, _delimiter;
+            private readonly bool _isIso;
             private readonly bool _quoteSimpleStrings, _quoteComplexStrings;
             private readonly NumberFormatInfo _numberFormat;
             private readonly string _decimalSeparator;
 
             internal Encoder(string trueString, string falseString, bool quoteSimpleStrings, bool quoteComplexStrings,
-                string dateFormat, string dateTimeFormat, string delimiter)
+                string dateFormat, string dateTimeFormat, bool isIso, string isoSuffix, string delimiter)
             {
+                _isIso = isIso;
+                _isoSuffix = isoSuffix;
                 _trueString = trueString;
                 _falseString = falseString;
                 _quoteSimpleStrings = quoteSimpleStrings;
@@ -400,8 +396,12 @@ namespace CSVReadWrite.AddIn.Core
                 }
                 if (x is decimal)
                 {
-                    // Currency: as CStr
-                    sb.Append(OleAut.CStrCurrency((decimal)x));
+                    // A VBA Currency or Decimal (COM gives both as System.Decimal): in full, without
+                    // trailing zeros, as VBA's CStr writes either (a Currency has at most four decimal
+                    // places, so its text is the same whichever it was).
+                    string t = ((decimal)x).ToString(CultureInfo.InvariantCulture);
+                    if (t.IndexOf('.') >= 0) t = t.TrimEnd('0').TrimEnd('.');
+                    sb.Append(t.Replace(".", _decimalSeparator));
                     return;
                 }
                 if (x is bool)
@@ -416,17 +416,14 @@ namespace CSVReadWrite.AddIn.Core
                 }
                 if (x is ErrorValue)
                 {
-                    sb.Append(ErrorText(((ErrorValue)x).Code));
+                    // Other codes are not in MakeEncoder's dictionary, whose Item then returns Empty,
+                    // written as "".
+                    sb.Append(Vba.ErrorText(((ErrorValue)x).Code));
                     return;
                 }
                 if (x is VbaDate)
                 {
-                    double d = ((VbaDate)x).Value;
-                    string formatted;
-                    // CLng(x) = x: a date without a time
-                    bool dateOnly = Math.Round(d, MidpointRounding.ToEven) == d;
-                    if (!OleAut.FormatDate(d, dateOnly ? _dateFormat : _dateTimeFormat, out formatted)) throw new CsvException("Invalid procedure call or argument");
-                    sb.Append(formatted);
+                    sb.Append(EncodeDate(((VbaDate)x).Value));
                     return;
                 }
                 throw new CsvException("Cannot convert variant of type " + Vba.TypeName(x) + " to String");
@@ -469,28 +466,44 @@ namespace CSVReadWrite.AddIn.Core
                 return s;
             }
 
-            // MakeEncoder's error values; other codes are not in its dictionary, whose Item then
-            // returns Empty, written as "".
-            private static string ErrorText(int code)
+            // Port of EncodeDate. The date is first rounded to the nearest millisecond, so a date
+            // within half a millisecond of midnight is one without a time (as a Date from VBA is
+            // anyway: .NET rounds it to the millisecond). With ISO and ISOZ, the text is built here:
+            // hh:mm:ss, then .fff if the milliseconds aren't zero, then the offset from UTC.
+            private string EncodeDate(double d)
             {
-                switch (code)
+                const double msPerDay = 86400000;
+                string formatted;
+                if (d < 0)
                 {
-                    case 2000: return "#NULL!";
-                    case 2007: return "#DIV/0!";
-                    case 2015: return "#VALUE!";
-                    case 2023: return "#REF!";
-                    case 2029: return "#NAME?";
-                    case 2036: return "#NUM!";
-                    case 2042: return "#N/A";
-                    case 2043: return "#GETTING_DATA!";
-                    case 2045: return "#SPILL!";
-                    case 2046: return "#CONNECT!";
-                    case 2047: return "#BLOCKED!";
-                    case 2048: return "#UNKNOWN!";
-                    case 2049: return "#FIELD!";
-                    case 2050: return "#CALC!";
-                    default: return "";
+                    // Before 30-Dec-1899, whose time is the fraction with the opposite sign: as before
+                    bool dateOnly = Math.Round(d, MidpointRounding.ToEven) == d;
+                    if (!OleAut.FormatDate(d, dateOnly ? _dateFormat : _dateTimeFormat, out formatted)) throw new CsvException("Invalid procedure call or argument");
+                    return dateOnly || !_isIso ? formatted : formatted + _isoSuffix;
                 }
+                double totalMs = Math.Floor(d * msPerDay + 0.5);
+                double days = Math.Floor(totalMs / msPerDay);
+                int msOfDay = (int)(totalMs - days * msPerDay);
+                if (msOfDay < 0) { days -= 1; msOfDay += (int)msPerDay; }
+                else if (msOfDay >= msPerDay) { days += 1; msOfDay -= (int)msPerDay; }
+
+                if (msOfDay == 0)
+                {
+                    if (!OleAut.FormatDate(days, _dateFormat, out formatted)) throw new CsvException("Invalid procedure call or argument");
+                    return formatted;
+                }
+                if (_isIso)
+                {
+                    if (!OleAut.FormatDate(days, "yyyy-mm-dd", out formatted)) throw new CsvException("Invalid procedure call or argument");
+                    var sb = new StringBuilder(formatted, 40);
+                    sb.Append('T').Append((msOfDay / 3600000).ToString("00", CultureInfo.InvariantCulture))
+                        .Append(':').Append((msOfDay / 60000 % 60).ToString("00", CultureInfo.InvariantCulture))
+                        .Append(':').Append((msOfDay / 1000 % 60).ToString("00", CultureInfo.InvariantCulture));
+                    if (msOfDay % 1000 != 0) sb.Append('.').Append((msOfDay % 1000).ToString("000", CultureInfo.InvariantCulture));
+                    return sb.Append(_isoSuffix).ToString();
+                }
+                if (!OleAut.FormatDate(totalMs / msPerDay, _dateTimeFormat, out formatted)) throw new CsvException("Invalid procedure call or argument");
+                return formatted;
             }
         }
     }

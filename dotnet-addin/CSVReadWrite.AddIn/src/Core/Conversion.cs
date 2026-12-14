@@ -541,10 +541,17 @@ namespace CSVReadWrite.AddIn.Core
             if (!same)
             {
                 throw new CsvException("There is a conflicting definition of what the string '" + k +
-                    "' should be converted to, both the " + Vba.TypeName(item) + " value '" + Vba.CStr(item) +
-                    "' and the " + Vba.TypeName(existing) + " value '" + Vba.CStr(existing) +
+                    "' should be converted to, both the " + Vba.TypeName(item) + " value '" + ValueText(item) +
+                    "' and the " + Vba.TypeName(existing) + " value '" + ValueText(existing) +
                     "' have been specified. Please check the TrueStrings, FalseStrings and MissingStrings arguments");
             }
+        }
+
+        // Port of ValueText: CStr, except of an error value, which CStr can't convert: its text, such
+        // as #N/A.
+        private static string ValueText(object x)
+        {
+            return x is ErrorValue ? Vba.ErrorText(((ErrorValue)x).Code) : Vba.CStr(x);
         }
 
         // Port of ValidateCSVField: a sentinel must be something a CSV field could be.

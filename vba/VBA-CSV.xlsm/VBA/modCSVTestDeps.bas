@@ -29,6 +29,7 @@ Option Private Module
 Private Const LOCALE_USER_DEFAULT As Long = &H400
 Private Const LOCALE_SDECIMAL As Long = &HE
 Private Const LOCALE_STHOUSAND As Long = &HF
+Private Const LOCALE_STIMEFORMAT As Long = &H1003
 
 Private m_tictime As Double
 
@@ -1080,10 +1081,29 @@ Public Sub RestoreSeparators(OldDecimalSep As String, OldThousandsSep As String)
     SetLocaleString LOCALE_STHOUSAND, OldThousandsSep
 End Sub
 
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : SetTimeSeparator
+' Purpose    : Sets the time separator in the Windows user settings (by replacing ":" in the time format, from which
+'              Windows takes it), returning the old time format for RestoreTimeFormat. Takes effect at once, in every
+'              process: in VBA's Format$, ":" is then Sep. Must be restored as for SetSeparators.
+' -----------------------------------------------------------------------------------------------------------------------
+Public Sub SetTimeSeparator(Sep As String, ByRef OldTimeFormat As String)
+    OldTimeFormat = GetLocaleString(LOCALE_STIMEFORMAT)
+    SetLocaleString LOCALE_STIMEFORMAT, Replace(OldTimeFormat, ":", Sep)
+End Sub
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : RestoreTimeFormat
+' Purpose    : Puts back the time format that SetTimeSeparator returned.
+' -----------------------------------------------------------------------------------------------------------------------
+Public Sub RestoreTimeFormat(OldTimeFormat As String)
+    SetLocaleString LOCALE_STIMEFORMAT, OldTimeFormat
+End Sub
+
 Private Function GetLocaleString(LCType As Long) As String
     Dim Buffer As String
     Dim n As Long
-    Buffer = String(16, vbNullChar)
+    Buffer = String(80, vbNullChar)
     n = GetLocaleInfoW(LOCALE_USER_DEFAULT, LCType, StrPtr(Buffer), Len(Buffer))
     If n = 0 Then Err.Raise vbObjectError + 1, "GetLocaleString", "GetLocaleInfo failed for LCType " & CStr(LCType)
     GetLocaleString = Left$(Buffer, n - 1)

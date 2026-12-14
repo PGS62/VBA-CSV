@@ -103,6 +103,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             ReviewFindingTests();
             ReviewFindingTests2();
             CommaDecimalTests();
+            BatchATests();
             StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
@@ -777,6 +778,129 @@ namespace CSVReadWrite.AddIn.TestHarness
                 Describe(times));
         }
 
+        // Batch A of the fixes from the review of 2026-12-13 (the same cases as VBA Tests 312-325). CSVWrite
+        // through ComServer, as from VBA: Decimal and Currency both arrive as System.Decimal, a VBA Date as
+        // DateTime, and a CVErr or Missing value as an Int32.
+        private static void BatchATests()
+        {
+            string ds = Files.SystemDecimalSeparator();
+            object omitted = System.Reflection.Missing.Value;
+            var com = new ComServer();
+            Func<object, string, string> write = (data, dateTimeFormat) =>
+                com.CSVWrite(data, "", omitted, null, dateTimeFormat, "\t", null, "\n", null, null);
+            Func<object, object[,], bool> same = (observed, expected) =>
+            {
+                var obs = observed as object[,];
+                bool ok = obs != null && obs.GetLength(0) == expected.GetLength(0) && obs.GetLength(1) == expected.GetLength(1);
+                for (int i = 0; ok && i < expected.GetLength(0); i++)
+                    for (int j = 0; ok && j < expected.GetLength(1); j++)
+                        ok = Equals(obs[i + 1, j + 1], expected[i, j]);
+                return ok;
+            };
+            Func<string, object, object, string, object, object, object, object, string, object> read =
+                (src, ct, delimiter, comment, skipToCol, numCols, missingStrings, showMissingsAs, decimalSeparator) =>
+                {
+                    object hr = null;
+                    return CsvReader.CSVRead(src, ct, delimiter, false, "Y-M-D", comment, false, 0, 0, skipToCol, 0, numCols,
+                        null, null, missingStrings, showMissingsAs, src.IndexOf('\n') < 0 ? "UTF-8" : null, decimalSeparator,
+                        ref hr, CallContext.Com);
+                };
+
+            // 1: Decimal
+            object[,] decimals = { { 1.23456789m }, { 12345678901234567890m }, { 1.5m }, { 1.50m }, { -12345.6789m },
+                { 79228162514264337593543950335m } };
+            string r = write(decimals, "ISO");
+            Check("Batch A 1: CSVWrite Decimal values in full, without trailing zeros",
+                r == ("1.23456789\n12345678901234567890\n1.5\n1.5\n-12345.6789\n79228162514264337593543950335\n").Replace(".", ds), r);
+
+            // 3: SkipToCol / NumCols as a non-ASCII header, UTF-8 file without a BOM, Encoding UTF-8
+            string file = System.IO.Path.Combine(TestFilesFolder(), "test_header_utf8_nobom.csv");
+            object o = read(file, false, ",", "", "Größe", 0, null, null, "");
+            Check("Batch A 3: SkipToCol as a non-ASCII header, UTF-8 without BOM",
+                same(o, new object[,] { { "Größe", "Farbe" }, { "1", "rot" }, { "2", "grün" } }), Describe(o));
+            o = read(file, false, ",", "", 1, "Größe", null, null, "");
+            Check("Batch A 3: NumCols as a non-ASCII header, UTF-8 without BOM",
+                same(o, new object[,] { { "Name", "Größe" }, { "A", "1" }, { "B", "2" } }), Describe(o));
+
+            // 8: E with MissingStrings #N/A, ShowMissingsAs omitted
+            o = read("a,#N/A\n", "E", ",", "", 1, 0, "#N/A", null, "");
+            Check("Batch A 8: E with MissingStrings #N/A says the definitions conflict",
+                Equals(o, "#CSVRead: There is a conflicting definition of what the string '#N/A' should be converted to, both the Error value '#N/A' and the Empty value '' have been specified. Please check the TrueStrings, FalseStrings and MissingStrings arguments!"),
+                Describe(o));
+
+            // 9
+            o = read("1,;2\n", "N", ",;", "", 1, 0, null, null, ",");
+            Check("Batch A 9: DecimalSeparator equal to the first character of Delimiter is an error",
+                Equals(o, "#CSVRead: DecimalSeparator must not be equal to the first character of Delimiter or to a line-feed or carriage-return!"),
+                Describe(o));
+            o = read("a,b\n", false, ",", "\r", 1, 0, null, null, "");
+            Check("Batch A 9: Comment a carriage return is an error",
+                Equals(o, "#CSVRead: Comment must not contain double-quote, line feed or carriage return!"), Describe(o));
+
+            // 10
+            o = read("#N/A,x\n", "E", ",", "", 1, 0, "#N/A", new ErrorValue(2042), "");
+            Check("Batch A 10: E with MissingStrings #N/A and ShowMissingsAs #N/A",
+                same(o, new object[,] { { new ErrorValue(2042), "x" } }), Describe(o));
+            o = read("NA,x\n", false, ",", "", 1, 0, "NA,NA", new ErrorValue(2042), "");
+            Check("Batch A 10: MissingStrings repeated, ShowMissingsAs #N/A",
+                same(o, new object[,] { { new ErrorValue(2042), "x" } }), Describe(o));
+
+            // 12: CVErr(5) and Missing, as VBA passes them (VT_ERROR -> Int32)
+            r = write(new object[,] { { unchecked((int)0x800A0005), unchecked((int)0x80020004), unchecked((int)0x800A07FA) } }, "ISO");
+            Check("Batch A 12: CSVWrite non-Excel error values as empty fields", r == "\t\t#N/A\n", r);
+            r = write(new object[,] { { unchecked((int)0x800A0005), System.Reflection.Missing.Value, unchecked((int)0x800A07FA) } }, "ISO");
+            Check("Batch A 12: CSVWrite Missing (as COM delivers it from a VBA array) as an empty field", r == "\t\t#N/A\n", r);
+
+            // 15a
+            Check("Batch A 15a: a URL with an upper-case scheme is a URL",
+                Files.InferSourceType("HTTPS://example.com/x.csv") == SourceType.URL &&
+                Files.InferSourceType("Http://example.com/x.csv") == SourceType.URL, null);
+
+            // 15c
+            r = write(new object[0], "ISO");
+            Check("Batch A 15c: CSVWrite of an empty array is \"\"", r == "", r);
+
+            // 17: milliseconds. The VBA's Dates arrive as DateTime (to the millisecond); the core is also
+            // given them as VbaDate (the full Double), as the worksheet path can.
+            double d = new DateTime(2021, 8, 23).ToOADate();
+            double t = d + (8 * 3600 + 47 * 60 + 20) / 86400.0;
+            double nearMidnight = d;
+            for (int i = 0; i < 24; i++) nearMidnight += 1.0 / 24;
+            double[] values = { t + 0.92 / 86400, t, t + 0.005 / 86400, t + 0.9996 / 86400, t + 0.0004 / 86400, nearMidnight, d };
+            const string expectedMs = "2021-08-23T08:47:20.920\n2021-08-23T08:47:20\n2021-08-23T08:47:20.005\n" +
+                "2021-08-23T08:47:21\n2021-08-23T08:47:20\n2021-08-24\n2021-08-23\n";
+            var asDateTime = new object[values.Length, 1];
+            var asVbaDate = new object[values.Length, 1];
+            for (int i = 0; i < values.Length; i++)
+            {
+                asDateTime[i, 0] = DateTime.FromOADate(values[i]);
+                asVbaDate[i, 0] = new VbaDate(values[i]);
+            }
+            r = write(asDateTime, "ISO");
+            Check("Batch A 17: CSVWrite ISO with milliseconds (dates from VBA)", r == expectedMs, r);
+            r = CsvWriter.CSVWrite(asVbaDate, "", true, null, "ISO", "\t", null, "\n", null, null, CallContext.Com);
+            Check("Batch A 17: CSVWrite ISO with milliseconds (full-precision dates)", r == expectedMs, r);
+
+            string whole = write(new object[,] { { DateTime.FromOADate(t) } }, "ISOZ");
+            string offset = whole.Length > 20 ? whole.Substring(19, whole.Length - 20) : whole;
+            r = write(new object[,] { { DateTime.FromOADate(t + 0.92 / 86400) } }, "ISOZ");
+            Check("Batch A 17: CSVWrite ISOZ with milliseconds before the offset", r == "2021-08-23T08:47:20.920" + offset + "\n", r);
+
+            string oldTimeFormat;
+            LocaleSeparators.SetTimeSeparator(".", out oldTimeFormat);
+            try
+            {
+                r = write(new object[,] { { DateTime.FromOADate(t) } }, "ISO") +
+                    write(new object[,] { { DateTime.FromOADate(t + 0.92 / 86400) } }, "ISOZ");
+            }
+            finally
+            {
+                LocaleSeparators.RestoreTimeFormat(oldTimeFormat);
+            }
+            Check("Batch A 17: CSVWrite ISO and ISOZ with a point as the Windows time separator",
+                r == "2021-08-23T08:47:20\n2021-08-23T08:47:20.920" + offset + "\n", r);
+        }
+
         // The Windows user settings for the decimal and thousands separators, as Control Panel > Region
         // sets them. A change takes effect at once, in every process.
         private static class LocaleSeparators
@@ -784,6 +908,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             private const int LOCALE_USER_DEFAULT = 0x400;
             private const int LOCALE_SDECIMAL = 0x0E;
             private const int LOCALE_STHOUSAND = 0x0F;
+            private const int LOCALE_STIMEFORMAT = 0x1003;
 
             [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
             private static extern int GetLocaleInfoW(int locale, int lcType, System.Text.StringBuilder data, int cchData);
@@ -799,6 +924,18 @@ namespace CSVReadWrite.AddIn.TestHarness
                 Put(LOCALE_SDECIMAL, decimalSep);
             }
 
+            // The time separator, by replacing ":" in the time format, from which Windows takes it.
+            internal static void SetTimeSeparator(string sep, out string oldTimeFormat)
+            {
+                oldTimeFormat = Get(LOCALE_STIMEFORMAT);
+                Put(LOCALE_STIMEFORMAT, oldTimeFormat.Replace(":", sep));
+            }
+
+            internal static void RestoreTimeFormat(string oldTimeFormat)
+            {
+                Put(LOCALE_STIMEFORMAT, oldTimeFormat);
+            }
+
             internal static void Restore(string oldDecimalSep, string oldThousandsSep)
             {
                 Put(LOCALE_SDECIMAL, oldDecimalSep);
@@ -807,7 +944,7 @@ namespace CSVReadWrite.AddIn.TestHarness
 
             private static string Get(int lcType)
             {
-                var sb = new System.Text.StringBuilder(16);
+                var sb = new System.Text.StringBuilder(80);
                 if (GetLocaleInfoW(LOCALE_USER_DEFAULT, lcType, sb, sb.Capacity) == 0)
                     throw new InvalidOperationException("GetLocaleInfo failed for LCType " + lcType);
                 return sb.ToString();

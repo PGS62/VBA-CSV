@@ -55,5 +55,6 @@ VBA\modCSVXLUtils.bas
 VBA\modUtils.bas
 VBA\parserConfig.cls
 VBA\sdkn104_CSVUtils.bas
+VBA\shPerformance8.cls
 VBA\shTest.cls
 VBA\ThisWorkbook.cls

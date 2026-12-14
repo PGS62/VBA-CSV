@@ -148,7 +148,7 @@ namespace CSVReadWrite.AddIn.Core
             }
             // Whether or not DecimalSeparator is the system's: numbers in the file could not be told
             // from delimiters.
-            if (decimalSeparator == strDelimiter || decimalSeparator == "\n" || decimalSeparator == "\r")
+            if (decimalSeparator == Vba.Left(strDelimiter, 1) || decimalSeparator == "\n" || decimalSeparator == "\r")
             {
                 throw new CsvException(errSeps2);
             }
@@ -181,7 +181,7 @@ namespace CSVReadWrite.AddIn.Core
             if (!IsOneAndZero(skipToCol, numCols))
             {
                 AmendSkipToColAndNumCols(fileName, ref skipToCol, ref numCols, delimiter, ignoreRepeated, comment,
-                    ignoreEmptyLines, headerRowNum, context);
+                    ignoreEmptyLines, headerRowNum, encoding, context);
             }
 
             int sk = Vba.CLng(Vba.ToDouble(skipToCol));
@@ -190,7 +190,7 @@ namespace CSVReadWrite.AddIn.Core
             if (skipToRow < 1) throw new CsvException(errSkipToRow);
             if (numRows < 0) throw new CsvException(errNumRows);
             if (headerRowNum > skipToRow) throw new CsvException(errHeaderRowNum);
-            if (comment.IndexOf('"') >= 0 || comment.IndexOf('\n') >= 0) throw new CsvException(errComment);
+            if (comment.IndexOf('"') >= 0 || comment.IndexOf('\n') >= 0 || comment.IndexOf('\r') >= 0) throw new CsvException(errComment);
             // End of input validation
 
             // As the VBA: in the Function Wizard, invalid arguments give their error above, but
@@ -517,9 +517,12 @@ namespace CSVReadWrite.AddIn.Core
         }
 
         // Port of AmendSkipToColAndNumCols: validates SkipToCol and NumCols, and converts them
-        // to numbers when given as strings matching headers in the file.
+        // to numbers when given as strings matching headers in the file (read with the caller's
+        // Encoding, else a UTF-8 file without a BOM would be read as ANSI and a non-ASCII header not
+        // found).
         private static void AmendSkipToColAndNumCols(string fileName, ref object skipToCol, ref object numCols,
-            object delimiter, bool ignoreRepeated, string comment, bool ignoreEmptyLines, int headerRowNum, CallContext context)
+            object delimiter, bool ignoreRepeated, string comment, bool ignoreEmptyLines, int headerRowNum, object encoding,
+            CallContext context)
         {
             const string errBadInput = " must be a positive integer or a string matching a header in the file";
             bool readFile = false;
@@ -560,7 +563,7 @@ namespace CSVReadWrite.AddIn.Core
 
             object unused = null;
             var headers = ThrowIfError(CSVRead(fileName, false, delimiter, ignoreRepeated, "Y-M-D", comment, ignoreEmptyLines, 0,
-                headerRowNum, 1, 1, 0, null, null, null, null, null, "", ref unused, context)) as Array;
+                headerRowNum, 1, 1, 0, null, null, null, null, encoding, "", ref unused, context)) as Array;
             int realHeaderRowNum = headerRowNum == 0 ? 1 : headerRowNum;
             int n = headers.GetLength(1);
             int lb0 = headers.GetLowerBound(0), lb1 = headers.GetLowerBound(1);

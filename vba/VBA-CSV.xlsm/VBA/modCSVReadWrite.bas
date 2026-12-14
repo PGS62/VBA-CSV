@@ -349,7 +349,7 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 39            Throw Err_Seps1
           End If
           'Whether or not DecimalSeparator is the system's: numbers in the file could not be told from delimiters
-40        If DecimalSeparator = strDelimiter Or DecimalSeparator = vbLf Or DecimalSeparator = vbCr Then
+40        If DecimalSeparator = Left$(strDelimiter, 1) Or DecimalSeparator = vbLf Or DecimalSeparator = vbCr Then
 41            Throw Err_Seps2
 42        End If
 
@@ -374,7 +374,8 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 53        If HeaderRowNum > SkipToRow Then Throw Err_HeaderRowNum
 
 54        If Not IsOneAndZero(SkipToCol, NumCols) Then
-55            AmendSkipToColAndNumCols FileName, SkipToCol, NumCols, Delimiter, IgnoreRepeated, Comment, IgnoreEmptyLines, HeaderRowNum
+55            AmendSkipToColAndNumCols FileName, SkipToCol, NumCols, Delimiter, IgnoreRepeated, Comment, IgnoreEmptyLines, _
+                  HeaderRowNum, Encoding
 56        End If
 
 57        If SkipToCol = 0 Then SkipToCol = 1
@@ -383,7 +384,7 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 
 60        If HeaderRowNum > SkipToRow Then Throw Err_HeaderRowNum
              
-61        If InStr(Comment, DQ) > 0 Or InStr(Comment, vbLf) > 0 Or InStr(Comment, vbCrLf) > 0 Then Throw Err_Comment
+61        If InStr(Comment, DQ) > 0 Or InStr(Comment, vbLf) > 0 Or InStr(Comment, vbCr) > 0 Then Throw Err_Comment
           'End of input validation
           
 62        CallingFromWorksheet = IsWorksheetCall()
@@ -667,9 +668,9 @@ Private Function InferSourceType(FileName As String) As enmSourceType
 7             InferSourceType = st_File
 8         ElseIf Left$(FileName, 2) = "\\" Then
 9             InferSourceType = st_File
-10        ElseIf Left$(FileName, 8) = "https://" Then
+10        ElseIf LCase$(Left$(FileName, 8)) = "https://" Then 'A URL's scheme is case-insensitive
 11            InferSourceType = st_URL
-12        ElseIf Left$(FileName, 7) = "http://" Then
+12        ElseIf LCase$(Left$(FileName, 7)) = "http://" Then
 13            InferSourceType = st_URL
 14        Else
               'Doesn't look like either file with path, url or string in CSV format
@@ -2849,32 +2850,27 @@ ErrHandler:
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
-' Procedure  : ISOZFormatString
-' Purpose    : Returns the format string required to save datetimes with timezone under the assumton that the offset to
-'              UTC is the same as the curent offset on this PC - use with care, Daylight saving may mean that that's not
-'              a correct assumption for all the dates in a set of data...
+' Procedure  : ISOZSuffix
+' Purpose    : The PC's current offset from UTC as ISO 8601 writes it, "Z" or such as "+01:00". Built here, not by
+'              Format$, which would write ":" as the Windows time separator.
 ' -----------------------------------------------------------------------------------------------------------------------
-Private Function ISOZFormatString() As String
-          Dim RightChars As String
-          Dim TimeZone As String
+Private Function ISOZSuffix() As String
+          Dim Minutes As Long
+          Dim TimeZone As Double
 
 1         On Error GoTo ErrHandler
 2         TimeZone = GetLocalOffsetToUTC()
+3         Minutes = CLng(Abs(TimeZone) * 1440)
 
-3         If TimeZone = 0 Then
-4             RightChars = "Z"
-5         ElseIf TimeZone > 0 Then
-6             RightChars = "+" & Format$(TimeZone, "hh:mm")
-7         Else
-8             RightChars = "-" & Format$(Abs(TimeZone), "hh:mm")
-9         End If
-          'The time zone in double quotes, as literal text in the format string, else Format$ would read its digits and
-          'colon as format codes
-10        ISOZFormatString = "yyyy-mm-ddThh:mm:ss""" & RightChars & """"
+4         If Minutes = 0 Then
+5             ISOZSuffix = "Z"
+6         Else
+7             ISOZSuffix = IIf(TimeZone > 0, "+", "-") & Format$(Minutes \ 60, "00") & ":" & Format$(Minutes Mod 60, "00")
+8         End If
 
-11        Exit Function
+9         Exit Function
 ErrHandler:
-12        ReThrow "ISOZFormatString", Err
+10        ReThrow "ISOZSuffix", Err
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
@@ -3054,8 +3050,8 @@ Private Sub AddKeyToDict(ByRef Sentinels As Scripting.Dictionary, Key As Variant
           
 14        If FoundRepeated Then
 15            Throw "There is a conflicting definition of what the string '" & Key & _
-                  "' should be converted to, both the " & TypeName(item) & " value '" & CStr(item) & _
-                  "' and the " & TypeName(Sentinels.item(Key)) & " value '" & CStr(Sentinels.item(Key)) & _
+                  "' should be converted to, both the " & TypeName(item) & " value '" & ValueText(item) & _
+                  "' and the " & TypeName(Sentinels.item(Key)) & " value '" & ValueText(Sentinels.item(Key)) & _
                   "' have been specified. Please check the TrueStrings, FalseStrings and MissingStrings arguments"
 16        End If
 
@@ -3063,6 +3059,18 @@ Private Sub AddKeyToDict(ByRef Sentinels As Scripting.Dictionary, Key As Variant
 ErrHandler:
 18        ReThrow "AddKeyToDict", Err
 End Sub
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : ValueText, Sub-routine of AddKeyToDict
+' Purpose    : CStr, except of an error value, which CStr can't convert: its text, such as #N/A.
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function ValueText(x As Variant) As String
+1         If VarType(x) = vbError Then
+2             ValueText = MakeEncoder(vbNullString, vbNullString).item(x)
+3         Else
+4             ValueText = CStr(x)
+5         End If
+End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : ParseTextFile
@@ -3312,6 +3320,8 @@ Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
           Dim EOLIsWindows As Boolean
           Dim FileContents As String
           Dim i As Long
+          Dim IsISO As Boolean
+          Dim ISOSuffix As String
           Dim j As Long
           Dim Lines() As String
           Dim OneLine() As String
@@ -3360,11 +3370,17 @@ Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
 22            DateFormat = "yyyy-mm-dd"
 23        End If
           
+          'ISO and ISOZ: the text is built by EncodeDate, with milliseconds when they aren't zero, and ISOZ's offset
+          'from UTC as ISOSuffix. DateTimeFormat is then used only for dates before 1900, with the colons escaped, else
+          'Format$ would write the Windows time separator.
 24        Select Case UCase$(DateTimeFormat)
               Case "ISO", ""
-25                DateTimeFormat = "yyyy-mm-ddThh:mm:ss"
+25                DateTimeFormat = "yyyy-mm-ddThh\:mm\:ss"
+                  IsISO = True
 26            Case "ISOZ"
-27                DateTimeFormat = ISOZFormatString()
+27                DateTimeFormat = "yyyy-mm-ddThh\:mm\:ss"
+                  IsISO = True
+                  ISOSuffix = ISOZSuffix()
 28        End Select
 
 29        If TypeOf Data Is Range Then
@@ -3379,6 +3395,8 @@ Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
 34                Tmp(1, 1) = Data
 35                Data = Tmp
 36            Case 1
+                  'An empty array, such as Array(): no lines, so "" (or an empty file)
+                  If UBound(Data) < LBound(Data) Then GoTo WriteOrReturn
 37                ReDim Tmp(LBound(Data) To UBound(Data), 1 To 1)
 38                For i = LBound(Data) To UBound(Data)
 39                    Tmp(i, 1) = Data(i)
@@ -3395,12 +3413,14 @@ Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
         
 48        For i = LBound(Data) To UBound(Data)
 49            For j = LBound(Data, 2) To UBound(Data, 2)
-50                OneLine(j) = Encode(Data(i, j), QuoteSimpleStrings, QuoteComplexStrings, DateFormat, DateTimeFormat, Delimiter, Encoder)
+50                OneLine(j) = Encode(Data(i, j), QuoteSimpleStrings, QuoteComplexStrings, DateFormat, DateTimeFormat, _
+                      IsISO, ISOSuffix, Delimiter, Encoder)
 51            Next j
 52            Lines(i) = VBA.Join(OneLine, Delimiter)
 53        Next i
 54        FileContents = VBA.Join(Lines, EOL)
           
+WriteOrReturn:
 55        If WriteToFile Then
 56            CSVWrite = SaveTextFile(FileName, FileContents, Encoding)
 57        Else
@@ -3865,7 +3885,7 @@ End Function
 ' Purpose    : Encode arbitrary value as a string, sub-routine of CSVWrite.
 ' -----------------------------------------------------------------------------------------------------------------------
 Private Function Encode(ByVal x As Variant, QuoteSimpleStrings As Boolean, QuoteComplexStrings As Boolean, DateFormat As String, _
-          DateTimeFormat As String, Delim As String, Encoder As Scripting.Dictionary) As String
+          DateTimeFormat As String, IsISO As Boolean, ISOSuffix As String, Delim As String, Encoder As Scripting.Dictionary) As String
           
 1         On Error GoTo ErrHandler
 2         Select Case VarType(x)
@@ -3887,22 +3907,71 @@ Private Function Encode(ByVal x As Variant, QuoteSimpleStrings As Boolean, Quote
 15                Else
 16                    Encode = x
 17                End If
-18            Case vbInteger, vbLong, vbSingle, vbDouble, vbCurrency, vbEmpty, 20 '20 = vbLongLong - not available on 32 bit.
+18            Case vbInteger, vbLong, vbSingle, vbDouble, vbCurrency, vbDecimal, vbEmpty, 20 '20 = vbLongLong - not available on 32 bit.
 19                Encode = CStr(x)
 20            Case vbBoolean, vbError, vbNull
 21                Encode = Encoder(x)
 22            Case vbDate
-23                If CLng(x) = x Then
-24                    Encode = Format$(x, DateFormat)
-25                Else
-26                    Encode = Format$(x, DateTimeFormat)
-27                End If
+23                Encode = EncodeDate(CDbl(x), DateFormat, DateTimeFormat, IsISO, ISOSuffix)
 28            Case Else
 29                Throw "Cannot convert variant of type " & TypeName(x) & " to String"
 30        End Select
 31        Exit Function
 ErrHandler:
 32        ReThrow "Encode", Err
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : EncodeDate
+' Purpose    : Sub-routine of Encode, for a date. The date is first rounded to the nearest millisecond, so a date within
+'              half a millisecond of midnight (such as one from floating-point arithmetic) is one without a time, as the
+'              C# add-in writes it (.NET rounds dates from VBA to the millisecond). With DateTimeFormat ISO or ISOZ
+'              (IsISO) the text is built here, not by Format$, which has no milliseconds and writes ":" as the Windows
+'              time separator: hh:mm:ss, then .fff if the milliseconds aren't zero, then ISOSuffix (ISOZ's offset).
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function EncodeDate(ByVal d As Double, DateFormat As String, DateTimeFormat As String, IsISO As Boolean, _
+          ISOSuffix As String) As String
+          Const MsPerDay As Double = 86400000#
+          Dim Days As Double
+          Dim MsOfDay As Long
+          Dim TotalMs As Double
+
+1         On Error GoTo ErrHandler
+2         If d < 0 Then
+              'Before 30-Dec-1899, where the time is the fraction with the opposite sign: as before, unrounded
+3             If CLng(d) = d Then
+4                 EncodeDate = Format$(d, DateFormat)
+5             Else
+6                 EncodeDate = Format$(d, DateTimeFormat) & ISOSuffix
+7             End If
+8             Exit Function
+9         End If
+
+10        TotalMs = Int(d * MsPerDay + 0.5)
+11        Days = Int(TotalMs / MsPerDay)
+12        MsOfDay = CLng(TotalMs - Days * MsPerDay)
+13        If MsOfDay < 0 Then
+14            Days = Days - 1
+15            MsOfDay = MsOfDay + MsPerDay
+16        ElseIf MsOfDay >= MsPerDay Then
+17            Days = Days + 1
+18            MsOfDay = MsOfDay - MsPerDay
+19        End If
+
+20        If MsOfDay = 0 Then
+21            EncodeDate = Format$(CDate(Days), DateFormat)
+22        ElseIf IsISO Then
+23            EncodeDate = Format$(CDate(Days), "yyyy-mm-dd") & "T" & Format$(MsOfDay \ 3600000, "00") & ":" & _
+                  Format$((MsOfDay \ 60000) Mod 60, "00") & ":" & Format$((MsOfDay \ 1000) Mod 60, "00")
+24            If MsOfDay Mod 1000 <> 0 Then EncodeDate = EncodeDate & "." & Format$(MsOfDay Mod 1000, "000")
+25            EncodeDate = EncodeDate & ISOSuffix
+26        Else
+27            EncodeDate = Format$(CDate(TotalMs / MsPerDay), DateTimeFormat)
+28        End If
+
+29        Exit Function
+ErrHandler:
+30        ReThrow "EncodeDate", Err
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
