@@ -1,3 +1,8 @@
+# Text files are stored with LF and checked out with the platform's line ending (CRLF on Windows),
+# whatever core.autocrlf is set to on a PC: the add-in must be built from a CRLF checkout, as CI does
+# (dotnet-addin/README.md), and the workbook export writes CRLF.
+* text=auto
+
 *.bas linguist-language=VBA
 *.cls linguist-language=VBA
 

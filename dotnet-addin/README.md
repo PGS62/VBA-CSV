@@ -15,8 +15,8 @@ Empty. Where an empty string matters, as for `ShowMissingsAs`, pass `""` instead
 
 ## Build
 
-Needs the .NET SDK version pinned in `global.json`, exactly. Build from a CRLF checkout
-(`core.autocrlf=true`).
+Needs the .NET SDK version pinned in `global.json`, exactly. Build from a CRLF checkout:
+on Windows, `* text=auto` in `.gitattributes` gives one whatever `core.autocrlf` is set to.
 
 ```
 cd dotnet-addin\CSVReadWrite.AddIn
