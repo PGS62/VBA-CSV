@@ -3319,6 +3319,7 @@ Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
           Dim Encoder As Scripting.Dictionary
           Dim EOLIsWindows As Boolean
           Dim FileContents As String
+          Dim FracDigits As Long
           Dim i As Long
           Dim IsISO As Boolean
           Dim ISOSuffix As String
@@ -3382,6 +3383,8 @@ Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
                   IsISO = True
                   ISOSuffix = ISOZSuffix()
 28        End Select
+          'A custom format may have .0, .00 or .000 after the seconds, written by EncodeDate
+          If Not IsISO Then FracDigits = FractionOfSecond(DateTimeFormat)
 
 29        If TypeOf Data Is Range Then
               'Preserve elements of type Date by using .Value, not .Value2, but not the Currency elements .Value
@@ -3414,7 +3417,7 @@ Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
 48        For i = LBound(Data) To UBound(Data)
 49            For j = LBound(Data, 2) To UBound(Data, 2)
 50                OneLine(j) = Encode(Data(i, j), QuoteSimpleStrings, QuoteComplexStrings, DateFormat, DateTimeFormat, _
-                      IsISO, ISOSuffix, Delimiter, Encoder)
+                      IsISO, ISOSuffix, FracDigits, Delimiter, Encoder)
 51            Next j
 52            Lines(i) = VBA.Join(OneLine, Delimiter)
 53        Next i
@@ -3885,7 +3888,8 @@ End Function
 ' Purpose    : Encode arbitrary value as a string, sub-routine of CSVWrite.
 ' -----------------------------------------------------------------------------------------------------------------------
 Private Function Encode(ByVal x As Variant, QuoteSimpleStrings As Boolean, QuoteComplexStrings As Boolean, DateFormat As String, _
-          DateTimeFormat As String, IsISO As Boolean, ISOSuffix As String, Delim As String, Encoder As Scripting.Dictionary) As String
+          DateTimeFormat As String, IsISO As Boolean, ISOSuffix As String, FracDigits As Long, Delim As String, _
+          Encoder As Scripting.Dictionary) As String
           
 1         On Error GoTo ErrHandler
 2         Select Case VarType(x)
@@ -3912,7 +3916,7 @@ Private Function Encode(ByVal x As Variant, QuoteSimpleStrings As Boolean, Quote
 20            Case vbBoolean, vbError, vbNull
 21                Encode = Encoder(x)
 22            Case vbDate
-23                Encode = EncodeDate(CDbl(x), DateFormat, DateTimeFormat, IsISO, ISOSuffix)
+23                Encode = EncodeDate(CDbl(x), DateFormat, DateTimeFormat, IsISO, ISOSuffix, FracDigits)
 28            Case Else
 29                Throw "Cannot convert variant of type " & TypeName(x) & " to String"
 30        End Select
@@ -3928,13 +3932,20 @@ End Function
 '              C# add-in writes it (.NET rounds dates from VBA to the millisecond). With DateTimeFormat ISO or ISOZ
 '              (IsISO) the text is built here, not by Format$, which has no milliseconds and writes ":" as the Windows
 '              time separator: hh:mm:ss, then .fff if the milliseconds aren't zero, then ISOSuffix (ISOZ's offset).
+'              With FracDigits (1 to 3) the custom DateTimeFormat has a placeholder, Chr$(1), for that many digits of
+'              the second (see FractionOfSecond): the date is rounded to them, Format$ writes the whole seconds and
+'              the digits replace the placeholder.
 ' -----------------------------------------------------------------------------------------------------------------------
 Private Function EncodeDate(ByVal d As Double, DateFormat As String, DateTimeFormat As String, IsISO As Boolean, _
-          ISOSuffix As String) As String
+          ISOSuffix As String, FracDigits As Long) As String
           Const MsPerDay As Double = 86400000#
           Dim Days As Double
+          Dim Fraction As Double
           Dim MsOfDay As Long
+          Dim UnitsPerSecond As Double
+          Dim Seconds As Double
           Dim TotalMs As Double
+          Dim Units As Double
 
 1         On Error GoTo ErrHandler
 2         If d < 0 Then
@@ -3942,7 +3953,7 @@ Private Function EncodeDate(ByVal d As Double, DateFormat As String, DateTimeFor
 3             If CLng(d) = d Then
 4                 EncodeDate = Format$(d, DateFormat)
 5             Else
-6                 EncodeDate = Format$(d, DateTimeFormat) & ISOSuffix
+6                 EncodeDate = Replace(Format$(d, DateTimeFormat), Chr$(1), String$(FracDigits, "0")) & ISOSuffix
 7             End If
 8             Exit Function
 9         End If
@@ -3965,13 +3976,48 @@ Private Function EncodeDate(ByVal d As Double, DateFormat As String, DateTimeFor
                   Format$((MsOfDay \ 60000) Mod 60, "00") & ":" & Format$((MsOfDay \ 1000) Mod 60, "00")
 24            If MsOfDay Mod 1000 <> 0 Then EncodeDate = EncodeDate & "." & Format$(MsOfDay Mod 1000, "000")
 25            EncodeDate = EncodeDate & ISOSuffix
-26        Else
+26        ElseIf FracDigits = 0 Then
 27            EncodeDate = Format$(CDate(TotalMs / MsPerDay), DateTimeFormat)
-28        End If
+28        Else
+29            UnitsPerSecond = 10 ^ FracDigits
+30            Units = Int(d * 86400# * UnitsPerSecond + 0.5)
+31            Seconds = Int(Units / UnitsPerSecond)
+32            Fraction = Units - Seconds * UnitsPerSecond
+33            If Fraction < 0 Then
+34                Seconds = Seconds - 1
+35                Fraction = Fraction + UnitsPerSecond
+36            ElseIf Fraction >= UnitsPerSecond Then
+37                Seconds = Seconds + 1
+38                Fraction = Fraction - UnitsPerSecond
+39            End If
+40            EncodeDate = Replace(Format$(CDate(Seconds / 86400#), DateTimeFormat), Chr$(1), _
+                  Format$(Fraction, String$(FracDigits, "0")))
+41        End If
 
-29        Exit Function
+42        Exit Function
 ErrHandler:
-30        ReThrow "EncodeDate", Err
+43        ReThrow "EncodeDate", Err
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : FractionOfSecond
+' Purpose    : For a custom DateTimeFormat: if the seconds (ss) are followed by .0, .00 or .000, returns that number of
+'              digits and replaces them in Fmt by a literal placeholder, Chr$(1), which EncodeDate replaces with the
+'              digits; else returns 0. (Format$ itself rounds to the whole second and writes the zeros as they are.)
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function FractionOfSecond(ByRef Fmt As String) As Long
+          Dim k As Long
+          Dim p As Long
+
+1         p = InStr(1, Fmt, "ss.0", vbTextCompare)
+2         If p = 0 Then Exit Function
+3         k = 1
+4         Do While k < 4 And Mid$(Fmt, p + 3 + k, 1) = "0"
+5             k = k + 1
+6         Loop
+7         If k > 3 Then Exit Function 'Four or more zeros: left to Format$
+8         Fmt = Left$(Fmt, p + 1) & DQ & "." & Chr$(1) & DQ & Mid$(Fmt, p + 3 + k)
+9         FractionOfSecond = k
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------

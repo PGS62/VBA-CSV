@@ -104,6 +104,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             ReviewFindingTests2();
             CommaDecimalTests();
             BatchATests();
+            Item18Tests();
             StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
@@ -899,6 +900,47 @@ namespace CSVReadWrite.AddIn.TestHarness
             }
             Check("Batch A 17: CSVWrite ISO and ISOZ with a point as the Windows time separator",
                 r == "2021-08-23T08:47:20\n2021-08-23T08:47:20.920" + offset + "\n", r);
+        }
+
+        // Item 18 (the same cases as VBA Tests 326-328): a custom DateTimeFormat whose seconds are
+        // followed by .0, .00 or .000 writes fractions of a second; Format$ rounded to the whole second
+        // and wrote the zeros as they are. Dates as VBA passes them (DateTime) and at full precision.
+        private static void Item18Tests()
+        {
+            Func<double[], string, string> write = (values, dateTimeFormat) =>
+            {
+                var asVbaDate = new object[values.Length, 1];
+                for (int i = 0; i < values.Length; i++) asVbaDate[i, 0] = new VbaDate(values[i]);
+                return CsvWriter.CSVWrite(asVbaDate, "", true, null, dateTimeFormat, "\t", null, "\n", null, null, CallContext.Com);
+            };
+            Func<double[], string, string> writeCom = (values, dateTimeFormat) =>
+            {
+                var asDateTime = new object[values.Length, 1];
+                for (int i = 0; i < values.Length; i++) asDateTime[i, 0] = DateTime.FromOADate(values[i]);
+                return new ComServer().CSVWrite(asDateTime, "", System.Reflection.Missing.Value, null, dateTimeFormat, "\t", null, "\n", null, null);
+            };
+            double d = new DateTime(2021, 8, 23).ToOADate();
+            double t = d + (8 * 3600 + 47 * 60 + 20) / 86400.0;
+            double lastSecond = d + (23 * 3600 + 59 * 60 + 59) / 86400.0;
+
+            double[] v326 = { t + 0.92 / 86400, t, t + 0.005 / 86400, t + 0.9996 / 86400, d };
+            const string e326 = "2021-08-23 08:47:20.920\n2021-08-23 08:47:20.000\n2021-08-23 08:47:20.005\n2021-08-23 08:47:21.000\n2021-08-23\n";
+            string r = write(v326, "yyyy-mm-dd hh:mm:ss.000");
+            Check("Item 18: DateTimeFormat with .000 after the seconds", r == e326, r);
+            r = writeCom(v326, "yyyy-mm-dd hh:mm:ss.000");
+            Check("Item 18: DateTimeFormat with .000 after the seconds (dates from VBA)", r == e326, r);
+
+            r = write(new[] { t + 0.92 / 86400, t + 0.996 / 86400 }, "hh:mm:ss.00") +
+                write(new[] { t + 0.94 / 86400, lastSecond + 0.96 / 86400 }, "yyyy-mm-dd hh:mm:ss.0") +
+                write(new[] { t + 0.92 / 86400 }, "YYYY-MM-DD HH:MM:SS.000");
+            Check("Item 18: DateTimeFormat with .00 or .0, rounding up, upper case",
+                r == "08:47:20.92\n08:47:21.00\n2021-08-23 08:47:20.9\n2021-08-24 00:00:00.0\n2021-08-23 08:47:20.920\n", r);
+
+            string minutes;
+            OleAut.FormatDate(t, "dd-mmm-yyyy hh:mm", out minutes);
+            r = write(new[] { t + 0.92 / 86400, t }, "yyyy-mm-dd hh:mm:ss") + write(new[] { t + 0.92 / 86400 }, "dd-mmm-yyyy hh:mm");
+            Check("Item 18: DateTimeFormat without a fraction after the seconds is unchanged",
+                r == "2021-08-23 08:47:21\n2021-08-23 08:47:20\n" + minutes + "\n", r);
         }
 
         // The Windows user settings for the decimal and thousands separators, as Control Panel > Region

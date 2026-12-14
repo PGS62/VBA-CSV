@@ -8992,6 +8992,90 @@ ErrHandler:
     Err.Raise ErrNum, , "#Test325: " & ErrDesc & "!"
 End Sub
 
+'CSVWrite with a DateTimeFormat whose seconds are followed by .000 writes milliseconds. Format$ rounded the time to
+'the whole second and wrote the zeros as they are, so 08:47:20.920 was written as 08:47:21.000.
+Public Sub Test326(Folder As String)
+    Dim Expected As Variant
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Dim d As Date
+    Dim t As Date
+
+    On Error GoTo ErrHandler
+    TestDescription = "CSVWrite DateTimeFormat with .000 after the seconds"
+    d = DateSerial(2021, 8, 23)
+    t = d + TimeSerial(8, 47, 20)
+    Observed = CSVWriteImpl(Array(t + 0.92 / 86400, t, t + 0.005 / 86400, t + 0.9996 / 86400, d), _
+        DateTimeFormat:="yyyy-mm-dd hh:mm:ss.000", Delimiter:=vbTab, EOL:=vbLf)
+    Expected = "2021-08-23 08:47:20.920" & vbLf & "2021-08-23 08:47:20.000" & vbLf & "2021-08-23 08:47:20.005" & vbLf & _
+        "2021-08-23 08:47:21.000" & vbLf & "2021-08-23" & vbLf
+    TestRes = TestCSVWriteText(326, TestDescription, CStr(Expected), CStr(Observed), WhatDiffers)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test326", Err
+End Sub
+
+'CSVWrite with a DateTimeFormat whose seconds are followed by .00 or .0 writes hundredths or tenths of a second,
+'rounded, including up to the next second and past midnight; the format's letters may be in upper case.
+Public Sub Test327(Folder As String)
+    Dim Expected As Variant
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Dim d As Date
+    Dim t As Date
+
+    On Error GoTo ErrHandler
+    TestDescription = "CSVWrite DateTimeFormat with .00 or .0 after the seconds"
+    d = DateSerial(2021, 8, 23)
+    t = d + TimeSerial(8, 47, 20)
+    Observed = CSVWriteImpl(Array(t + 0.92 / 86400, t + 0.996 / 86400), DateTimeFormat:="hh:mm:ss.00", _
+        Delimiter:=vbTab, EOL:=vbLf) & _
+        CSVWriteImpl(Array(t + 0.94 / 86400, d + TimeSerial(23, 59, 59) + 0.96 / 86400), _
+        DateTimeFormat:="yyyy-mm-dd hh:mm:ss.0", Delimiter:=vbTab, EOL:=vbLf) & _
+        CSVWriteImpl(Array(t + 0.92 / 86400), DateTimeFormat:="YYYY-MM-DD HH:MM:SS.000", Delimiter:=vbTab, EOL:=vbLf)
+    Expected = "08:47:20.92" & vbLf & "08:47:21.00" & vbLf & _
+        "2021-08-23 08:47:20.9" & vbLf & "2021-08-24 00:00:00.0" & vbLf & _
+        "2021-08-23 08:47:20.920" & vbLf
+    TestRes = TestCSVWriteText(327, TestDescription, CStr(Expected), CStr(Observed), WhatDiffers)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test327", Err
+End Sub
+
+'CSVWrite with a DateTimeFormat without a fraction after the seconds is unchanged: Format$ of the time, to the whole
+'second (a guard for the change made for Tests 326 and 327).
+Public Sub Test328(Folder As String)
+    Dim Expected As Variant
+    Dim Observed As Variant
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+    Dim d As Date
+    Dim t As Date
+
+    On Error GoTo ErrHandler
+    TestDescription = "CSVWrite DateTimeFormat without a fraction after the seconds"
+    d = DateSerial(2021, 8, 23)
+    t = d + TimeSerial(8, 47, 20)
+    Observed = CSVWriteImpl(Array(t + 0.92 / 86400, t), DateTimeFormat:="yyyy-mm-dd hh:mm:ss", Delimiter:=vbTab, _
+        EOL:=vbLf) & CSVWriteImpl(Array(t + 0.92 / 86400), DateTimeFormat:="dd-mmm-yyyy hh:mm", Delimiter:=vbTab, EOL:=vbLf)
+    Expected = "2021-08-23 08:47:21" & vbLf & "2021-08-23 08:47:20" & vbLf & Format$(t, "dd-mmm-yyyy hh:mm") & vbLf
+    TestRes = TestCSVWriteText(328, TestDescription, CStr(Expected), CStr(Observed), WhatDiffers)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test328", Err
+End Sub
+
 'For tests of CSVWrite: whether the text CSVWrite returned is as expected; if not, WhatDiffers says how, with line
 'feeds shown as <LF> and tabs as <TAB>.
 Private Function TestCSVWriteText(TestNo As Long, TestDescription As String, Expected As String, Observed As String, _

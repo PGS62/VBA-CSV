@@ -1,5 +1,5 @@
 ﻿,"Test",,,,,,,,,,,,,,,,,,,,,,,,,,,,
-,"Folder","C:\Projects\VBA-CSV\testfiles\",,,"NumPassed",325,,,,,,,,,,,,,,,,,,,,,,,
+,"Folder","C:\Projects\VBA-CSV\testfiles\",,,"NumPassed",328,,,,,,,,,,,,,,,,,,,,,,,
 ,"FileName","#N/A,x
 ",,,"NumFailed",0,"<-- see TestResults worksheet.",,,,,,,,,,,,,,,,,,,,,,
 ,"TestNo",318,,,"NumSkipped",0,,,,,,,,,,,,,,,,,,,,,,,
@@ -375,3 +375,6 @@ foo,N",,,,,,1,1,,,,,,"NA","I'm missing",,,"Column-by-column ConvertTypes with He
 ,,323,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"CSVWrite ISO writes milliseconds when not zero; a date within 0.5 ms of midnight is written without a time."," ",,,,,,
 ,,324,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"CSVWrite ISOZ writes milliseconds before the offset from UTC."," ",,,,,,
 ,,325,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"CSVWrite ISO and ISOZ use colons when the Windows time separator is a point (the test sets it, then restores it)."," ",,,,,,
+,,326,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"CSVWrite with DateTimeFormat ""yyyy-mm-dd hh:mm:ss.000"" writes milliseconds (was rounded to the second, then .000).",,,,,,,
+,,327,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"CSVWrite with .00 or .0 after the seconds: hundredths or tenths, rounded (up to the next second, past midnight); upper-case format letters.",,,,,,,
+,,328,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"CSVWrite with a DateTimeFormat without a fraction after the seconds is unchanged (whole seconds).",,,,,,,

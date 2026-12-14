@@ -82,6 +82,8 @@ namespace CSVReadWrite.AddIn.Core
                     isoSuffix = ISOZSuffix();
                     break;
             }
+            // A custom format may have .0, .00 or .000 after the seconds, written by EncodeDate
+            int fracDigits = isIso ? 0 : FractionOfSecond(ref dateTimeFormat);
 
             // Data as a 2-D array, with its own bounds
             var arr = data as Array;
@@ -116,7 +118,7 @@ namespace CSVReadWrite.AddIn.Core
             }
 
             var encoder = new Encoder(trueString, falseString, quoteSimpleStrings, quoteComplexStrings, dateFormat, dateTimeFormat,
-                isIso, isoSuffix, delimiter);
+                isIso, isoSuffix, fracDigits, delimiter);
 
             int r0 = grid.GetLowerBound(0), r1 = grid.GetUpperBound(0);
             int c0 = grid.GetLowerBound(1), c1 = grid.GetUpperBound(1);
@@ -232,6 +234,21 @@ namespace CSVReadWrite.AddIn.Core
             }
         }
 
+        // Port of FractionOfSecond: for a custom DateTimeFormat, if the seconds (ss) are followed by
+        // .0, .00 or .000, returns that number of digits and replaces them in fmt by a literal
+        // placeholder, \u0001, which EncodeDate replaces with the digits; else returns 0. (Format$
+        // itself rounds to the whole second and writes the zeros as they are.)
+        private static int FractionOfSecond(ref string fmt)
+        {
+            int p = fmt.IndexOf("ss.0", StringComparison.OrdinalIgnoreCase);
+            if (p < 0) return 0;
+            int k = 1;
+            while (k < 4 && p + 3 + k < fmt.Length && fmt[p + 3 + k] == '0') k++;
+            if (k > 3) return 0;   // Four or more zeros: left to Format$
+            fmt = fmt.Substring(0, p + 2) + "\".\u0001\"" + fmt.Substring(p + 3 + k);
+            return k;
+        }
+
         // Port of ISOZSuffix: the PC's current offset from UTC as ISO 8601 writes it, "Z" or such
         // as "+01:00" (built here, not by Format$, which would write the Windows time separator).
         private static string ISOZSuffix()
@@ -344,13 +361,15 @@ namespace CSVReadWrite.AddIn.Core
         {
             private readonly string _trueString, _falseString, _dateFormat, _dateTimeFormat, _isoSuffix, _delimiter;
             private readonly bool _isIso;
+            private readonly int _fracDigits;
             private readonly bool _quoteSimpleStrings, _quoteComplexStrings;
             private readonly NumberFormatInfo _numberFormat;
             private readonly string _decimalSeparator;
 
             internal Encoder(string trueString, string falseString, bool quoteSimpleStrings, bool quoteComplexStrings,
-                string dateFormat, string dateTimeFormat, bool isIso, string isoSuffix, string delimiter)
+                string dateFormat, string dateTimeFormat, bool isIso, string isoSuffix, int fracDigits, string delimiter)
             {
+                _fracDigits = fracDigits;
                 _isIso = isIso;
                 _isoSuffix = isoSuffix;
                 _trueString = trueString;
@@ -469,7 +488,8 @@ namespace CSVReadWrite.AddIn.Core
             // Port of EncodeDate. The date is first rounded to the nearest millisecond, so a date
             // within half a millisecond of midnight is one without a time (as a Date from VBA is
             // anyway: .NET rounds it to the millisecond). With ISO and ISOZ, the text is built here:
-            // hh:mm:ss, then .fff if the milliseconds aren't zero, then the offset from UTC.
+            // hh:mm:ss, then .fff if the milliseconds aren't zero, then the offset from UTC. With
+            // _fracDigits, the custom format's digits of the second (see FractionOfSecond).
             private string EncodeDate(double d)
             {
                 const double msPerDay = 86400000;
@@ -479,6 +499,7 @@ namespace CSVReadWrite.AddIn.Core
                     // Before 30-Dec-1899, whose time is the fraction with the opposite sign: as before
                     bool dateOnly = Math.Round(d, MidpointRounding.ToEven) == d;
                     if (!OleAut.FormatDate(d, dateOnly ? _dateFormat : _dateTimeFormat, out formatted)) throw new CsvException("Invalid procedure call or argument");
+                    formatted = formatted.Replace("\u0001", new string('0', _fracDigits));
                     return dateOnly || !_isIso ? formatted : formatted + _isoSuffix;
                 }
                 double totalMs = Math.Floor(d * msPerDay + 0.5);
@@ -502,8 +523,20 @@ namespace CSVReadWrite.AddIn.Core
                     if (msOfDay % 1000 != 0) sb.Append('.').Append((msOfDay % 1000).ToString("000", CultureInfo.InvariantCulture));
                     return sb.Append(_isoSuffix).ToString();
                 }
-                if (!OleAut.FormatDate(totalMs / msPerDay, _dateTimeFormat, out formatted)) throw new CsvException("Invalid procedure call or argument");
-                return formatted;
+                if (_fracDigits == 0)
+                {
+                    if (!OleAut.FormatDate(totalMs / msPerDay, _dateTimeFormat, out formatted)) throw new CsvException("Invalid procedure call or argument");
+                    return formatted;
+                }
+                // The custom format's placeholder for the fraction of a second (see FractionOfSecond)
+                double unitsPerSecond = Math.Pow(10, _fracDigits);
+                double units = Math.Floor(d * 86400 * unitsPerSecond + 0.5);
+                double seconds = Math.Floor(units / unitsPerSecond);
+                double fraction = units - seconds * unitsPerSecond;
+                if (fraction < 0) { seconds -= 1; fraction += unitsPerSecond; }
+                else if (fraction >= unitsPerSecond) { seconds += 1; fraction -= unitsPerSecond; }
+                if (!OleAut.FormatDate(seconds / 86400, _dateTimeFormat, out formatted)) throw new CsvException("Invalid procedure call or argument");
+                return formatted.Replace("\u0001", ((int)fraction).ToString(new string('0', _fracDigits), CultureInfo.InvariantCulture));
             }
         }
     }
