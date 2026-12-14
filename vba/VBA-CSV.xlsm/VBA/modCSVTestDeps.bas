@@ -19,6 +19,17 @@ Option Private Module
     Private Declare Function QueryPerformanceCounter Lib "kernel32" (lpPerformanceCount As Currency) As Long
 #End If
 
+#If VBA7 Then
+    Private Declare PtrSafe Function GetLocaleInfoW Lib "kernel32" (ByVal Locale As Long, ByVal LCType As Long, ByVal lpLCData As LongPtr, ByVal cchData As Long) As Long
+    Private Declare PtrSafe Function SetLocaleInfoW Lib "kernel32" (ByVal Locale As Long, ByVal LCType As Long, ByVal lpLCData As LongPtr) As Long
+#Else
+    Private Declare Function GetLocaleInfoW Lib "kernel32" (ByVal Locale As Long, ByVal LCType As Long, ByVal lpLCData As Long, ByVal cchData As Long) As Long
+    Private Declare Function SetLocaleInfoW Lib "kernel32" (ByVal Locale As Long, ByVal LCType As Long, ByVal lpLCData As Long) As Long
+#End If
+Private Const LOCALE_USER_DEFAULT As Long = &H400
+Private Const LOCALE_SDECIMAL As Long = &HE
+Private Const LOCALE_STHOUSAND As Long = &HF
+
 Private m_tictime As Double
 
 'Which implementation of CSVRead the tests call: the VBA in modCSVReadWrite, or the C# add-in
@@ -1043,4 +1054,44 @@ Public Function IsNumber(x As Variant) As Boolean
 2                 IsNumber = True
 3         End Select
 End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : SetSeparators
+' Purpose    : Sets the Windows user settings for the decimal and thousands separators (as Control Panel > Region does),
+'              returning the old values for RestoreSeparators. Takes effect at once, in every process: VBA's CDbl and
+'              CDate, and the C# add-in, see the new values. For tests of behaviour on PCs whose decimal separator is a
+'              comma. A test that calls it must call RestoreSeparators however it ends, including in its error handler;
+'              if it doesn't (say Excel crashes, or the code is stopped in the debugger), reset them in Control Panel.
+' -----------------------------------------------------------------------------------------------------------------------
+Public Sub SetSeparators(DecimalSep As String, ThousandsSep As String, ByRef OldDecimalSep As String, _
+    ByRef OldThousandsSep As String)
+    OldDecimalSep = GetLocaleString(LOCALE_SDECIMAL)
+    OldThousandsSep = GetLocaleString(LOCALE_STHOUSAND)
+    SetLocaleString LOCALE_STHOUSAND, ThousandsSep
+    SetLocaleString LOCALE_SDECIMAL, DecimalSep
+End Sub
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : RestoreSeparators
+' Purpose    : Puts back the decimal and thousands separators that SetSeparators returned.
+' -----------------------------------------------------------------------------------------------------------------------
+Public Sub RestoreSeparators(OldDecimalSep As String, OldThousandsSep As String)
+    SetLocaleString LOCALE_SDECIMAL, OldDecimalSep
+    SetLocaleString LOCALE_STHOUSAND, OldThousandsSep
+End Sub
+
+Private Function GetLocaleString(LCType As Long) As String
+    Dim Buffer As String
+    Dim n As Long
+    Buffer = String(16, vbNullChar)
+    n = GetLocaleInfoW(LOCALE_USER_DEFAULT, LCType, StrPtr(Buffer), Len(Buffer))
+    If n = 0 Then Err.Raise vbObjectError + 1, "GetLocaleString", "GetLocaleInfo failed for LCType " & CStr(LCType)
+    GetLocaleString = Left$(Buffer, n - 1)
+End Function
+
+Private Sub SetLocaleString(LCType As Long, value As String)
+    If SetLocaleInfoW(LOCALE_USER_DEFAULT, LCType, StrPtr(value)) = 0 Then
+        Err.Raise vbObjectError + 1, "SetLocaleString", "SetLocaleInfo failed for LCType " & CStr(LCType)
+    End If
+End Sub
 

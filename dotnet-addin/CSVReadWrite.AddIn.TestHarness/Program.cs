@@ -102,6 +102,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             AnsiCodePageTests();
             ReviewFindingTests();
             ReviewFindingTests2();
+            CommaDecimalTests();
             StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
@@ -729,6 +730,94 @@ namespace CSVReadWrite.AddIn.TestHarness
             Check("Review 8: 5,000-column line with NumRows 500,000 and NumCols 1",
                 w != null && w.GetLength(0) == 500000 && w.GetLength(1) == 1 && Equals(w[1, 1], "1") && w[2, 1] == null,
                 w == null ? Describe(r) : w.GetLength(0) + " x " + w.GetLength(1));
+        }
+
+        // Fractional seconds on a PC whose decimal separator is a comma (review of 2026-12-13): they
+        // were read with VBA's CDbl, which fails on ".920" there, so the field wasn't converted. The
+        // Windows user settings for the decimal and thousands separators are set to comma and point
+        // while the reads run (every process sees them meanwhile), and restored in the finally block.
+        private static void CommaDecimalTests()
+        {
+            const double tol = 0.01 / 86400 / 1000; // 10 microseconds
+            double day = new DateTime(2021, 8, 23).ToOADate();
+            Func<int, int, int, double, double> time = (h, m, sec, frac) => (h * 3600 + m * 60 + sec + frac) / 86400;
+            Func<object, double[], bool> sameDates = (observed, expected) =>
+            {
+                var obs = observed as object[,];
+                bool ok = obs != null && obs.GetLength(0) == expected.Length && obs.GetLength(1) == 1;
+                for (int i = 0; ok && i < expected.Length; i++)
+                    ok = obs[i + 1, 1] is VbaDate && Math.Abs(((VbaDate)obs[i + 1, 1]).Value - expected[i]) < tol;
+                return ok;
+            };
+            Func<string, string, object> read = (src, dateFormat) =>
+            {
+                object hr = null;
+                return CsvReader.CSVRead(src, "D", "\t", false, dateFormat, "", false, 0, 0, 1, 0, 0,
+                    null, null, null, null, null, "", ref hr, CallContext.Com);
+            };
+
+            object iso, times;
+            string oldDecimal, oldThousands;
+            LocaleSeparators.Set(",", ".", out oldDecimal, out oldThousands);
+            try
+            {
+                iso = read("2021-08-23T08:47:20.920Z\n2021-08-23T08:47:20.920+05:00\n2021-08-23T08:47:20.920-05:00\n" +
+                    "2021-08-23T08:47:20.5Z\n", "ISOZ");
+                times = read("2021-08-23 08:47:20.920\n08:47:20.920\n08:47:20.920 pm\n", "Y-M-D");
+            }
+            finally
+            {
+                LocaleSeparators.Restore(oldDecimal, oldThousands);
+            }
+            Check("Comma decimal separator: ISO 8601 (ISOZ) with fractional seconds",
+                sameDates(iso, new[] { day + time(8, 47, 20, 0.92), day + time(3, 47, 20, 0.92),
+                    day + time(13, 47, 20, 0.92), day + time(8, 47, 20, 0.5) }), Describe(iso));
+            Check("Comma decimal separator: times and dates with times (Y-M-D) with fractional seconds",
+                sameDates(times, new[] { day + time(8, 47, 20, 0.92), time(8, 47, 20, 0.92), time(20, 47, 20, 0.92) }),
+                Describe(times));
+        }
+
+        // The Windows user settings for the decimal and thousands separators, as Control Panel > Region
+        // sets them. A change takes effect at once, in every process.
+        private static class LocaleSeparators
+        {
+            private const int LOCALE_USER_DEFAULT = 0x400;
+            private const int LOCALE_SDECIMAL = 0x0E;
+            private const int LOCALE_STHOUSAND = 0x0F;
+
+            [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+            private static extern int GetLocaleInfoW(int locale, int lcType, System.Text.StringBuilder data, int cchData);
+
+            [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+            private static extern bool SetLocaleInfoW(int locale, int lcType, string data);
+
+            internal static void Set(string decimalSep, string thousandsSep, out string oldDecimalSep, out string oldThousandsSep)
+            {
+                oldDecimalSep = Get(LOCALE_SDECIMAL);
+                oldThousandsSep = Get(LOCALE_STHOUSAND);
+                Put(LOCALE_STHOUSAND, thousandsSep);
+                Put(LOCALE_SDECIMAL, decimalSep);
+            }
+
+            internal static void Restore(string oldDecimalSep, string oldThousandsSep)
+            {
+                Put(LOCALE_SDECIMAL, oldDecimalSep);
+                Put(LOCALE_STHOUSAND, oldThousandsSep);
+            }
+
+            private static string Get(int lcType)
+            {
+                var sb = new System.Text.StringBuilder(16);
+                if (GetLocaleInfoW(LOCALE_USER_DEFAULT, lcType, sb, sb.Capacity) == 0)
+                    throw new InvalidOperationException("GetLocaleInfo failed for LCType " + lcType);
+                return sb.ToString();
+            }
+
+            private static void Put(int lcType, string value)
+            {
+                if (!SetLocaleInfoW(LOCALE_USER_DEFAULT, lcType, value))
+                    throw new InvalidOperationException("SetLocaleInfo failed for LCType " + lcType);
+            }
         }
 
         // The long IntelliSense descriptions come from the README's Documentation section.

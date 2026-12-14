@@ -242,6 +242,15 @@ namespace CSVReadWrite.AddIn.Core
         private static readonly Regex TimeWithFraction =
             new Regex(@"^[0-2]?[0-9]:[0-5]?[0-9]:[0-5]?[0-9](\.[0-9]+)( am| pm)?\z", Options | RegexOptions.IgnoreCase);
 
+        // A fraction of a second such as ".920" (a point and digits, as the callers' regular
+        // expressions ensure), whatever the Windows decimal separator: VBA's CDbl, used before, failed
+        // where that is a comma. As the VBA's Val.
+        private static bool TryParseFraction(string s, out double value)
+        {
+            return double.TryParse(s, System.Globalization.NumberStyles.AllowDecimalPoint,
+                System.Globalization.CultureInfo.InvariantCulture, out value);
+        }
+
         // Port of CastToTimeB: times with a fractional second, which CDate doesn't handle.
         internal static bool CastToTimeB(string strIn, out double dtOut)
         {
@@ -252,7 +261,7 @@ namespace CSVReadWrite.AddIn.Core
             int spaceAt = Vba.InStr(strIn, " ");
             if (spaceAt == 0) spaceAt = strIn.Length + 1;
             double fraction;
-            if (!OleAut.CDbl(Vba.Mid(strIn, decPointAt, spaceAt - decPointAt), out fraction)) return false;
+            if (!TryParseFraction(Vba.Mid(strIn, decPointAt, spaceAt - decPointAt), out fraction)) return false;
             double t;
             if (!OleAut.CDate(Vba.Left(strIn, decPointAt - 1) + Vba.Mid(strIn, spaceAt, strIn.Length), out t)) return false;
             dtOut = t + fraction / 86400;
@@ -328,7 +337,7 @@ namespace CSVReadWrite.AddIn.Core
                 string frac = sign == 0 ? Vba.Mid(strIn, 20, zAtEnd ? l - 20 : l - 19)
                     : sign == 1 ? Vba.Mid(strIn, 20, plusPos - 20)
                     : Vba.Mid(strIn, 20, minusPos - 20);
-                if (!OleAut.CDbl(frac, out milliPart)) return false;
+                if (!TryParseFraction(frac, out milliPart)) return false;
             }
 
             double localTime;

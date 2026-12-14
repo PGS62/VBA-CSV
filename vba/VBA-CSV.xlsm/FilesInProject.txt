@@ -52,6 +52,7 @@ VBA\modCSVTestRoundTrip.bas
 VBA\modCSVTestUtils.bas
 VBA\modCSVWritePerformance.bas
 VBA\modCSVXLUtils.bas
+VBA\modUtils.bas
 VBA\parserConfig.cls
 VBA\sdkn104_CSVUtils.bas
 VBA\shTest.cls

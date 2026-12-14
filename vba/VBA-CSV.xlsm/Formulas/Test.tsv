@@ -397,3 +397,5 @@ B309	=FileSize(Folder&[@FileName])
 T313	=NA()
 T314	=NA()
 E322	"=REPT(""1,"",5000)&""1↵"""
+G323	=CHAR(9)
+G324	=CHAR(9)

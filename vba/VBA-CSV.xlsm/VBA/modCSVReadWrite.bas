@@ -2626,7 +2626,8 @@ Private Sub CastToTimeB(strIn As String, ByRef DtOut As Date, ByRef Converted As
 12        If DecPointAt = 0 Then Exit Sub ' should never happen
 13        SpaceAt = InStr(strIn, " ")
 14        If SpaceAt = 0 Then SpaceAt = Len(strIn) + 1
-15        FractionalSecond = CDbl(Mid$(strIn, DecPointAt, SpaceAt - DecPointAt)) / 86400
+          'Val, not CDbl, which reads ".920" with the Windows decimal separator, so fails where that is a comma
+15        FractionalSecond = Val(Mid$(strIn, DecPointAt, SpaceAt - DecPointAt)) / 86400
           
 16        DtOut = CDate(Left$(strIn, DecPointAt - 1) + Mid$(strIn, SpaceAt)) + FractionalSecond
 17        Converted = True
@@ -2785,17 +2786,19 @@ Private Sub CastISO8601(ByVal strIn As String, ByRef DtOut As Date, ByRef Conver
 82            End If
 83        End If
 
+          'Fraction of a second: Val, not CDbl, which reads ".920" with the Windows decimal separator, so fails where
+          'that is a comma. The regular expressions above ensure that it is a point followed by digits.
 84        If Mid$(strIn, 20, 1) = "." Then 'Have fraction of a second
 85            Select Case Sign
                   Case 0
                       'Example: "2021-08-23T08:47:20.920Z"
-86                    MilliPart = CDbl(Mid$(strIn, 20, IIf(ZAtEnd, l - 20, l - 19)))
+86                    MilliPart = Val(Mid$(strIn, 20, IIf(ZAtEnd, l - 20, l - 19)))
 87                Case 1
                       'Example: "2021-08-23T08:47:20.920+05:00"
-88                    MilliPart = CDbl(Mid$(strIn, 20, PlusPos - 20))
+88                    MilliPart = Val(Mid$(strIn, 20, PlusPos - 20))
 89                Case -1
                       'Example: "2021-08-23T08:47:20.920-05:00"
-90                    MilliPart = CDbl(Mid$(strIn, 20, MinusPos - 20))
+90                    MilliPart = Val(Mid$(strIn, 20, MinusPos - 20))
 91            End Select
 92        End If
           

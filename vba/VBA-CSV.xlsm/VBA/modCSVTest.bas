@@ -8546,5 +8546,83 @@ ErrHandler:
     ReThrow "Test309", Err
 End Sub
 
+'ISO 8601 dates-with-time with a fraction of a second (DateFormat ISOZ), on a PC whose decimal separator is a comma
+'(the test sets the Windows separators to comma and point while it runs, then restores them). The fraction was read
+'with CDbl, which then fails on ".920", so these weren't converted (review of 2026-12-13).
+Public Sub Test310(Folder As String)
+    Dim ErrDesc As String
+    Dim ErrNum As Long
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Flipped As Boolean
+    Dim Observed As Variant
+    Dim OldDecimalSep As String
+    Dim OldThousandsSep As String
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "ISO 8601 fractional seconds, comma decimal separator"
+    FileName = "2021-08-23T08:47:20.920Z" & vbLf & "2021-08-23T08:47:20.920+05:00" & vbLf & _
+        "2021-08-23T08:47:20.920-05:00" & vbLf & "2021-08-23T08:47:20.5Z" & vbLf
+    Expected = HStack(Array(DateSerial(2021, 8, 23) + TimeSerial(8, 47, 20) + 0.92 / 86400, _
+        DateSerial(2021, 8, 23) + TimeSerial(3, 47, 20) + 0.92 / 86400, _
+        DateSerial(2021, 8, 23) + TimeSerial(13, 47, 20) + 0.92 / 86400, _
+        DateSerial(2021, 8, 23) + TimeSerial(8, 47, 20) + 0.5 / 86400))
+    SetSeparators ",", ".", OldDecimalSep, OldThousandsSep
+    Flipped = True
+    TestRes = TestCSVRead(310, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:="D", _
+        Delimiter:=vbTab, DateFormat:="ISOZ", ShowMissingsAs:=Empty, AbsTol:=0.01 / 24 / 60 / 60 / 1000) '10 microseconds
+    Flipped = False
+    RestoreSeparators OldDecimalSep, OldThousandsSep
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ErrNum = Err.Number
+    ErrDesc = Err.Description
+    If Flipped Then RestoreSeparators OldDecimalSep, OldThousandsSep
+    Err.Raise ErrNum, , "#Test310: " & ErrDesc & "!"
+End Sub
+
+'Times, and dates with times, with a fraction of a second (DateFormat Y-M-D), on a PC whose decimal separator is a
+'comma (the test sets the Windows separators to comma and point while it runs, then restores them). The fraction was
+'read with CDbl, which then fails on ".920", so these weren't converted (review of 2026-12-13).
+Public Sub Test311(Folder As String)
+    Dim ErrDesc As String
+    Dim ErrNum As Long
+    Dim Expected As Variant
+    Dim FileName As String
+    Dim Flipped As Boolean
+    Dim Observed As Variant
+    Dim OldDecimalSep As String
+    Dim OldThousandsSep As String
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "Times with fractional seconds, comma decimal separator"
+    FileName = "2021-08-23 08:47:20.920" & vbLf & "08:47:20.920" & vbLf & "08:47:20.920 pm" & vbLf
+    Expected = HStack(Array(DateSerial(2021, 8, 23) + TimeSerial(8, 47, 20) + 0.92 / 86400, _
+        CDate(TimeSerial(8, 47, 20) + 0.92 / 86400), _
+        CDate(TimeSerial(20, 47, 20) + 0.92 / 86400)))
+    SetSeparators ",", ".", OldDecimalSep, OldThousandsSep
+    Flipped = True
+    TestRes = TestCSVRead(311, TestDescription, Expected, FileName, Observed, WhatDiffers, ConvertTypes:="D", _
+        Delimiter:=vbTab, DateFormat:="Y-M-D", ShowMissingsAs:=Empty, AbsTol:=0.01 / 24 / 60 / 60 / 1000) '10 microseconds
+    Flipped = False
+    RestoreSeparators OldDecimalSep, OldThousandsSep
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ErrNum = Err.Number
+    ErrDesc = Err.Description
+    If Flipped Then RestoreSeparators OldDecimalSep, OldThousandsSep
+    Err.Raise ErrNum, , "#Test311: " & ErrDesc & "!"
+End Sub
+
 
 
