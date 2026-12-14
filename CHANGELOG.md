@@ -1,5 +1,89 @@
 # Changelog
 
+## [v0.34] - unreleased
+
+This release adds a C# version of `CSVRead` and `CSVWrite`, which is faster on large files. It also fixes a number of bugs in the VBA, most of them found while writing the C# version or in a review afterwards. Most of the fixes are for unusual combinations of arguments. The ones you are most likely to notice are listed first.
+
+### New: a C# add-in
+
+`CSVRead` and `CSVWrite` are also available as a C# add-in (Excel-DNA, 64-bit Excel only):
+
+- From a worksheet, as `CSVRead_DNA` and `CSVWrite_DNA`, with the same arguments as `CSVRead` and `CSVWrite`.
+- From VBA, through the COM class `CSVReadWrite.ComServer`, either late-bound (`CreateObject("CSVReadWrite.ComServer")`) or early-bound (Tools > References > CSVReadWrite).
+
+On large files `CSVRead_DNA` is about three to four times faster than `CSVRead`. For example, it reads a 327 MB file of numbers in about 6 seconds, where the VBA takes 22. `CSVWrite_DNA` writes numbers about twice as fast as `CSVWrite`.
+
+The add-in passes the same tests as the VBA, apart from a few deliberate differences:
+
+- **`CSVWrite` writes every number at full precision**, using the fewest digits that read back as exactly the same number. VBA's `CStr` keeps 15 significant digits. So `CSVWrite_DNA` writes `0.1 + 0.2` as `0.30000000000000004`, where `CSVWrite` writes `0.3`.
+- **`CSVRead` reads numbers more strictly**, and rounds them correctly. Thousands separators (`1,000`), a `D` exponent (`1D3`), a trailing sign (`1-`), and tabs around the number are no longer read as numbers. The VBA's `CDbl` accepts these, but what it makes of them depends on the PC's regional settings.
+- **From a worksheet, a result too big for Excel is an error that says so.** Excel shows `#VALUE!` for an array of more than 53,687,091 cells.
+- **From VBA, pass `""` rather than `vbNullString`.** `vbNullString`, and a `String` variable that has never been assigned, reach the add-in as if the argument had been omitted. This matters for `ShowMissingsAs`.
+
+There is not yet a friendly installer. See [dotnet-addin/README.md](dotnet-addin/README.md).
+
+### New in CSVWrite
+
+- **Milliseconds.** With `DateTimeFormat` `ISO` or `ISOZ`, times are written with milliseconds when they aren't zero, as in `2021-08-23T08:47:20.920`. In a `Format` string of your own, `.0`, `.00` or `.000` after the seconds now writes tenths, hundredths or thousandths of a second. VBA's `Format` writes those digits as zeros.
+- **The default delimiter is a semicolon on PCs whose decimal separator is a comma.** Numbers are written with the Windows decimal separator, so on such PCs a comma delimiter made the file ambiguous: `3,14` read back as two fields. A `Delimiter` that starts with the decimal separator is now an error.
+- **`SQL DECIMAL` values,** such as ADO returns, are written in full. Previously the VBA gave an error.
+
+### Fixes most likely to matter
+
+- **`CSVWrite` with `DateTimeFormat` `ISOZ` wrote a colon after the `T`,** as in `2021-08-23T:08:47:20+01:00`, which isn't a valid ISO 8601 date-time.
+- **`RegisterCSVRead` and `RegisterCSVWrite` did nothing in Excel,** because of a typo, so Excel's Function Wizard showed no help for the functions.
+- **PCs whose decimal separator is a comma:**
+  - When `CSVRead` guessed the delimiter, it could pick the comma. It now uses the Windows decimal separator by default before guessing, so the comma is never chosen.
+  - Times with fractions of a second, such as `08:47:20.920`, were not read as times. They were left as text, without an error.
+- **PCs whose ANSI code page isn't Windows-1252,** such as Greek, Cyrillic, Central European or Japanese PCs: `CSVRead` read `Encoding` `ANSI` (and files without a byte order mark) as Windows-1252, so it garbled non-Latin characters, including in files that `CSVWrite` or Excel had saved. It now uses the PC's code page, as `CSVWrite` does.
+- **`CSVWrite` of cells formatted as currency,** for example `£#,##0.00`, wrote them to only four decimal places. Excel passes such cells to VBA as the `Currency` type, which has only four. They are now written at full precision.
+- **`CSVWrite` with `Encoding` `ANSI`** silently replaced characters that the PC's code page can't represent. For example, the Greek letter beta became the German sharp s. It now returns an error instead.
+
+### Fixes that some users may notice
+
+- `CSVRead` ignored `MissingStrings` when `ConvertTypes` was `FALSE`.
+- With `ConvertTypes` given column by column (as an array):
+  - The header row was converted along with the data, so a header `1` came back as a number.
+  - `TrueStrings` or `FalseStrings` always gave an error.
+  - Padding was converted again: `ShowMissingsAs` `#N/A` gave "Type mismatch".
+  - A `T` (trim) in one column trimmed every column after it.
+  - Naming the columns by their headers failed when `SkipToCol` was more than 1.
+- `SkipToCol` or `NumCols` given as a header name failed for a non-ASCII header in a UTF-8 file without a byte order mark.
+- Reading with `NumRows` became very slow on large files: 13 seconds instead of 1.4 for 1,000 rows of a 327 MB file. A large `SkipToRow` with `NumRows` held the whole skipped part of the file in memory.
+- An empty file gave "File is empty" only for some values of `Encoding`. A UTF-8 file of one or two bytes gave "Invalid procedure call".
+- `ISOZ`'s offset from UTC is rounded to the nearest 15 minutes, which removes floating-point noise from Windows' figure.
+
+### Edge-case fixes
+
+Each of these needs an unusual file or combination of arguments. A user meeting them would have seen an error or a wrong result.
+
+- Reading with `NumRows`:
+  - A delimiter that overlaps itself (`::` in `:::`) was missed where it crossed the boundary between two blocks of the file.
+  - Skipped comment lines or empty lines could lose characters.
+  - `IgnoreRepeated` could misread repeated delimiters.
+  - A file with an unmatched double quote gave an error or wrong rows.
+  - A file shorter than a multi-character delimiter gave an error.
+  - A header row beyond the end of the file gave "Type mismatch".
+  - A very wide first line with a large `NumRows` overflowed.
+- `IgnoreRepeated`:
+  - With a multi-character delimiter, repeated delimiters at the start of a line weren't skipped.
+  - When the empty last field of a line was dropped, the quoted field before it kept its quotes.
+- An unmatched double quote didn't mark the file as ragged, so short rows weren't padded with `ShowMissingsAs`.
+- `Delimiter` `FALSE` with a `SkipToRow` beyond about half of the file's lines gave an error or empty strings.
+- With `SkipToCol` more than 1 and `HeaderRowNum` given, a `NumCols` beyond the header row gave "Subscript out of range".
+- A field starting with the decimal separator, such as `,5` with `DecimalSeparator` `,`, wasn't read as a number.
+- When `MissingStrings` and another argument both defined a string, the "conflicting definition" message failed with "Type mismatch" if the definition was an error value.
+- `CSVRead` checked `DecimalSeparator` against the whole `Delimiter`, not its first character, and accepted a lone carriage return as `Comment`.
+- A URL with its scheme in capitals (`HTTPS://`) was read as CSV text, not downloaded.
+- `CSVWrite`:
+  - `CSVWrite(Array())` gave "Subscript out of range"; it now returns `""`.
+  - `Encoding` `UTF8NOBOM`, without the hyphen, wrote UTF-16.
+  - A time very close to half-way between two milliseconds could be rounded the wrong way. In the C# add-in, a date passed in a VBA array can still be, because .NET rounds it before the add-in sees it.
+
+### Documentation
+
+The help text for both functions has been rewritten, in the VBA code, in the README, in Excel's Function Wizard and in the IntelliSense workbook.
+
 ## [v0.33] - 2026-08-26
 
 Performance work aided by Claude Sonnet 5, improving `CSVRead` by around 6% on a large, mostly-numeric file (tested on a 113Mb file, 1,462 rows x 5,742 columns, `ConvertTypes:=TRUE`):

@@ -61,6 +61,10 @@ namespace CSVReadWrite.AddIn.Core
         }
 
         // ADODB.Stream.EOS: no more characters to read.
+        // Known, accepted (2026-12-14): .NET Framework's Peek also returns -1 when its buffer is
+        // empty and its last read from the file was short, so a streamed read (NumRows given) could
+        // stop early if a read mid-file were short (possible on a network share, never seen). Judged
+        // not worth the fix (EOS when a read returns fewer characters than asked) and its test.
         internal bool EOS
         {
             get { return _reader.Peek() < 0; }
