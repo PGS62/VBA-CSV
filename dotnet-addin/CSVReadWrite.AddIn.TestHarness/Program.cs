@@ -105,6 +105,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             CommaDecimalTests();
             BatchATests();
             Item18Tests();
+            Item20Tests();
             StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
@@ -943,6 +944,39 @@ namespace CSVReadWrite.AddIn.TestHarness
                 r == "2021-08-23 08:47:21\n2021-08-23 08:47:20\n" + minutes + "\n", r);
         }
 
+        // Item 20 (the same cases as VBA Test 329): a date close to half-way between two milliseconds
+        // (or hundredths or tenths of a second) is rounded the right way. 46370 + 0.5 ms is stored as
+        // 0.49977 ms past midnight, but d * 86400000 rounds to exactly .5 and was then rounded up. At
+        // full precision (as from the worksheet, or a Range's Value2) and as VBA's Dates arrive through
+        // COM: DateTime.FromOADate has already rounded those to the millisecond, the same wrong way.
+        private static void Item20Tests()
+        {
+            Func<object[], string, string> write = (values, dateTimeFormat) =>
+            {
+                var data = new object[values.Length, 1];
+                for (int i = 0; i < values.Length; i++) data[i, 0] = values[i];
+                return CsvWriter.CSVWrite(data, "", true, null, dateTimeFormat, "\t", null, "\n", null, null, CallContext.Com);
+            };
+            Func<object[], string, string> writeCom = (values, dateTimeFormat) =>
+            {
+                var data = new object[values.Length, 1];
+                for (int i = 0; i < values.Length; i++) data[i, 0] = DateTime.FromOADate(((VbaDate)values[i]).Value);
+                return new ComServer().CSVWrite(data, "", System.Reflection.Missing.Value, null, dateTimeFormat, "\t", null, "\n", null, null);
+            };
+            double t = 44431.0 + 31640.0 / 86400.0; // 2021-08-23 08:47:20
+            object[] iso = { new VbaDate(46370.0 + 0.5 / 24 / 60 / 60 / 1000), new VbaDate(t + 0.0075 / 86400) };
+            object[] ms = { new VbaDate(t + 0.0185 / 86400) };
+            object[] hundredths = { new VbaDate(t + 0.695 / 86400) };
+            object[] tenths = { new VbaDate(t + 0.05 / 86400), new VbaDate(t + 0.75 / 86400) };
+            const string common = "08:47:20.69\n08:47:20.0\n08:47:20.7\n";
+
+            string r = write(iso, "ISO") + write(ms, "hh:mm:ss.000") + write(hundredths, "hh:mm:ss.00") + write(tenths, "hh:mm:ss.0");
+            Check("Item 20: dates near half-way between two milliseconds (full precision)",
+                r == "2026-12-14\n2021-08-23T08:47:20.007\n08:47:20.018\n" + common, r);
+            r = writeCom(iso, "ISO") + writeCom(ms, "hh:mm:ss.000") + writeCom(hundredths, "hh:mm:ss.00") + writeCom(tenths, "hh:mm:ss.0");
+            Check("Item 20: dates near half-way between two milliseconds (dates from VBA, rounded by .NET)",
+                r == "2026-12-14T00:00:00.001\n2021-08-23T08:47:20.008\n08:47:20.019\n" + common, r);
+        }
         // The Windows user settings for the decimal and thousands separators, as Control Panel > Region
         // sets them. A change takes effect at once, in every process.
         private static class LocaleSeparators

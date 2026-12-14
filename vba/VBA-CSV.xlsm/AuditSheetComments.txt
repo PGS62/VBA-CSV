@@ -1,4 +1,6 @@
 ﻿Version	Date	Time	Author	Comment
+302	14-Dec-2026	18:33	Philip Swannell	Tests 329 to 331 now pass.
+301	14-Dec-2026	18:21	Philip Swannell	Added tests 329 to 331, concerning millisecond rounding. The tests currently fail
 300	14-Dec-2026	16:15	Philip Swannell	All tests pass again. Removed stray reference to SolumAddin.xlam.
 299	14-Dec-2026	16:04	Philip Swannell	Added tests 326 to 328 for millisecond handling by CSVWrite. 326 & 327 currently fail.
 298	14-Dec-2026	15:37	Philip Swannell	All tests now pass for both VBA and C#.

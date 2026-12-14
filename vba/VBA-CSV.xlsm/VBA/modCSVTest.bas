@@ -9076,6 +9076,113 @@ ErrHandler:
     ReThrow "Test328", Err
 End Sub
 
+'CSVWrite rounds a date that is close to half-way between two milliseconds (or hundredths or tenths of a second) the
+'right way. A Double can't hold such a time exactly: 46370 + 0.5 ms is stored as 0.49977 ms past midnight, so should be
+'written as midnight, but CSVWrite multiplied the whole date by 86400000 and that product rounded to exactly .5, then up.
+'The C# add-in gets VBA's Dates from .NET already rounded to the millisecond (DateTime.FromOADate makes the same
+'mistake), which our code can't undo, so it still writes .001, .008 and .019 for the first three.
+Public Sub Test329(Folder As String)
+    Dim Expected As Variant
+    Dim Observed As Variant
+    Dim t As Double
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "CSVWrite dates near half-way between two milliseconds, from VBA"
+    t = 44431# + 31640# / 86400# '2021-08-23 08:47:20
+    Observed = CSVWriteImpl(Array(CDate(46370# + 0.5 / 24 / 60 / 60 / 1000), CDate(t + 0.0075 / 86400#)), _
+        DateTimeFormat:="ISO", Delimiter:=vbTab, EOL:=vbLf) & _
+        CSVWriteImpl(Array(CDate(t + 0.0185 / 86400#)), DateTimeFormat:="hh:mm:ss.000", Delimiter:=vbTab, EOL:=vbLf) & _
+        CSVWriteImpl(Array(CDate(t + 0.695 / 86400#)), DateTimeFormat:="hh:mm:ss.00", Delimiter:=vbTab, EOL:=vbLf) & _
+        CSVWriteImpl(Array(CDate(t + 0.05 / 86400#), CDate(t + 0.75 / 86400#)), DateTimeFormat:="hh:mm:ss.0", _
+        Delimiter:=vbTab, EOL:=vbLf)
+    If g_Implementation = impl_COM Then
+        Expected = "2026-12-14T00:00:00.001" & vbLf & "2021-08-23T08:47:20.008" & vbLf & "08:47:20.019" & vbLf
+    Else
+        Expected = "2026-12-14" & vbLf & "2021-08-23T08:47:20.007" & vbLf & "08:47:20.018" & vbLf
+    End If
+    Expected = Expected & "08:47:20.69" & vbLf & "08:47:20.0" & vbLf & "08:47:20.7" & vbLf
+    TestRes = TestCSVWriteText(329, TestDescription, CStr(Expected), CStr(Observed), WhatDiffers)
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test329", Err
+End Sub
+
+#If HOST_IS_EXCEL Then
+'As Test329, but the dates are in worksheet cells, passed as a Range: both implementations should round them the right
+'way (the C# add-in takes the cells' Value2, the full Double, where Value gives a date).
+Public Sub Test330(Folder As String)
+    Dim Expected As Variant
+    Dim Observed As Variant
+    Dim R As Range
+    Dim t As Double
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "CSVWrite dates near half-way between two milliseconds, from a Range"
+    t = 44431# + 31640# / 86400# '2021-08-23 08:47:20
+    shHiddenSheet.Unprotect
+    shHiddenSheet.UsedRange.Clear
+    Set R = shHiddenSheet.Range("A1:A3")
+    R.NumberFormat = "yyyy-mm-dd hh:mm:ss.000"
+    R.Cells(1, 1).Value2 = 46370# + 0.5 / 24 / 60 / 60 / 1000
+    R.Cells(2, 1).Value2 = t + 0.0075 / 86400#
+    R.Cells(3, 1).Value2 = t + 0.0185 / 86400#
+    Observed = CSVWriteImpl(R, DateTimeFormat:="ISO", Delimiter:=vbTab, EOL:=vbLf) & _
+        CSVWriteImpl(R, DateTimeFormat:="hh:mm:ss.000", Delimiter:=vbTab, EOL:=vbLf)
+    Expected = "2026-12-14" & vbLf & "2021-08-23T08:47:20.007" & vbLf & "2021-08-23T08:47:20.018" & vbLf & _
+        "2026-12-14" & vbLf & "08:47:20.007" & vbLf & "08:47:20.018" & vbLf
+    TestRes = TestCSVWriteText(330, TestDescription, CStr(Expected), CStr(Observed), WhatDiffers)
+    AccumulateResults TestRes, WhatDiffers
+    shHiddenSheet.UsedRange.Clear
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test330", Err
+End Sub
+
+'As Test330, but CSVWrite is called from a worksheet formula (CSVWrite_DNA for the C# add-in).
+Public Sub Test331(Folder As String)
+    Dim Expected As Variant
+    Dim Observed As Variant
+    Dim R As Range
+    Dim t As Double
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    TestDescription = "CSVWrite dates near half-way between two milliseconds, in a formula"
+    t = 44431# + 31640# / 86400# '2021-08-23 08:47:20
+    shHiddenSheet.Unprotect
+    shHiddenSheet.UsedRange.Clear
+    Set R = shHiddenSheet.Range("A1:A3")
+    R.NumberFormat = "yyyy-mm-dd hh:mm:ss.000"
+    R.Cells(1, 1).Value2 = 46370# + 0.5 / 24 / 60 / 60 / 1000
+    R.Cells(2, 1).Value2 = t + 0.0075 / 86400#
+    R.Cells(3, 1).Value2 = t + 0.0185 / 86400#
+    shHiddenSheet.Range("B1").Formula = "=" & CSVWriteFormulaName() & _
+        "(A1:A3,,,""yyyy-mm-dd"",""hh:mm:ss.000"",CHAR(9),,CHAR(10))"
+    shHiddenSheet.Calculate
+    Observed = shHiddenSheet.Range("B1").value
+    If IsError(Observed) Then Observed = "an error value"
+    Expected = "2026-12-14" & vbLf & "08:47:20.007" & vbLf & "08:47:20.018" & vbLf
+    TestRes = TestCSVWriteText(331, TestDescription, CStr(Expected), CStr(Observed), WhatDiffers)
+    AccumulateResults TestRes, WhatDiffers
+    shHiddenSheet.UsedRange.Clear
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test331", Err
+End Sub
+#End If
+
 'For tests of CSVWrite: whether the text CSVWrite returned is as expected; if not, WhatDiffers says how, with line
 'feeds shown as <LF> and tabs as <TAB>.
 Private Function TestCSVWriteText(TestNo As Long, TestDescription As String, Expected As String, Observed As String, _

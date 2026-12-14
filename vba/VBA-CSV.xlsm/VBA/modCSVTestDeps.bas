@@ -107,6 +107,14 @@ Public Function CSVReadFormulaName() As String
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : CSVWriteFormulaName
+' Purpose    : The name of the worksheet function CSVWrite, as implemented by g_Implementation.
+' -----------------------------------------------------------------------------------------------------------------------
+Public Function CSVWriteFormulaName() As String
+1         CSVWriteFormulaName = IIf(g_Implementation = impl_COM, "CSVWrite_DNA", "CSVWrite")
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : TestCSVRead
 ' Purpose    : Kernel of the method RunTests, uses sArryasIdentical to check that data read by function CSVRead is
 '              identical to Expected. If not, sets WhatDiffers to a description of what went wrong.

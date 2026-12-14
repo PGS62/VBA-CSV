@@ -206,8 +206,11 @@ namespace CSVReadWrite.AddIn
         // Value gives as Currency (as it does for some currency number formats, such as pounds sterling)
         // take Value2's Double instead: Currency has only four decimal places, so 1.23456789 would be
         // written as 1.2346. (Currency arrives as System.Decimal; Range.Value never gives VT_DECIMAL.)
-        // Value2 is read only if a Currency cell is found. As modCSVReadWrite.bas's RangeValueForWrite.
-        // Anything that isn't a Range is returned unchanged, as by RangeToValue.
+        // As modCSVReadWrite.bas's RangeValueForWrite. Dates, too, take Value2's Double, as a VbaDate:
+        // .NET gives Value's dates as DateTime, rounded to the millisecond by DateTime.FromOADate, which
+        // rounds some times close to half-way between two milliseconds the wrong way (46370 + 0.5 ms,
+        // stored as 0.49977 ms past midnight, to .001); VBA has the Date's full Double. Value2 is read
+        // only if such a cell is found. Anything that isn't a Range is returned unchanged.
         internal static object RangeValueForWrite(object range)
         {
             object value = RangeToValue(range, "Value");
@@ -220,16 +223,18 @@ namespace CSVReadWrite.AddIn
                 {
                     for (int j = array.GetLowerBound(1); j <= array.GetUpperBound(1); j++)
                     {
-                        if (array[i, j] is decimal)
+                        if (array[i, j] is decimal || array[i, j] is System.DateTime)
                         {
                             if (value2 == null) value2 = (object[,])RangeToValue(range, "Value2");
-                            array[i, j] = value2[i, j];
+                            array[i, j] = array[i, j] is System.DateTime ? new VbaDate((double)value2[i, j]) : value2[i, j];
                         }
                     }
                 }
                 return array;
             }
-            return value is decimal ? RangeToValue(range, "Value2") : value;
+            if (value is decimal) return RangeToValue(range, "Value2");
+            if (value is System.DateTime) return new VbaDate((double)RangeToValue(range, "Value2"));
+            return value;
         }
 
         // The core's results for VBA: zero-based arrays rebased to 1-based, as modCSVReadWrite.bas

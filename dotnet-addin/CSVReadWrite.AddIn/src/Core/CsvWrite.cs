@@ -490,6 +490,11 @@ namespace CSVReadWrite.AddIn.Core
             // anyway: .NET rounds it to the millisecond). With ISO and ISOZ, the text is built here:
             // hh:mm:ss, then .fff if the milliseconds aren't zero, then the offset from UTC. With
             // _fracDigits, the custom format's digits of the second (see FractionOfSecond).
+            // The time of day is rounded, not the whole date: d * 86400000 is about 4E12, where a
+            // Double's steps are about 0.0005 ms, so a time close to half-way between two milliseconds
+            // could become exactly half-way and be rounded up (46370 + 0.5 ms, stored as 0.49977 ms
+            // past midnight, to .001). The VBA gets this right as it is, as VBA evaluates
+            // Int(d * MsPerDay + 0.5) at extended precision.
             private string EncodeDate(double d)
             {
                 const double msPerDay = 86400000;
@@ -502,7 +507,9 @@ namespace CSVReadWrite.AddIn.Core
                     formatted = formatted.Replace("\u0001", new string('0', _fracDigits));
                     return dateOnly || !_isIso ? formatted : formatted + _isoSuffix;
                 }
-                double totalMs = Math.Floor(d * msPerDay + 0.5);
+                double wholeDays = Math.Floor(d);
+                double timeOfDay = d - wholeDays; // exact
+                double totalMs = wholeDays * msPerDay + Math.Floor(timeOfDay * msPerDay + 0.5);
                 double days = Math.Floor(totalMs / msPerDay);
                 int msOfDay = (int)(totalMs - days * msPerDay);
                 if (msOfDay < 0) { days -= 1; msOfDay += (int)msPerDay; }
@@ -530,7 +537,7 @@ namespace CSVReadWrite.AddIn.Core
                 }
                 // The custom format's placeholder for the fraction of a second (see FractionOfSecond)
                 double unitsPerSecond = Math.Pow(10, _fracDigits);
-                double units = Math.Floor(d * 86400 * unitsPerSecond + 0.5);
+                double units = wholeDays * 86400 * unitsPerSecond + Math.Floor(timeOfDay * 86400 * unitsPerSecond + 0.5);
                 double seconds = Math.Floor(units / unitsPerSecond);
                 double fraction = units - seconds * unitsPerSecond;
                 if (fraction < 0) { seconds -= 1; fraction += unitsPerSecond; }

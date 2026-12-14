@@ -1,5 +1,5 @@
 ﻿,"Test",,,,,,,,,,,,,,,,,,,,,,,,,,,,
-,"Folder","C:\Projects\VBA-CSV\testfiles\",,,"NumPassed",328,,,,,,,,,,,,,,,,,,,,,,,
+,"Folder","C:\Projects\VBA-CSV\testfiles\",,,"NumPassed",331,,,,,,,,,,,,,,,,,,,,,,,
 ,"FileName","#N/A,x
 ",,,"NumFailed",0,"<-- see TestResults worksheet.",,,,,,,,,,,,,,,,,,,,,,
 ,"TestNo",318,,,"NumSkipped",0,,,,,,,,,,,,,,,,,,,,,,,
@@ -378,3 +378,6 @@ foo,N",,,,,,1,1,,,,,,"NA","I'm missing",,,"Column-by-column ConvertTypes with He
 ,,326,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"CSVWrite with DateTimeFormat ""yyyy-mm-dd hh:mm:ss.000"" writes milliseconds (was rounded to the second, then .000).",,,,,,,
 ,,327,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"CSVWrite with .00 or .0 after the seconds: hundredths or tenths, rounded (up to the next second, past midnight); upper-case format letters.",,,,,,,
 ,,328,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"CSVWrite with a DateTimeFormat without a fraction after the seconds is unchanged (whole seconds).",,,,,,,
+,,329,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"CSVWrite rounds dates near half-way between two ms (or 1/100, 1/10 s) the right way, from a VBA array. The add-in gets VBA's Dates already rounded to the ms by .NET, so differs at the ms.",,,,,,,
+,,330,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"As 329, the dates in cells passed as a Range (add-in: Value2, the full Double); both implementations the same.",,,,,,,
+,,331,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"As 330, from a worksheet formula (CSVWrite / CSVWrite_DNA); 46370 + 0.5 ms is written 2026-12-14, as TEXT rounds it.",,,,,,,
