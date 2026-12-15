@@ -22,25 +22,22 @@
     <PackageReference Include="ExcelDna.IntelliSense" Version="1.9.0" />
   </ItemGroup>
 
-  <!-- The README's Documentation section, whose function and argument descriptions IntelliSense
-       shows in full (IntelliSenseFile.cs). Only that section is embedded, so that editing the
-       rest of the README doesn't change the DLL, and it is embedded with CR bytes removed, since
-       the README's line endings depend on the checkout and would otherwise make dist\
-       irreproducible. Update-Dist.ps1 includes the extract in the source hash. -->
+  <!-- The documentation site's CSVRead and CSVWrite pages (docs/src), whose function and
+       argument descriptions IntelliSense shows in full (IntelliSenseFile.cs). Embedded as one
+       file with CR bytes removed, since the pages' line endings depend on the checkout and would
+       otherwise make dist\ irreproducible. Update-Dist.ps1 includes it in the source hash. -->
   <UsingTask TaskName="ExtractDocumentation" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
-      <Source ParameterType="System.String" Required="true" />
+      <Sources ParameterType="System.String[]" Required="true" />
       <Destination ParameterType="System.String" Required="true" />
     </ParameterGroup>
     <Task>
       <Code Type="Fragment" Language="cs"><![CDATA[
-        // From the line "# Documentation" up to the next level-1 heading, as UTF-8 without CRs.
-        string[] lines = System.IO.File.ReadAllText(Source, System.Text.Encoding.UTF8).Replace("\r", "").Split('\n');
-        int start = System.Array.IndexOf(lines, "# Documentation");
-        if (start < 0) throw new System.Exception(Source + " has no line '# Documentation'");
-        int end = start + 1;
-        while (end < lines.Length && !lines[end].StartsWith("# ")) end++;
-        string text = string.Join("\n", lines, start, end - start) + "\n";
+        // The pages one after another, as UTF-8 without CRs.
+        var sb = new System.Text.StringBuilder();
+        foreach (string source in Sources)
+            sb.Append(System.IO.File.ReadAllText(source, System.Text.Encoding.UTF8).Replace("\r", "").TrimEnd('\n')).Append("\n\n");
+        string text = sb.ToString();
         byte[] bytes = new System.Text.UTF8Encoding(false).GetBytes(text);
         if (!System.IO.File.Exists(Destination) || !System.Linq.Enumerable.SequenceEqual(System.IO.File.ReadAllBytes(Destination), bytes))
             System.IO.File.WriteAllBytes(Destination, bytes);
@@ -50,7 +47,7 @@
 
   <Target Name="EmbedDocumentation" BeforeTargets="BeforeBuild">
     <MakeDir Directories="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)" />
-    <ExtractDocumentation Source="$(MSBuildProjectDirectory)\..\..\README.md" Destination="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)Documentation.md" />
+    <ExtractDocumentation Sources="$(MSBuildProjectDirectory)\..\..\docs\src\csvread.md;$(MSBuildProjectDirectory)\..\..\docs\src\csvwrite.md" Destination="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)Documentation.md" />
     <ItemGroup>
       <EmbeddedResource Include="$(IntermediateOutputPath)Documentation.md" LogicalName="Documentation.md" />
     </ItemGroup>

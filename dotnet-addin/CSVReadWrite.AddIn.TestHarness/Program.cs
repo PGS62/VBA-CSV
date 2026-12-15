@@ -1033,18 +1033,18 @@ namespace CSVReadWrite.AddIn.TestHarness
             }
         }
 
-        // The long IntelliSense descriptions come from the README's Documentation section.
+        // The long IntelliSense descriptions come from the documentation pages docs/src/csvread.md and csvwrite.md.
         private static void IntelliSenseFileTests()
         {
             var undocumented = IntelliSenseFile.Undocumented();
-            Check("IntelliSense: the README describes every worksheet function and argument",
+            Check("IntelliSense: the documentation describes every worksheet function and argument",
                 undocumented.Count == 0, string.Join(", ", undocumented));
             var functions = IntelliSenseFile.Functions();
             Check("IntelliSense: functions listed under their registered names",
                 functions.Count == 2 && functions[0].Name == "CSVRead_DNA" && functions[1].Name == "CSVWrite_DNA",
                 string.Join(", ", functions.ConvertAll(f => f.Name)));
             var read = functions[0];
-            Check("IntelliSense: CSVRead_DNA's description from the README",
+            Check("IntelliSense: CSVRead_DNA's description from the documentation",
                 read.Description == "Returns the contents of a CSV file, a file at a URL, or a string of CSV text, as an array.", read.Description);
             int ct = Array.IndexOf(read.ArgumentNames, "ConvertTypes");
             string ctText = ct < 0 ? "" : read.ArgumentDescriptions[ct];

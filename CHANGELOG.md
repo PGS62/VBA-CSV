@@ -117,7 +117,7 @@ In this version, `CSVRead` throws a more informative error message than previous
 
 ## [v0.27] - 2023-02-24
 
-- Two constants now control the parsing of dates with two-digit years, as described [here](https://github.com/PGS62/VBA-CSV#two-digit-years).
+- Two constants now control the parsing of dates with two-digit years, as described [here](https://pgs62.github.io/VBA-CSV/stable/notes/#Two-digit-years).
 - Fixes a bug in `CSVRead` where a string such as "1-May-2023" (date order `D-M-Y`) would be read as a date even if `DateFormat` was set to `M-D-Y`.
 
 ## [v0.26] - 2023-02-06

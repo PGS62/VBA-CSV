@@ -10,10 +10,11 @@
 # Hash definition: SHA-256 over every file under CSVReadWrite.AddIn\ except its bin\ and obj\
 # folders, in ordinal order of their relative paths (forward slashes), each contributing
 # <path> LF <bytes> LF, with all CR bytes removed so that git's line-ending conversion can't
-# change the result. Also the Documentation section of ..\..\README.md that the add-in embeds
-# for its IntelliSense help (IntelliSenseFile.cs), as the build extracted it to
-# obj\Release\net48\Documentation.md, under the path "../../README.md#Documentation" - so an
-# edit to that section is a source change, but an edit elsewhere in the README is not.
+# change the result. Also the documentation site's CSVRead and CSVWrite pages
+# (..\..\docs\src\csvread.md and csvwrite.md), which the add-in embeds for its IntelliSense help
+# (IntelliSenseFile.cs), as the build joined them in obj\Release\net48\Documentation.md, under
+# the path "../../docs/src#Documentation" - so an edit to those pages is a source change, but
+# an edit to the other pages is not.
 
 $ErrorActionPreference = "Stop"
 
@@ -143,7 +144,7 @@ $files = Get-ChildItem $projectDir -Recurse -File | Where-Object {
     $rel = $_.FullName.Substring($projectRoot.Length)
     -not ($rel.StartsWith("bin\") -or $rel.StartsWith("obj\"))
 }
-$docRel = "../../README.md#Documentation"
+$docRel = "../../docs/src#Documentation"
 $relPaths = [string[]](@($files | ForEach-Object { $_.FullName.Substring($projectRoot.Length).Replace('\', '/') }) + $docRel)
 [Array]::Sort($relPaths, [StringComparer]::Ordinal)
 

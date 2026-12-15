@@ -15,7 +15,8 @@ namespace CSVReadWrite.AddIn
     // ".intellisense.xml", whose descriptions have no limit and override the registered ones
     // (ExcelDna.IntelliSense 1.9.0: XmlIntelliSenseProvider). So the Insert Function dialog shows
     // the short descriptions of the [ExcelFunction] and [ExcelArgument] attributes, and the
-    // tooltips as you type the long ones of the README's Documentation section (embedded).
+    // tooltips as you type the long ones of the documentation site's CSVRead and CSVWrite
+    // pages, docs/src/csvread.md and csvwrite.md (embedded).
     //
     // IntelliSense reads the file only if it exists when the display server starts, so
     // AutoOpen writes it before IntelliSenseServer.Install. Ported from CallFromExcel, where the
@@ -85,8 +86,8 @@ namespace CSVReadWrite.AddIn
         }
 
         // The worksheet functions, named as registered (CSVRead_DNA, ...), described as in the
-        // README's section for the VBA function of the same name (CSVRead, ...) where it has
-        // one, else as registered.
+        // documentation page for the VBA function of the same name (CSVRead, ...) where there
+        // is one, else as registered.
         internal static List<Function> Functions()
         {
             Dictionary<string, DocumentedFunction> docs;
@@ -126,7 +127,7 @@ namespace CSVReadWrite.AddIn
         }
 
         // "Function" or "Function(Argument)" for each worksheet function, or argument, that the
-        // README does not describe (so has only its short description): for the test harness.
+        // documentation does not describe (so has only its short description): for the test harness.
         internal static List<string> Undocumented()
         {
             var docs = ReadDocumentation();
@@ -155,7 +156,7 @@ namespace CSVReadWrite.AddIn
             internal readonly Dictionary<string, string> Arguments = new Dictionary<string, string>(StringComparer.Ordinal);
         }
 
-        // The README's Documentation section: for each "#### _Name_" heading, the lines before
+        // The documentation pages: for each "# Name" heading (a page's title), the lines before
         // the signature (a fenced block) describe the function, and the rows of its
         // |Argument|Description| table its arguments.
         private static Dictionary<string, DocumentedFunction> ReadDocumentation()
@@ -173,7 +174,7 @@ namespace CSVReadWrite.AddIn
             foreach (string raw in text.Replace("\r", "").Split('\n'))
             {
                 string line = raw.TrimEnd();
-                Match heading = Regex.Match(line, @"^####\s+_([A-Za-z0-9]+)_$");
+                Match heading = Regex.Match(line, @"^#\s+([A-Za-z0-9]+)$");
                 if (heading.Success)
                 {
                     current = new DocumentedFunction();
