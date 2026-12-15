@@ -68,7 +68,7 @@ end
 
 # Publishes to the gh-pages branch, served by GitHub Pages at https://pgs62.github.io/VBA-CSV/
 # - only when run by GitHub Actions (.github/workflows/Documentation.yml); run locally, it does
-# nothing. Pushes to dev update /dev; release tags (v0.34 etc.) update /stable.
+# nothing. Pushes to dev update /dev; release tags (v1.0.0 etc.) update /stable.
 deploydocs(;
     repo = "github.com/PGS62/VBA-CSV.git",
     devbranch = "dev",

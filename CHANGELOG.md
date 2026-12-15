@@ -1,21 +1,23 @@
 # Changelog
 
-## [v0.34] - unreleased
+## [v1.0.0] - unreleased
 
-This release adds a C# version of `CSVRead` and `CSVWrite`, which is faster on large files. It also fixes a number of bugs in the VBA, most of them found while writing the C# version or in a review afterwards. Most of the fixes are for unusual combinations of arguments. The ones you are most likely to notice are listed first.
+Version 1.0 makes `CSVRead` and `CSVWrite` available as a C# add-in, which is faster on large files and is now the main way to use them. The VBA module is still available, and is the place to start if you can't install add-ins or want to stay with VBA. This release also fixes a number of bugs in the VBA, most of them found while writing the C# version or in a review afterwards. Most of the fixes are for unusual combinations of arguments. The ones you are most likely to notice are listed first.
 
 ### New: a C# add-in
 
-`CSVRead` and `CSVWrite` are also available as a C# add-in (Excel-DNA, 64-bit Excel only):
+`CSVRead` and `CSVWrite` are now available as a C# add-in (Excel-DNA, 64-bit Excel only):
 
-- From a worksheet, as `CSVRead_DNA` and `CSVWrite_DNA`, with the same arguments as `CSVRead` and `CSVWrite`.
+- From a worksheet, as `CSVRead` and `CSVWrite`, with the same arguments as the VBA functions.
 - From VBA, through the COM class `CSVReadWrite.ComServer`, either late-bound (`CreateObject("CSVReadWrite.ComServer")`) or early-bound (Tools > References > CSVReadWrite).
 
-On large files `CSVRead_DNA` is about three to four times faster than `CSVRead`. For example, it reads a 327 MB file of numbers in about 6 seconds, where the VBA takes 22. `CSVWrite_DNA` writes numbers about twice as fast as `CSVWrite`.
+On large files the add-in's `CSVRead` is about three to four times faster than the VBA's. For example, it reads a 327 MB file of numbers in about 6 seconds, where the VBA takes 22. Its `CSVWrite` writes numbers about twice as fast.
+
+**If you use the VBA module and install the add-in, remove the module** (or unload the `.xlam` that holds it). Worksheet formulas then call the add-in, which has the same function names. While both are loaded, which one a formula calls depends on how and when it was entered. Formulas saved in a workbook while the functions came from an `.xlam` show `#NAME?` once the `.xlam` is gone: remove the `.xlam`'s path in front of the function name, for example with Find and Replace. VBA code that calls the module's functions is not affected.
 
 The add-in passes the same tests as the VBA, apart from a few deliberate differences:
 
-- **`CSVWrite` writes every number at full precision**, using the fewest digits that read back as exactly the same number. VBA's `CStr` keeps 15 significant digits. So `CSVWrite_DNA` writes `0.1 + 0.2` as `0.30000000000000004`, where `CSVWrite` writes `0.3`.
+- **`CSVWrite` writes every number at full precision**, using the fewest digits that read back as exactly the same number. VBA's `CStr` keeps 15 significant digits. So the add-in writes `0.1 + 0.2` as `0.30000000000000004`, where the VBA writes `0.3`.
 - **`CSVRead` reads numbers more strictly**, and rounds them correctly. Thousands separators (`1,000`), a `D` exponent (`1D3`), a trailing sign (`1-`), and tabs around the number are no longer read as numbers. The VBA's `CDbl` accepts these, but what it makes of them depends on the PC's regional settings.
 - **From a worksheet, a result too big for Excel is an error that says so.** Excel shows `#VALUE!` for an array of more than 53,687,091 cells.
 - **From VBA, pass `""` rather than `vbNullString`.** `vbNullString`, and a `String` variable that has never been assigned, reach the add-in as if the argument had been omitted. This matters for `ShowMissingsAs`.

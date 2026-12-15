@@ -327,7 +327,7 @@ End Function
 '              carrying that argument's Function Wizard help. Returns a column of lines, from "public static object
 '              FunctionName(" to the last argument, which ends with ")".
 ' Parameters :
-'  FunctionName    : The method name, such as CSVRead (the worksheet function is registered as CSVRead_DNA).
+'  FunctionName    : The method name, such as CSVRead (also the worksheet function's name).
 '  ArgNames        : The argument names, a one-column range or array.
 '  ArgDescriptions : The argument descriptions, same shape as ArgNames, each 255 characters at most.
 '  AllowReference  : Optional. Comma-separated names of arguments to declare with AllowReference = true, so that

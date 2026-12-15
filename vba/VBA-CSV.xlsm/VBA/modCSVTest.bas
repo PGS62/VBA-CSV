@@ -9147,7 +9147,7 @@ ErrHandler:
     ReThrow "Test330", Err
 End Sub
 
-'As Test330, but CSVWrite is called from a worksheet formula (CSVWrite_DNA for the C# add-in).
+'As Test330, but CSVWrite is called from a worksheet formula (see CSVWriteFormulaName).
 Public Sub Test331(Folder As String)
     Dim Expected As Variant
     Dim Observed As Variant

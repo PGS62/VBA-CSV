@@ -13,8 +13,8 @@ namespace CSVReadWrite.AddIn.Core
     {
         internal const string FunctionName = "CSVWrite";
 
-        // As the VBA: errors are returned as a string "#CSVWrite: <description>!" ("#CSVWrite_DNA:"
-        // from a worksheet). data is the
+        // As the VBA: errors are returned as a string "#CSVWrite: <description>!".
+        // data is the
         // core's representation: a 2-D or 1-D array (any lower bounds) or a scalar.
         internal static string CSVWrite(object data, string fileName, object quoteAllStrings, string dateFormat,
             string dateTimeFormat, string delimiter, string encoding, string eol, string trueString, string falseString,
@@ -27,7 +27,7 @@ namespace CSVReadWrite.AddIn.Core
             }
             catch (Exception ex)
             {
-                return Errors.ErrorText(FunctionName + context.NameSuffix, Errors.Describe(ex));
+                return Errors.ErrorText(FunctionName, Errors.Describe(ex));
             }
         }
 
@@ -134,7 +134,7 @@ namespace CSVReadWrite.AddIn.Core
             }
             // (As VBA.Join of the lines and one empty line: every line, the last included, ends with EOL.)
 
-            if (writeToFile) return SaveTextFile(fileName, sb, encoding, FunctionName + context.NameSuffix);
+            if (writeToFile) return SaveTextFile(fileName, sb, encoding, FunctionName);
 
             if (context.FromWorksheet && sb.Length > context.MaxStringLength)
             {

@@ -588,7 +588,8 @@ End Function
 
 ' Times CSVWrite of a NR x NC block of data of the given Kind ("random": Doubles in [0,1) to full
 ' precision, "round": Doubles with 2 decimals, "text": short strings), written to file: VBA and
-' COM given the range, then the array, and the worksheet formulas =CSVWrite / =CSVWrite_DNA.
+' COM given the range, then the array, and the worksheet formulas =CSVWrite (the VBA, entered in this session) /
+' =CSVWrite_DNA (the add-in's hidden alias).
 ' Mean seconds of Reps. (Rnd() is a Single, hence the CDbls.)
 Public Function TimeWrite(Kind As String, NR As Long, NC As Long, Reps As Long) As String
     Dim Arr() As Variant, i As Long, j As Long, ws As Worksheet, rng As Range, Folder As String

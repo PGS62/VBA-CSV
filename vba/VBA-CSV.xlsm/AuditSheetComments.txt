@@ -1,4 +1,5 @@
 ﻿Version	Date	Time	Author	Comment
+303	15-Dec-2026	12:53	Philip Swannell	Plan is that VBA and C# versions will be released with identical names e.g. both will be CSVRead and CSVWrite, with users instructed to install one of the two. But for this test workbook we need aliases. The aliases are CSVRead_DNA and CSVRead_VBA, CSVWrite_DNA and CSV_Write_VBA.
 302	14-Dec-2026	18:33	Philip Swannell	Tests 329 to 331 now pass.
 301	14-Dec-2026	18:21	Philip Swannell	Added tests 329 to 331, concerning millisecond rounding. The tests currently fail
 300	14-Dec-2026	16:15	Philip Swannell	All tests pass again. Removed stray reference to SolumAddin.xlam.

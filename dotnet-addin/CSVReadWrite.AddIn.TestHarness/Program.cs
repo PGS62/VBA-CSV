@@ -1041,10 +1041,20 @@ namespace CSVReadWrite.AddIn.TestHarness
                 undocumented.Count == 0, string.Join(", ", undocumented));
             var functions = IntelliSenseFile.Functions();
             Check("IntelliSense: functions listed under their registered names",
-                functions.Count == 2 && functions[0].Name == "CSVRead_DNA" && functions[1].Name == "CSVWrite_DNA",
+                functions.Count == 2 && functions[0].Name == "CSVRead" && functions[1].Name == "CSVWrite",
                 string.Join(", ", functions.ConvertAll(f => f.Name)));
+            // The hidden aliases for VBA-CSV's tests: registered, hidden, and taking the same arguments.
+            foreach (string name in new[] { "CSVRead", "CSVWrite" })
+            {
+                var main = typeof(WorksheetFunctions).GetMethod(name);
+                var alias = typeof(WorksheetFunctions).GetMethod(name + "_DNA");
+                var fa = alias == null ? null : (ExcelDna.Integration.ExcelFunctionAttribute)Attribute.GetCustomAttribute(alias, typeof(ExcelDna.Integration.ExcelFunctionAttribute));
+                Check("Hidden alias " + name + "_DNA",
+                    fa != null && fa.Name == name + "_DNA" && fa.IsHidden && alias.GetParameters().Length == main.GetParameters().Length,
+                    fa == null ? "missing" : fa.Name + " hidden=" + fa.IsHidden);
+            }
             var read = functions[0];
-            Check("IntelliSense: CSVRead_DNA's description from the documentation",
+            Check("IntelliSense: CSVRead's description from the documentation",
                 read.Description == "Returns the contents of a CSV file, a file at a URL, or a string of CSV text, as an array.", read.Description);
             int ct = Array.IndexOf(read.ArgumentNames, "ConvertTypes");
             string ctText = ct < 0 ? "" : read.ArgumentDescriptions[ct];
@@ -1058,8 +1068,8 @@ namespace CSVReadWrite.AddIn.TestHarness
             Check("IntelliSense: no Markdown left in the descriptions", clean, bad);
             var write = functions[1];
             int fn = Array.IndexOf(write.ArgumentNames, "FileName");
-            Check("IntelliSense: the VBA function's name becomes the worksheet function's",
-                fn >= 0 && write.ArgumentDescriptions[fn].Contains("CSVWrite_DNA returns the CSV text"), fn < 0 ? null : write.ArgumentDescriptions[fn]);
+            Check("IntelliSense: FileName's description from the documentation",
+                fn >= 0 && write.ArgumentDescriptions[fn].Contains("CSVWrite returns the CSV text"), fn < 0 ? null : write.ArgumentDescriptions[fn]);
             string xml = IntelliSenseFile.ToXml(functions);
             Check("IntelliSense: line breaks kept in the XML as &#xA;", xml.Contains("&#xA;1) N numbers"), xml.Substring(0, Math.Min(300, xml.Length)));
         }
@@ -1069,10 +1079,10 @@ namespace CSVReadWrite.AddIn.TestHarness
             string error = CsvWriter.CSVWrite(1, "", true, null, null, "\"x", null, null, null, null, CallContext.Com);
             Check("Error string has VBA's ReThrow format",
                 error == "#CSVWrite: Delimiter cannot start with a double quote, line feed or carriage return!", error);
-            var worksheet = new CallContext { FromWorksheet = true, LowerBound = 0, NameSuffix = "_DNA" };
+            var worksheet = new CallContext { FromWorksheet = true, LowerBound = 0 };
             error = CsvWriter.CSVWrite(1, "", true, null, null, "\"x", null, null, null, null, worksheet);
-            Check("Error string from a worksheet names CSVWrite_DNA",
-                error == "#CSVWrite_DNA: Delimiter cannot start with a double quote, line feed or carriage return!", error);
+            Check("Error string from a worksheet names CSVWrite",
+                error == "#CSVWrite: Delimiter cannot start with a double quote, line feed or carriage return!", error);
 
             // In the Function Wizard, as the VBA: invalid arguments give their error, valid ones
             // stop before the file is read.
@@ -1095,7 +1105,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             };
             object over = padded(26843546, null, worksheet);
             Check("Worksheet: a result over Excel's cell limit is an error that says so",
-                over is string && ((string)over).StartsWith("#CSVRead_DNA: The result would have 26,843,546 rows and 2 columns (53,687,092 cells)"), over);
+                over is string && ((string)over).StartsWith("#CSVRead: The result would have 26,843,546 rows and 2 columns (53,687,092 cells)"), over);
             object at = padded(26843545, null, worksheet);
             Check("Worksheet: a result at Excel's cell limit is returned", at is object[,] && ((object[,])at).Length == 53687090, Describe(at));
             at = null;
@@ -1104,7 +1114,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             com = null;
             object text = padded(53687092, false, worksheet);
             Check("Worksheet, Delimiter FALSE: over Excel's cell limit is an error",
-                text is string && ((string)text).StartsWith("#CSVRead_DNA: The result would have 53,687,092 rows and 1 column (53,687,092 cells)"), text);
+                text is string && ((string)text).StartsWith("#CSVRead: The result would have 53,687,092 rows and 1 column (53,687,092 cells)"), text);
 
             var rebased = ComServer.ForVba(new object[,] { { 1, 2 }, { 3, 4 } }) as Array;
             Check("ForVba rebases to 1-based",

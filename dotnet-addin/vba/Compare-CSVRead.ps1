@@ -140,7 +140,8 @@ try {
             Write-Host (Invoke-WhenExcelReady { $excel.Run($book + "modCompare.TimeFile", $f, $Reps, $ctArg) })
         }
 
-        # =CSVRead is the VBA function imported above; the add-in registers its own as CSVRead_DNA.
+        # =CSVRead entered now is the VBA function imported above (a formula entered in the session
+        # calls the workbook's own function); the add-in's is reached through its hidden alias CSVRead_DNA.
         Write-Host ""
         Write-Host "Worksheet formula, seconds per calculation, mean of ${Reps}:"
         foreach ($f in $files) {

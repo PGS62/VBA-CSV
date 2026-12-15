@@ -85,9 +85,8 @@ namespace CSVReadWrite.AddIn
             return sb.ToString();
         }
 
-        // The worksheet functions, named as registered (CSVRead_DNA, ...), described as in the
-        // documentation page for the VBA function of the same name (CSVRead, ...) where there
-        // is one, else as registered.
+        // The worksheet functions (not the hidden ones), described as on their documentation
+        // pages where there is one, else as registered.
         internal static List<Function> Functions()
         {
             Dictionary<string, DocumentedFunction> docs;
@@ -100,10 +99,8 @@ namespace CSVReadWrite.AddIn
                 var fa = m.GetCustomAttribute<ExcelFunctionAttribute>();
                 if (fa == null || fa.IsHidden) continue;
                 string name = fa.Name ?? m.Name;
-                string vbaName = name.EndsWith(WorksheetFunctions.NameSuffix, StringComparison.Ordinal)
-                    ? name.Substring(0, name.Length - WorksheetFunctions.NameSuffix.Length) : name;
                 DocumentedFunction d;
-                docs.TryGetValue(vbaName, out d);
+                docs.TryGetValue(name, out d);
                 var f = new Function { Name = name, Description = fa.Description ?? "" };
                 if (d != null && d.Description != "") f.Description = d.Description;
                 var names = new List<string>();
@@ -137,10 +134,8 @@ namespace CSVReadWrite.AddIn
                 var fa = m.GetCustomAttribute<ExcelFunctionAttribute>();
                 if (fa == null || fa.IsHidden) continue;
                 string name = fa.Name ?? m.Name;
-                string vbaName = name.EndsWith(WorksheetFunctions.NameSuffix, StringComparison.Ordinal)
-                    ? name.Substring(0, name.Length - WorksheetFunctions.NameSuffix.Length) : name;
                 DocumentedFunction d;
-                if (!docs.TryGetValue(vbaName, out d) || d.Description == "") { result.Add(name); continue; }
+                if (!docs.TryGetValue(name, out d) || d.Description == "") { result.Add(name); continue; }
                 foreach (ParameterInfo p in m.GetParameters())
                 {
                     string argName = p.GetCustomAttribute<ExcelArgumentAttribute>()?.Name ?? p.Name;
@@ -208,13 +203,12 @@ namespace CSVReadWrite.AddIn
         }
 
         // Markdown to plain text: links keep their text, code and bold lose their marks, <br/>
-        // is a line break, and the VBA functions' names become the worksheet functions'.
+        // is a line break.
         // Other line breaks in the source, and runs of spaces, are single spaces; blank lines
         // separate paragraphs.
         internal static string Plain(string s)
         {
             s = Regex.Replace(s, @"\[([^\]]*)\]\([^)]*\)", "$1");
-            s = Regex.Replace(s, @"`(CSVRead|CSVWrite)`", "`$1" + WorksheetFunctions.NameSuffix + "`");
             s = s.Replace("`", "").Replace("**", "");
             var paragraphs = new List<string>();
             foreach (string paragraph in Regex.Split(s.Trim(), @"\n\s*\n"))

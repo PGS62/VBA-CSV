@@ -99,19 +99,22 @@ End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : CSVReadFormulaName
-' Purpose    : The worksheet function to use in test formulas: the add-in registers its CSVRead as CSVRead_DNA, so
-'              that it doesn't clash with this workbook's own (VBA) CSVRead.
+' Purpose    : The worksheet function to use in test formulas. Not plain CSVRead: the add-in registers that name
+'              too, and in this workbook (which holds the VBA module) a formula =CSVRead(...) calls the VBA function
+'              if entered in this session, but the add-in's once the workbook has been reopened. So test formulas
+'              call CSVRead_VBA (in modCSVXLUtils) or the add-in's hidden alias CSVRead_DNA.
 ' -----------------------------------------------------------------------------------------------------------------------
 Public Function CSVReadFormulaName() As String
-1         CSVReadFormulaName = IIf(g_Implementation = impl_COM, "CSVRead_DNA", "CSVRead")
+1         CSVReadFormulaName = IIf(g_Implementation = impl_COM, "CSVRead_DNA", "CSVRead_VBA")
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : CSVWriteFormulaName
-' Purpose    : The name of the worksheet function CSVWrite, as implemented by g_Implementation.
+' Purpose    : The worksheet function to use in test formulas: CSVWrite_VBA (in modCSVXLUtils) or the add-in's hidden alias
+'              CSVWrite_DNA. See CSVReadFormulaName.
 ' -----------------------------------------------------------------------------------------------------------------------
 Public Function CSVWriteFormulaName() As String
-1         CSVWriteFormulaName = IIf(g_Implementation = impl_COM, "CSVWrite_DNA", "CSVWrite")
+1         CSVWriteFormulaName = IIf(g_Implementation = impl_COM, "CSVWrite_DNA", "CSVWrite_VBA")
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------

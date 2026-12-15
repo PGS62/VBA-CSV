@@ -1,11 +1,11 @@
 ﻿"Data",,,,,"CSVWrite",,"CSVRead (Delimited = FALSE)",,"CSVRead",,,
 "Nums","Bools","Dates","Strings",,"C:\Temp\Test.csv",,"""Nums"",""Bools"",""Dates"",""Strings""",,"Nums","Bools","Dates","Strings"
-1,False,2026-12-14,"Text",,,,"1,False,2026-12-14,""Text""",,1,False,46370,"Text"
-2,True,2026-12-15,"A, comma",,,,"2,True,2026-12-15,""A, comma""",,2,True,46371,"A, comma"
-3,False,2026-12-16,"A
-LF",,,,"3,False,2026-12-16,""A",,3,False,46372,"A
+1,False,2026-12-16,"Text",,,,"1,False,2026-12-16,""Text""",,1,False,46372,"Text"
+2,True,2026-12-17,"A, comma",,,,"2,True,2026-12-17,""A, comma""",,2,True,46373,"A, comma"
+3,False,2026-12-18,"A
+LF",,,,"3,False,2026-12-18,""A",,3,False,46374,"A
 LF"
-4,True,2026-12-17,"A CR",,,,"LF""",,4,True,46373,"A CR"
-5,False,2026-12-18,"""Quotes""",,,,"4,True,2026-12-17,""A",,5,False,46374,"""Quotes"""
-6,True,2026-12-19,"Text",,,," CR""",,,,,
-,,,,,,,"5,False,2026-12-18,""""""Quotes""""""",,,,,
+4,True,2026-12-19,"A CR",,,,"LF""",,4,True,46375,"A CR"
+5,False,2026-12-20,"""Quotes""",,,,"4,True,2026-12-19,""A",,5,False,46376,"""Quotes"""
+6,True,2026-12-21,"Text",,,," CR""",,,,,
+,,,,,,,"5,False,2026-12-20,""""""Quotes""""""",,,,,

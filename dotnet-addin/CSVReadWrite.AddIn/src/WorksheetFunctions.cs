@@ -18,16 +18,12 @@ namespace CSVReadWrite.AddIn
         // its file each time. modCSVReadWrite.bas returns this text.
         private const string FunctionWizardMessage = "#Disabled in Function Wizard!";
 
-        // Set once, in AddIn.AutoOpen, from Excel's version.
-        // The worksheet functions are CSVRead_DNA and CSVWrite_DNA, so that they can live alongside
-        // VBA-CSV's own CSVRead and CSVWrite; their error strings carry the same names.
-        internal const string NameSuffix = "_DNA";
-
-        internal static readonly CallContext Context = new CallContext { FromWorksheet = true, LowerBound = 0, MaxStringLength = 32767, NameSuffix = NameSuffix };
+        // MaxStringLength is set once, in AddIn.AutoOpen, from Excel's version.
+        internal static readonly CallContext Context = new CallContext { FromWorksheet = true, LowerBound = 0, MaxStringLength = 32767 };
 
         private const string CSVReadDescription = "Returns the contents of a CSV file, a file at a URL, or a string of CSV text, as an array.";
 
-        [ExcelFunction(Name = CsvReader.FunctionName + NameSuffix, Description = CSVReadDescription, IsThreadSafe = false)]
+        [ExcelFunction(Name = CsvReader.FunctionName, Description = CSVReadDescription, IsThreadSafe = false)]
         public static object CSVRead(
             [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path; or the URL of a file (http:// or https://); or a string of CSV text.")] object FileName,
             [ExcelArgument(Name = "ConvertTypes", Description = "Letters from NDBETQK: N numbers, D dates, B Booleans, E Excel errors, T trim spaces, Q convert quoted fields too, K keep quotes. TRUE = NDB; FALSE (the default) = none. Or an array pairing columns with letters.")] object ConvertTypes,
@@ -96,13 +92,13 @@ namespace CSVReadWrite.AddIn
             catch (Exception ex)
             {
                 // Not a bare #VALUE!: say what went wrong
-                return Errors.ErrorText(CsvReader.FunctionName + NameSuffix, Errors.Describe(ex));
+                return Errors.ErrorText(CsvReader.FunctionName, Errors.Describe(ex));
             }
         }
 
         private const string CSVWriteDescription = "Writes Data to a CSV file, overwriting any existing file, and returns FileName; or, if FileName is omitted, returns Data as CSV text. If it fails, returns an error string starting with # and ending with !.";
 
-        [ExcelFunction(Name = CsvWriter.FunctionName + NameSuffix, Description = CSVWriteDescription, IsThreadSafe = false)]
+        [ExcelFunction(Name = CsvWriter.FunctionName, Description = CSVWriteDescription, IsThreadSafe = false)]
         public static object CSVWrite(
             [ExcelArgument(Name = "Data", Description = "An array, a range or a single value. Elements may be strings, numbers, dates, Booleans, Empty, Excel errors or Null. A one-dimensional array is written as one column.", AllowReference = true)] object Data,
             [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path. Any existing file is overwritten. If omitted, the function returns the CSV text instead.")] object FileName,
@@ -151,8 +147,32 @@ namespace CSVReadWrite.AddIn
             catch (Exception ex)
             {
                 // Not a bare #VALUE!: say what went wrong
-                return Errors.ErrorText(CsvWriter.FunctionName + NameSuffix, Errors.Describe(ex));
+                return Errors.ErrorText(CsvWriter.FunctionName, Errors.Describe(ex));
             }
+        }
+
+        // CSVRead_DNA and CSVWrite_DNA: the same functions under names for VBA-CSV's own tests,
+        // hidden from the Function Wizard and from the list as you type. A workbook holding the
+        // VBA module (as the test workbook does) can't be sure which CSVRead a formula calls:
+        // one entered there calls the VBA's until the workbook is reopened, then the add-in's.
+        [ExcelFunction(Name = CsvReader.FunctionName + "_DNA", IsHidden = true, IsThreadSafe = false)]
+        public static object CSVRead_DNA(object FileName, object ConvertTypes, object Delimiter, object IgnoreRepeated,
+            object DateFormat, object Comment, object IgnoreEmptyLines, object HeaderRowNum, object SkipToRow,
+            object SkipToCol, object NumRows, object NumCols, object TrueStrings, object FalseStrings,
+            object MissingStrings, object ShowMissingsAs, object Encoding, object DecimalSeparator, object HeaderRow)
+        {
+            return CSVRead(FileName, ConvertTypes, Delimiter, IgnoreRepeated, DateFormat, Comment, IgnoreEmptyLines,
+                HeaderRowNum, SkipToRow, SkipToCol, NumRows, NumCols, TrueStrings, FalseStrings, MissingStrings,
+                ShowMissingsAs, Encoding, DecimalSeparator, HeaderRow);
+        }
+
+        [ExcelFunction(Name = CsvWriter.FunctionName + "_DNA", IsHidden = true, IsThreadSafe = false)]
+        public static object CSVWrite_DNA([ExcelArgument(AllowReference = true)] object Data, object FileName,
+            object QuoteAllStrings, object DateFormat, object DateTimeFormat, object Delimiter, object Encoding,
+            object EOL, object TrueString, object FalseString)
+        {
+            return CSVWrite(Data, FileName, QuoteAllStrings, DateFormat, DateTimeFormat, Delimiter, Encoding, EOL,
+                TrueString, FalseString);
         }
 
         // A range's Value (not Value2), read through Excel's object model as the VBA function's
@@ -160,7 +180,7 @@ namespace CSVReadWrite.AddIn
         // Value2: see ComServer.RangeValueForWrite). Errors arrive as Int32
         // 0x800A0000 | code, as through COM. (Of a reference with several areas, the first, as
         // Range.Value.) The address is built here: the C API's xlfReftext is only for macro-type
-        // functions, and CSVWrite_DNA isn't one.
+        // functions, and CSVWrite isn't one.
         private static object ReferenceValue(ExcelReference reference)
         {
             // "[Book1.xlsx]Sheet1"

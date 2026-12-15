@@ -437,3 +437,35 @@ ErrHandler:
     RegExSyntaxValid = False
 End Function
 
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : CSVRead_VBA
+' Purpose    : The VBA function CSVRead under a name the add-in doesn't register, for test formulas on worksheets
+'              (see CSVReadFormulaName). A call from VBA always reaches this project's own CSVRead.
+' -----------------------------------------------------------------------------------------------------------------------
+Public Function CSVRead_VBA(ByVal FileName As String, Optional ByVal ConvertTypes As Variant = False, _
+          Optional ByVal Delimiter As Variant, Optional ByVal IgnoreRepeated As Boolean, _
+          Optional ByVal DateFormat As String = "Y-M-D", Optional ByVal Comment As String, _
+          Optional ByVal IgnoreEmptyLines As Boolean, Optional ByVal HeaderRowNum As Long, _
+          Optional ByVal SkipToRow As Long, Optional ByVal SkipToCol As Variant = 1, _
+          Optional ByVal NumRows As Long, Optional ByVal NumCols As Variant = 0, _
+          Optional ByVal TrueStrings As Variant, Optional ByVal FalseStrings As Variant, _
+          Optional ByVal MissingStrings As Variant, Optional ByVal ShowMissingsAs As Variant, _
+          Optional ByVal Encoding As Variant, Optional ByVal DecimalSeparator As String) As Variant
+1         CSVRead_VBA = CSVRead(FileName, ConvertTypes, Delimiter, IgnoreRepeated, DateFormat, Comment, IgnoreEmptyLines, _
+              HeaderRowNum, SkipToRow, SkipToCol, NumRows, NumCols, TrueStrings, FalseStrings, MissingStrings, _
+              ShowMissingsAs, Encoding, DecimalSeparator)
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : CSVWrite_VBA
+' Purpose    : The VBA function CSVWrite under a name the add-in doesn't register, for test formulas on worksheets
+'              (see CSVReadFormulaName).
+' -----------------------------------------------------------------------------------------------------------------------
+Public Function CSVWrite_VBA(ByVal Data As Variant, Optional ByVal FileName As String, _
+          Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As String = "YYYY-MM-DD", _
+          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String, _
+          Optional ByVal Encoding As String = "ANSI", Optional ByVal EOL As String = vbNullString, _
+          Optional TrueString As String = "True", Optional FalseString As String = "False") As String
+1         CSVWrite_VBA = CSVWrite(Data, FileName, QuoteAllStrings, DateFormat, DateTimeFormat, Delimiter, Encoding, EOL, _
+              TrueString, FalseString)
+End Function

@@ -1,6 +1,6 @@
 # Run-SmokeTest.ps1
 # Checks the installed add-in end to end in a fresh, invisible Excel: the worksheet functions
-# CSVRead_DNA and CSVWrite_DNA, and the COM methods CSVRead and CSVWrite called from VBA both
+# CSVRead and CSVWrite (and their hidden aliases CSVRead_DNA and CSVWrite_DNA), and the COM methods CSVRead and CSVWrite called from VBA both
 # late-bound (CreateObject) and early-bound (Tools > References). A check of the install and of
 # the marshalling on each path; the tests of CSVRead and CSVWrite themselves are in VBA-CSV.xlsm.
 #
@@ -52,7 +52,7 @@ Private Function Checks(o As Object) As String
     s = s & vbLf & "headerrow|" & Describe(hr)
     r = o.CSVWrite(Array(1, "x", True))
     s = s & vbLf & "write|" & Replace(r, vbLf, "\n")
-    r = o.CSVWrite(1, , , , , "")
+    r = o.CSVWrite(1, , , , , """x")
     s = s & vbLf & "error|" & r
     Checks = s
 End Function
@@ -70,7 +70,7 @@ Public Function SmokeEarly() As String
     s = s & vbLf & "headerrow|" & Describe(hr)
     r = o.CSVWrite(Array(1, "x", True))
     s = s & vbLf & "write|" & Replace(r, vbLf, "\n")
-    r = o.CSVWrite(1, Delimiter:="")
+    r = o.CSVWrite(1, Delimiter:="""x")
     s = s & vbLf & "error|" & r
     SmokeEarly = s
 End Function
@@ -113,16 +113,18 @@ try {
     # --- Worksheet path. Setting Formula2 returns once the cell has calculated.
     $ws.Range("D1").Value2 = "a"; $ws.Range("E1").Value2 = "b"
     $ws.Range("D2").Value2 = 1.5; $ws.Range("E2").Formula = "=DATE(2024,1,31)"
-    $ws.Range("A1").Formula2 = "=CSVWrite_DNA(D1:E2)"
+    $ws.Range("A1").Formula2 = "=CSVWrite(D1:E2)"
     $expected = "`"a`",`"b`"`n1.5,2024-01-31`n"
-    Check "worksheet: CSVWrite_DNA of a range (date cell written as a date)" ($ws.Range("A1").Value2 -ceq $expected) $ws.Range("A1").Value2
-    $ws.Range("A3").Formula2 = "=CSVRead_DNA(A1,TRUE)"
+    Check "worksheet: CSVWrite of a range (date cell written as a date)" ($ws.Range("A1").Value2 -ceq $expected) $ws.Range("A1").Value2
+    $ws.Range("A3").Formula2 = "=CSVRead(A1,TRUE)"
     $v = $ws.Range("A3:B4").Value2
-    Check "worksheet: CSVRead_DNA spills a converted 2x2" ($v[1, 1] -eq "a" -and $v[2, 1] -eq 1.5 -and $v[2, 2] -eq 45322) ($v | Out-String)
-    $ws.Range("A6").Formula2 = "=CSVWrite_DNA(1,,,,,"""")"
-    Check "worksheet: error string" ($ws.Range("A6").Value2 -eq "#CSVWrite_DNA: Delimiter must have at least one character!") $ws.Range("A6").Value2
-    $ws.Range("A7").Formula2 = "=CSVRead_DNA(1/0)"
+    Check "worksheet: CSVRead spills a converted 2x2" ($v[1, 1] -eq "a" -and $v[2, 1] -eq 1.5 -and $v[2, 2] -eq 45322) ($v | Out-String)
+    $ws.Range("A6").Formula2 = "=CSVWrite(1,,,,,""""""x"")"
+    Check "worksheet: error string" ($ws.Range("A6").Value2 -eq "#CSVWrite: Delimiter cannot start with a double quote, line feed or carriage return!") $ws.Range("A6").Value2
+    $ws.Range("A7").Formula2 = "=CSVRead(1/0)"
     Check "worksheet: an error passed to a String parameter gives #VALUE!" ($ws.Range("A7").Text -eq "#VALUE!") $ws.Range("A7").Text
+    $ws.Range("A8").Formula2 = "=CSVWrite_DNA(1.5)&CSVRead_DNA(""x"")"
+    Check "worksheet: the hidden aliases CSVWrite_DNA and CSVRead_DNA" ($ws.Range("A8").Value2 -eq "1.5`nx") $ws.Range("A8").Value2
 
     # --- VBA path, late- and early-bound.
     $project = $wb.VBProject
@@ -142,7 +144,7 @@ try {
         Check "VBA ${binding}: CSVRead result is 1-based and converted" ($r["read"] -eq "(1 To 2, 1 To 2) String:a String:b Double:1 Date:$((Get-Date -Year 2024 -Month 1 -Day 31).ToShortDateString())") $r["read"]
         Check "VBA ${binding}: HeaderRow returned ByRef" ($r["headerrow"] -eq "(1 To 1, 1 To 2) String:a String:b") $r["headerrow"]
         Check "VBA ${binding}: CSVWrite of a 1-D array" ($r["write"] -eq '1\n"x"\nTrue\n') $r["write"]
-        Check "VBA ${binding}: error string" ($r["error"] -eq "#CSVWrite: Delimiter must have at least one character!") $r["error"]
+        Check "VBA ${binding}: error string" ($r["error"] -eq "#CSVWrite: Delimiter cannot start with a double quote, line feed or carriage return!") $r["error"]
     }
 
     Invoke-WhenExcelReady { $wb.Close($false) }
