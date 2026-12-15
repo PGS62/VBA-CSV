@@ -65,4 +65,4 @@ It writes `CSVReadWrite-<version>.zip` to your Downloads folder, named from
 `AssemblyInformationalVersion` in `src\AssemblyInfo.cs`, and prints the SHA-256 block to paste
 into the release notes. The zip holds `Install.cmd`, `Install.ps1`, the three files from
 `dist\` and the licence; `Install.ps1` finds the add-in files beside itself. Users' instructions
-are on the documentation site's Installation and Security pages.
+are on the documentation site's pages Installing the C# add-in and Security.

@@ -14,7 +14,7 @@ The functions come in two versions, with the same arguments:
 
 They give the same results, apart from a few deliberate differences listed in [Add-in or VBA module](differences.md); the most visible is that the add-in's `CSVWrite` writes numbers at full precision.
 
-[Installation](installation.md) explains how to install either version, and how to move from the VBA version to the add-in. [Security](security.md) says what the add-in and its installer do, and how to check that what you install was built from the published source code.
+See [Installing the C# add-in](install-addin.md), which also covers moving from the VBA version, or [Installing the VBA module](install-vba.md). [Security](security.md) says what the add-in and its installer do, and how to check that what you install was built from the published source code.
 
 ## Compatibility
 Windows only (not Mac, iOS or Android).

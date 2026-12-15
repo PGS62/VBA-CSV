@@ -1,6 +1,6 @@
 # Makes the zip that a release offers for download: the add-in's files from dist\, the
 # installer (Install.cmd, which runs Install.ps1) and the licence, all in one folder. Users
-# extract it and double-click Install.cmd (see the documentation's Installation page).
+# extract it and double-click Install.cmd (see the documentation's page Installing the C# add-in).
 #
 # Run it on the commit being released, after a Release build, with dist\ committed:
 #

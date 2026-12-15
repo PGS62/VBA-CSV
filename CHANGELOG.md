@@ -22,7 +22,7 @@ The add-in passes the same tests as the VBA, apart from a few deliberate differe
 - **From a worksheet, a result too big for Excel is an error that says so.** Excel shows `#VALUE!` for an array of more than 53,687,091 cells.
 - **From VBA, pass `""` rather than `vbNullString`.** `vbNullString`, and a `String` variable that has never been assigned, reach the add-in as if the argument had been omitted. This matters for `ShowMissingsAs`.
 
-To install it, download `CSVReadWrite-1.0.0.zip` from this release, extract it, and double-click `Install.cmd`. See [Installation](https://pgs62.github.io/VBA-CSV/stable/installation/) and, for what the installer does and how to check the download, [Security](https://pgs62.github.io/VBA-CSV/stable/security/).
+To install it, download `CSVReadWrite-1.0.0.zip` from this release, extract it, and double-click `Install.cmd`. See [Installing the C# add-in](https://pgs62.github.io/VBA-CSV/stable/install-addin/) and, for what the installer does and how to check the download, [Security](https://pgs62.github.io/VBA-CSV/stable/security/).
 
 ### New in CSVWrite
 
@@ -84,7 +84,7 @@ Each of these needs an unusual file or combination of arguments. A user meeting 
 
 ### Documentation
 
-The documentation has moved from the README to a [documentation site](https://pgs62.github.io/VBA-CSV/), with new pages on installing the add-in, how the add-in and the VBA module differ, testing and security.
+The documentation has moved from the README to a [documentation site](https://pgs62.github.io/VBA-CSV/), with new pages on installing the add-in and the VBA module, how the add-in and the VBA module differ, testing and security.
 
 The help text for both functions has been rewritten, in the VBA code, on the site, in Excel's Function Wizard and in the IntelliSense. In the Function Wizard, "Help on this function" now opens the function's page on the site, for the add-in and for the VBA module (once `RegisterCSVRead` and `RegisterCSVWrite` have run). In the add-in's IntelliSense, the function's name links to the same page.
 

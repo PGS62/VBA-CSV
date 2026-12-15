@@ -39,7 +39,8 @@ makedocs(;
     ),
     pages = [
         "Home" => "index.md",
-        "Installation" => "installation.md",
+        "Installing the C# add-in" => "install-addin.md",
+        "Installing the VBA module" => "install-vba.md",
         "Add-in or VBA module" => "differences.md",
         "Examples" => "examples.md",
         "CSVRead" => "csvread.md",

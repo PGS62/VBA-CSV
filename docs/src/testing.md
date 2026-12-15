@@ -16,7 +16,7 @@ The tests live in the workbook [VBA-CSV.xlsm](https://github.com/PGS62/VBA-CSV/t
   - Every number `CSVRead` reads must be the nearest double to the text. 300,000 random numbers are checked against an exact calculation, along with known hard cases.
   - 1,000,000 doubles must survive being written by `CSVWrite` and read back.
   - The text `CSVWrite` writes for 100,000 doubles of each of several kinds is checked against the expected text.
-- **Smoke test.** [`Run-SmokeTest.ps1`](https://github.com/PGS62/VBA-CSV/blob/main/dotnet-addin/vba/Run-SmokeTest.ps1) checks the installed add-in end to end in a hidden copy of Excel: the worksheet functions, and the methods called from VBA both [late-bound and early-bound](installation.md#Calling-the-add-in-from-VBA).
+- **Smoke test.** [`Run-SmokeTest.ps1`](https://github.com/PGS62/VBA-CSV/blob/main/dotnet-addin/vba/Run-SmokeTest.ps1) checks the installed add-in end to end in a hidden copy of Excel: the worksheet functions, and the methods called from VBA both [late-bound and early-bound](install-addin.md#Calling-the-add-in-from-VBA).
 - **Build check.** On every push to GitHub, the add-in is rebuilt from source and compared with the committed files, which must be identical. See [Security](security.md) for why that matters and how to do the same check yourself.
 
 The tests are in the [source code](https://github.com/PGS62/VBA-CSV); the instructions for running the add-in's tests are in [dotnet-addin/README.md](https://github.com/PGS62/VBA-CSV/blob/main/dotnet-addin/README.md).

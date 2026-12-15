@@ -11,7 +11,7 @@ them from VBA, and the few places where they deliberately give different results
 | Applications             | Excel                                | Excel, Word, PowerPoint                       |
 | Excel                    | 64-bit                               | 64-bit or 32-bit                              |
 | Installing               | Once per PC, with the installer      | Imported into each workbook or add-in that uses it |
-| Help as you type a formula | Built in                           | Needs `RegisterCSVRead`, `RegisterCSVWrite` or Excel-DNA IntelliSense (see [Installation](installation.md#The-VBA-module)) |
+| Help as you type a formula | Built in                           | Needs `RegisterCSVRead`, `RegisterCSVWrite` or Excel-DNA IntelliSense (see [Installing the VBA module](install-vba.md)) |
 | Speed, reading large files | Three to four times as fast        |                                               |
 | Speed, writing numbers   | About twice as fast                  |                                               |
 
@@ -31,7 +31,7 @@ Data = CSVRead("C:\Temp\data.csv", True)
 ```
 
 With the add-in, they are methods of an object, `CSVReadWrite.ComServer`, so you create the
-object first (see [Installation](installation.md#Calling-the-add-in-from-VBA)):
+object first (see [Calling the add-in from VBA](install-addin.md#Calling-the-add-in-from-VBA)):
 
 ```vba
 Dim CSV As New CSVReadWrite.ComServer

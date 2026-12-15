@@ -1,28 +1,21 @@
-# Installation
+# Installing the C# add-in
 
-`CSVRead` and `CSVWrite` come in two versions, with the same arguments:
-
-* **The add-in**, written in C#, for 64-bit Excel on Windows. It is faster on large files, and
-  you install it once for all your workbooks. Start here unless one of the reasons below for the
-  VBA version applies to you.
-* **The VBA module**, which you import into a workbook or add-in of your own. It also works in
-  32-bit Excel, and in Word and PowerPoint, and needs no installing, so it is the one to use if
-  you can't install add-ins. It is the version that VBA-CSV offered up to v0.33.
+The add-in is the faster of the two versions of `CSVRead` and `CSVWrite`, and you install it once
+for all your workbooks. It needs 64-bit Excel on Windows. If you can't install add-ins, or use
+32-bit Excel, Word or PowerPoint, use the [VBA module](install-vba.md) instead.
 
 Install either the add-in or the VBA module, not both. They have the same function names, so
 with both installed a worksheet formula might call either one. If you already use the VBA
-module, see [Moving from the VBA version](#Moving-from-the-VBA-version).
+module, see [Moving from the VBA version](#Moving-from-the-VBA-version) below.
 
-## The add-in
-
-### Requirements
+## Requirements
 
 * Windows 10 (version 1903 or later) or Windows 11, which come with the .NET Framework 4.8 that the add-in needs.
 * 64-bit Excel, the usual version of Microsoft 365. To check, in Excel choose File > Account >
   About Excel: the first line ends "64-bit" or "32-bit".
 * No administrator rights: the add-in is installed for you alone.
 
-### Installing
+## Installing
 
 1. Close Excel.
 2. Download `CSVReadWrite-<version>.zip` from the
@@ -43,12 +36,12 @@ load it whenever Excel starts.
 
 To update to a later version, install it in the same way: it replaces the earlier one.
 
-### Uninstalling
+## Uninstalling
 
 In Windows' Settings > Apps > Installed apps, find CSVReadWrite and choose Uninstall. This removes
 the add-in's files and everything the installer added to the registry.
 
-### Calling the add-in from VBA
+## Calling the add-in from VBA
 
 From VBA, the functions are methods of an object, `CSVReadWrite.ComServer`, with the same
 arguments as the worksheet functions. Either create the object with `CreateObject`:
@@ -73,7 +66,7 @@ To give an argument as an empty string, pass `""`, not `vbNullString`. `vbNullSt
 `String` variable that has never been assigned, reach the add-in as if the argument had been
 left out. This matters for `ShowMissingsAs`.
 
-### Sharing workbooks
+## Sharing workbooks
 
 A workbook whose formulas call `CSVRead` or `CSVWrite` needs the add-in on every PC that opens
 it. Elsewhere, the cells keep their last values until Excel recalculates them, and then show
@@ -103,23 +96,3 @@ though:
 The add-in gives the same results as the VBA, apart from a few deliberate differences, listed in
 [Add-in or VBA module](differences.md). The one you are most likely to notice is that
 `CSVWrite` writes numbers at full precision.
-
-## The VBA module
-
-1. Download `modCSVReadWrite.bas` from the [latest release](https://github.com/PGS62/VBA-CSV/releases).
-2. Import `modCSVReadWrite.bas` into your project (Open VBA Editor, `Alt + F11`; File > Import File).
-3. Add three references (In VBA Editor Tools > References)
-   * `Microsoft Scripting Runtime`  
-   * `Microsoft VBScript Regular Expressions 5.5`  
-   * `Microsoft ActiveX Data Objects 6.1 Library`  
-
-   ![The References dialog with the three references ticked](https://user-images.githubusercontent.com/18028484/202697906-283c287f-9c8c-49cb-8818-cde58c1d9bb0.png)
-
-4. If you plan to call the functions from worksheet formulas then you might like to tell Excel's Function Wizard about them (their descriptions, and a "Help on this function" link to this site) by adding calls to `RegisterCSVRead` and `RegisterCSVWrite` to the project's `Workbook_Open` event, which lives in the `ThisWorkbook` class module.
-```vba
-Private Sub Workbook_Open()
-    RegisterCSVRead
-    RegisterCSVWrite
-End Sub
-```
-5. Alternatively (or in addition), install [Excel-DNA Intellisense](https://github.com/Excel-DNA/IntelliSense) and copy the worksheet `_Intellisense_` from `VBA-CSV-Intellisense.xlsx` (in the [latest release](https://github.com/PGS62/VBA-CSV/releases)) into the same workbook into which you copied `modCSVReadWrite`.
