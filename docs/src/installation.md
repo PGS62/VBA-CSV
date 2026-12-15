@@ -9,6 +9,10 @@
   32-bit Excel, and in Word and PowerPoint, and needs no installing, so it is the one to use if
   you can't install add-ins. It is the version that VBA-CSV offered up to v0.33.
 
+Install either the add-in or the VBA module, not both. They have the same function names, so
+with both installed a worksheet formula might call either one. If you already use the VBA
+module, see [Moving from the VBA version](#Moving-from-the-VBA-version).
+
 ## The add-in
 
 ### Requirements

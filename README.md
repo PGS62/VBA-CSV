@@ -1,12 +1,22 @@
 # VBA-CSV
-Fast and convenient CSV reading and writing for VBA (Excel, Word, PowerPoint) and Excel spreadsheets, inspired by R's [fread](https://www.rdocumentation.org/packages/data.table/versions/1.14.0/topics/fread), and [Julia](https://julialang.org/)'s [CSV.jl](https://csv.juliadata.org/stable/).
+Fast and convenient CSV reading and writing for Excel spreadsheets and VBA, inspired by R's [fread](https://www.rdocumentation.org/packages/data.table/versions/1.14.0/topics/fread), and [Julia](https://julialang.org/)'s [CSV.jl](https://csv.juliadata.org/stable/).
+
+Two functions, `CSVRead` and `CSVWrite`, come in two versions with the same arguments:
+* **An Excel add-in**, written in C#, for 64-bit Excel on Windows. It is the faster of the two, and you install it once for all your workbooks.
+* **A VBA module**, `modCSVReadWrite.bas`, which you import into your own workbook or add-in. It also works in 32-bit Excel, Word and PowerPoint, and needs no installing.
 
 **Documentation: https://pgs62.github.io/VBA-CSV/**
 
 If you like this code please give it a star. I like stars.
 
 ## Installation
-Download `modCSVReadWrite.bas` from the [latest release](https://github.com/PGS62/VBA-CSV/releases), import it into your VBA project (`Alt + F11`; File > Import File), and add three references (Tools > References): `Microsoft Scripting Runtime`, `Microsoft VBScript Regular Expressions 5.5` and `Microsoft ActiveX Data Objects 6.1 Library`. See [Installation](https://pgs62.github.io/VBA-CSV/stable/installation/) for how to make the functions known to Excel's Function Wizard and IntelliSense.
+Install either the add-in or the VBA module, not both. They have the same function names, so with both installed a worksheet formula might call either one.
+
+**The add-in:** close Excel, download `CSVReadWrite-<version>.zip` from the [latest release](https://github.com/PGS62/VBA-CSV/releases/latest), extract it, and double-click `Install.cmd`. No administrator rights are needed. See [Installation](https://pgs62.github.io/VBA-CSV/stable/installation/), and [Security](https://pgs62.github.io/VBA-CSV/stable/security/) for what the installer does and how to check the download.
+
+**The VBA module:** download `modCSVReadWrite.bas` from the [latest release](https://github.com/PGS62/VBA-CSV/releases/latest), import it into your VBA project (`Alt + F11`; File > Import File), and add three references (Tools > References): `Microsoft Scripting Runtime`, `Microsoft VBScript Regular Expressions 5.5` and `Microsoft ActiveX Data Objects 6.1 Library`.
+
+If you use the VBA module and move to the add-in, see [Moving from the VBA version](https://pgs62.github.io/VBA-CSV/stable/installation/#Moving-from-the-VBA-version).
 
 ## Example
 To see the Titanic's passenger list in a worksheet, with the file's `NA` shown as `#N/A`:
@@ -15,22 +25,28 @@ To see the Titanic's passenger list in a worksheet, with the file's `NA` shown a
 ```
 ![example3](images/CSVReadTitanic.gif)
 
-Or, to load it into an array in VBA:
+Or, to load it into an array in VBA, with the add-in (and a reference to `CSVReadWrite` in Tools > References):
 ```vba
-TitanicData = CSVRead(FileName:="https://vincentarelbundock.github.io" & _
+Dim CSV As New CSVReadWrite.ComServer
+TitanicData = CSV.CSVRead(FileName:="https://vincentarelbundock.github.io" & _
               "/Rdatasets/csv/carData/TitanicSurvival.csv", _
               ConvertTypes:=True, MissingStrings:="NA")
 ```
+or with the VBA module, the same call without `CSV.` in front.
 
 ## Documentation
+* [Installation](https://pgs62.github.io/VBA-CSV/stable/installation/), including calling the add-in from VBA, and moving from the VBA version.
 * [CSVRead](https://pgs62.github.io/VBA-CSV/stable/csvread/) and [CSVWrite](https://pgs62.github.io/VBA-CSV/stable/csvwrite/): every argument.
 * [Examples](https://pgs62.github.io/VBA-CSV/stable/examples/), including writing a range and reading it back.
 * [Errors](https://pgs62.github.io/VBA-CSV/stable/errors/): how the functions report them, and handling them from VBA.
 * [Notes](https://pgs62.github.io/VBA-CSV/stable/notes/): line endings, dates, two-digit years, array lower bounds and Excel's limits.
+* [Security](https://pgs62.github.io/VBA-CSV/stable/security/): what the add-in and its installer do, checking a download, and building the add-in yourself.
 * [Changelog](https://pgs62.github.io/VBA-CSV/stable/changelog/).
 
 ## Compatibility
-Windows only (not Mac, iOS or Android), in Excel, Word or PowerPoint. Tested on Microsoft 365, 64-bit and 32-bit, and on Excel 2013, 32-bit.
+Windows only (not Mac, iOS or Android).
+* **The add-in:** 64-bit Excel, on Windows 10 (version 1903 or later) or Windows 11. Tested on Microsoft 365.
+* **The VBA module:** Excel, Word or PowerPoint, 64-bit or 32-bit. Tested on Microsoft 365, 64-bit and 32-bit, and on Excel 2013, 32-bit.
 
 ## About
 Author: Philip Swannell  
