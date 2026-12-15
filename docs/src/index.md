@@ -1,6 +1,8 @@
 # VBA-CSV
 Fast and convenient CSV reading and writing for Excel spreadsheets and VBA, inspired by R's [fread](https://www.rdocumentation.org/packages/data.table/versions/1.14.0/topics/fread), and [Julia](https://julialang.org/)'s [CSV.jl](https://csv.juliadata.org/stable/).
 
+The code, issues and releases are on [GitHub](https://github.com/PGS62/VBA-CSV).
+
 Two functions, [`CSVRead`](csvread.md) and [`CSVWrite`](csvwrite.md), read a CSV file into an array and write an array to a CSV file. In a worksheet formula or in VBA, `CSVRead` returns the file's contents as an array, converting numbers, dates and Booleans as you choose.
 
 ![The Titanic's passenger list read into a worksheet with CSVRead](assets/images/CSVReadTitanic.gif)
