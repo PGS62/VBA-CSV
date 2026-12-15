@@ -1,7 +1,7 @@
 # CSVReadWrite add-in (C#/Excel-DNA)
 
 A port of `modCSVReadWrite.bas` to C#, as an Excel-DNA add-in. Work in progress on the
-`csharp-port` branch.
+`dev` branch.
 
 CSVReadWrite has two entry points into the same code:
 
