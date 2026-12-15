@@ -15,7 +15,7 @@ checks below are the alternative.
 
 ## What the installer does
 
-The installer, [`Install.ps1`](https://github.com/PGS62/VBA-CSV/blob/dev/dotnet-addin/installer/Install.ps1),
+The installer, [`Install.ps1`](https://github.com/PGS62/VBA-CSV/blob/main/dotnet-addin/installer/Install.ps1),
 is a PowerShell script of about 370 lines that you can read before running. (`Install.cmd`, which
 you double-click, just runs it.) It needs no administrator rights and changes nothing outside your
 own Windows user profile:
@@ -43,7 +43,7 @@ above.
 ## What the add-in does
 
 The add-in's source code is in
-[`dotnet-addin/CSVReadWrite.AddIn/src`](https://github.com/PGS62/VBA-CSV/tree/dev/dotnet-addin/CSVReadWrite.AddIn/src).
+[`dotnet-addin/CSVReadWrite.AddIn/src`](https://github.com/PGS62/VBA-CSV/tree/main/dotnet-addin/CSVReadWrite.AddIn/src).
 When it runs, it:
 
 * reads the files you pass to `CSVRead`, and writes the files you pass to `CSVWrite`;

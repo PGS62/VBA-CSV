@@ -23,7 +23,7 @@ for f in readdir(joinpath(ROOT, "images"))
 end
 # The changelog's links to files in the repository are relative, so point them at GitHub.
 changelog = read(joinpath(ROOT, "CHANGELOG.md"), String)
-changelog = replace(changelog, r"\]\((?!https?:|#)([^)]+)\)" => s"](https://github.com/PGS62/VBA-CSV/blob/dev/\1)")
+changelog = replace(changelog, r"\]\((?!https?:|#)([^)]+)\)" => s"](https://github.com/PGS62/VBA-CSV/blob/main/\1)")
 write(joinpath(SRC, "changelog.md"), changelog)
 
 makedocs(;

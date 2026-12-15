@@ -1,6 +1,6 @@
 # Changelog
 
-## [v1.0.0] - unreleased
+## [v1.0.0] - 2026-12-15
 
 Version 1.0 makes `CSVRead` and `CSVWrite` available as a C# add-in, which is faster on large files and is now the main way to use them. The VBA module is still available, and is the place to start if you can't install add-ins or want to stay with VBA. This release also fixes a number of bugs in the VBA, most of them found while writing the C# version or in a review afterwards. Most of the fixes are for unusual combinations of arguments. The ones you are most likely to notice are listed first.
 
@@ -59,7 +59,7 @@ To install it, download `CSVReadWrite-1.0.0.zip` from this release, extract it, 
 Each of these needs an unusual file or combination of arguments. A user meeting them would have seen an error or a wrong result.
 
 - Reading with `NumRows`:
-  - A delimiter that overlaps itself (`::` in `:::`) was missed where it crossed the boundary between two blocks of the file.
+  - A delimiter of two or more characters, such as `::`, could occasionally be missed, so that two fields were read as one.
   - Skipped comment lines or empty lines could lose characters.
   - `IgnoreRepeated` could misread repeated delimiters.
   - A file with an unmatched double quote gave an error or wrong rows.
