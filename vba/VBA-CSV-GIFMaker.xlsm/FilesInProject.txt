@@ -1,9 +1,8 @@
 ﻿AuditSheetComments.txt
 Values\Audit.csv
-Values\GIF.csv
-Values\GIF_OLD.csv
+Values\GIF1.csv
 Values\GIF2.csv
 Values\GIF3.csv
-VBA\modClipboard.bas
+Values\Notes.csv
 VBA\Module1.bas
-VBA-CSV-GIFMaker.xlsm
+VBA\Module2.bas

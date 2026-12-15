@@ -1,0 +1,29 @@
+﻿,"Notes"
+,
+,"How to use this workbook"
+,"Use in conjunction with ScreenToGif.exe"
+,"https://github.com/nickemanarin/screentogif"
+,"This workbook must be open in a separate Excel instance from the instance"
+,"that's being recorded."
+,
+,"Launch ScreenToGiF.exe"
+,
+,"Click the ""Record"" button."
+,
+,"Position the recording area as required."
+,
+,"Hit the record button at the bottom right of the recording area overlay thingy."
+,"Run the method MakeGIF over here in this Excel instance, by clicking the"
+,"button ""Go!"". That sends recorded keystrokes - more consistently than I'm"
+,"ever able to type. Don't forget to click the stop recording asap after send keys"
+,"method MakeGIF exits. In ScreenToGIF, delete frames before action starts and"
+,"after action ends Delete duplicate frames but make timing be ""sum""."
+,
+,"Save the GIF. Upload to GitHub etc."
+,
+,"Before editing the keystrokes on a sheet, or creating a new sheet, it's worth"
+,"looking at the method MakeGIF to note that keystrokes given in column B are"
+,"treated differently according to whether curly brackets are present or not. If"
+,"they are then the keystrokes are sent in a oner. Otherwise each character is"
+,"sent with a delay between characters set by the contents of the ""Delay"
+,"Between"" column."

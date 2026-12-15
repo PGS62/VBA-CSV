@@ -1,8 +1,19 @@
 ﻿,"Audit",,,,
 ,,,,,
-,"All 3 rows shown.",,,,
+,"All 14 rows shown.",,,,
 ,"Dbl-click","Double-click","Dbl-click","Double-click","Double-click to filter"
 ,"Version","Date","Time","Author","Comment"
-,3,2026-08-25,0.77015046296583,"Philip Swannell","Fixed another typo in instructions."
-,2,2022-10-31,0.688553240739566,"Philip Swannell","Corrected typo in instructions."
-,1,2021-11-01,0.673888888886722,"Philip Swannell","Added Audit sheet"
+,14,2026-12-15,0.633182870369637,"Philip Swannell","Saved GIFMaker from CallFromExcel project to VBA-CSV project."
+,13,2026-12-08,0.659571759257233,"Philip Swannell","Started work on GIF10, planned as a replacement for GIF4 aka demo.gif."
+,12,2026-12-08,0.643807870372257,"Philip Swannell","Moved notes from being duplicated on each GIF… worksheet to the Notes worksheet. Plus other tidyups."
+,11,2026-12-05,0.758541666669771,"Philip Swannell","Added generator for GIF9 - exposing existing functions."
+,10,2026-11-28,0.807592592595029,"Philip Swannell","Added ability to generate GIF8 that demonstrates use of handles."
+,9,2026-11-11,0.454131944446999,"Philip Swannell","Broke links to SolumAddin."
+,8,2026-11-11,0.448750000003201,"Philip Swannell","Re-recorded matrixarithmetic and functionbroadcasting gifs."
+,7,2026-11-10,0.737407407410501,"Philip Swannell","Re-recorded roundtripping."
+,6,2026-09-03,0.726921296292858,"Philip Swannell",
+,5,2021-11-12,0.65854166666395,"Philip Swannell","Re-recorded installation."
+,4,2021-11-07,0.770405092589499,"Philip Swannell","GIF4 now used in the repo README file."
+,3,2021-11-07,0.645891203705105,"Philip Swannell","GIF2 now records a introductory demo."
+,2,2021-11-07,0.48297453703708,"Philip Swannell","GIF1 now records the install process."
+,1,2021-11-07,0.438599537039408,"Philip Swannell","Converted from equivalent workbook for VBA-CSV project"

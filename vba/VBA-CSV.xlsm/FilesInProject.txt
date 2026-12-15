@@ -2,9 +2,6 @@
 Formulas\CSVReadTests.tsv
 Formulas\CSVWriteTests.tsv
 Formulas\DateParsingTest.tsv
-Formulas\GIF.tsv
-Formulas\GIF2.tsv
-Formulas\GIF3.tsv
 Formulas\Performance (1).tsv
 Formulas\Performance (10).tsv
 Formulas\Performance (11).tsv
@@ -21,9 +18,6 @@ Values\Audit.csv
 Values\CSVReadTests.csv
 Values\CSVWriteTests.csv
 Values\DateParsingTest.csv
-Values\GIF.csv
-Values\GIF2.csv
-Values\GIF3.csv
 Values\HiddenSheet.csv
 Values\Performance (1).csv
 Values\Performance (10).csv
