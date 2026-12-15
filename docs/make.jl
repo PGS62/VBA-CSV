@@ -40,6 +40,7 @@ makedocs(;
     pages = [
         "Home" => "index.md",
         "Installation" => "installation.md",
+        "Add-in or VBA module" => "differences.md",
         "Examples" => "examples.md",
         "CSVRead" => "csvread.md",
         "CSVWrite" => "csvwrite.md",

@@ -12,7 +12,7 @@ The functions come in two versions, with the same arguments:
 * **An Excel add-in**, written in C# with [Excel-DNA](https://excel-dna.net/), for 64-bit Excel on Windows. It reads large files three to four times as fast as the VBA, and you install it once for all your workbooks. Call it from worksheet formulas, or from VBA through an object it provides. This is the version to use unless one of the reasons below for the VBA version applies.
 * **The VBA module**, `modCSVReadWrite.bas`, which you import into your own workbook or add-in. It also works in 32-bit Excel, and in Word and PowerPoint, and needs no installing, so it suits PCs where you can't install add-ins. It is the version that VBA-CSV offered up to v0.33.
 
-They give the same results, apart from a few deliberate differences listed in the [Changelog](changelog.md) under v1.0.0; the most visible is that the add-in's `CSVWrite` writes numbers at full precision.
+They give the same results, apart from a few deliberate differences listed in [Add-in or VBA module](differences.md); the most visible is that the add-in's `CSVWrite` writes numbers at full precision.
 
 [Installation](installation.md) explains how to install either version, and how to move from the VBA version to the add-in. [Security](security.md) says what the add-in and its installer do, and how to check that what you install was built from the published source code.
 

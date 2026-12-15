@@ -36,6 +36,7 @@ or with the VBA module, the same call without `CSV.` in front.
 
 ## Documentation
 * [Installation](https://pgs62.github.io/VBA-CSV/stable/installation/), including calling the add-in from VBA, and moving from the VBA version.
+* [Add-in or VBA module](https://pgs62.github.io/VBA-CSV/stable/differences/): how the two versions differ.
 * [CSVRead](https://pgs62.github.io/VBA-CSV/stable/csvread/) and [CSVWrite](https://pgs62.github.io/VBA-CSV/stable/csvwrite/): every argument.
 * [Examples](https://pgs62.github.io/VBA-CSV/stable/examples/), including writing a range and reading it back.
 * [Errors](https://pgs62.github.io/VBA-CSV/stable/errors/): how the functions report them, and handling them from VBA.

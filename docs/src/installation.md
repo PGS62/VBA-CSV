@@ -101,7 +101,7 @@ though:
   call: `CSV.CSVRead(...)`.
 
 The add-in gives the same results as the VBA, apart from a few deliberate differences, listed in
-the [Changelog](changelog.md) under v1.0.0. The one you are most likely to notice is that
+[Add-in or VBA module](differences.md). The one you are most likely to notice is that
 `CSVWrite` writes numbers at full precision.
 
 ## The VBA module
