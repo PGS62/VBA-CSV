@@ -1,0 +1,28 @@
+name: Documentation
+# Builds the documentation site (docs/make.jl, with Documenter.jl) and publishes it to the
+# gh-pages branch: pushes to dev update https://pgs62.github.io/VBA-CSV/dev/, release tags
+# update /stable. Tags must be pushed by a person (or with a deploy key): tags pushed by a
+# workflow's GITHUB_TOKEN don't trigger workflows.
+on:
+  push:
+    branches: [dev]
+    tags: ['*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write    # push to gh-pages
+  statuses: write
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: '1'
+      - name: Install dependencies
+        run: julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+      - name: Build and deploy
+        run: julia --project=docs docs/make.jl
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

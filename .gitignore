@@ -3,3 +3,8 @@
 # .NET build output
 dotnet-addin/**/bin/
 dotnet-addin/**/obj/
+# Documentation site (docs/make.jl): build output, and files copied in for each build
+/docs/build/
+/docs/Manifest.toml
+/docs/src/assets/images/
+/docs/src/changelog.md
