@@ -15,7 +15,7 @@ On large files the add-in's `CSVRead` is about three to four times faster than t
 
 **If you use the VBA module and install the add-in, remove the module** (or unload the `.xlam` that holds it). Worksheet formulas then call the add-in, which has the same function names. While both are loaded, which one a formula calls depends on how and when it was entered. Formulas saved in a workbook while the functions came from an `.xlam` show `#NAME?` once the `.xlam` is gone: remove the `.xlam`'s path in front of the function name, for example with Find and Replace. VBA code that calls the module's functions is not affected.
 
-The add-in passes the same tests as the VBA, apart from a few deliberate differences:
+The add-in passes the same tests as the VBA, apart from a few deliberate differences, described in full in [Add-in or VBA module](https://pgs62.github.io/VBA-CSV/stable/differences/):
 
 - **`CSVWrite` writes every number at full precision**, using the fewest digits that read back as exactly the same number. VBA's `CStr` keeps 15 significant digits. So the add-in writes `0.1 + 0.2` as `0.30000000000000004`, where the VBA writes `0.3`.
 - **`CSVRead` reads numbers more strictly**, and rounds them correctly. Thousands separators (`1,000`), a `D` exponent (`1D3`), a trailing sign (`1-`), and tabs around the number are no longer read as numbers. The VBA's `CDbl` accepts these, but what it makes of them depends on the PC's regional settings.
@@ -53,7 +53,6 @@ To install it, download `CSVReadWrite-1.0.0.zip` from this release, extract it, 
 - `SkipToCol` or `NumCols` given as a header name failed for a non-ASCII header in a UTF-8 file without a byte order mark.
 - Reading with `NumRows` became very slow on large files: 13 seconds instead of 1.4 for 1,000 rows of a 327 MB file. A large `SkipToRow` with `NumRows` held the whole skipped part of the file in memory.
 - An empty file gave "File is empty" only for some values of `Encoding`. A UTF-8 file of one or two bytes gave "Invalid procedure call".
-- `ISOZ`'s offset from UTC is rounded to the nearest 15 minutes, which removes floating-point noise from Windows' figure.
 
 ### Edge-case fixes
 
@@ -80,11 +79,14 @@ Each of these needs an unusual file or combination of arguments. A user meeting 
 - `CSVWrite`:
   - `CSVWrite(Array())` gave "Subscript out of range"; it now returns `""`.
   - `Encoding` `UTF8NOBOM`, without the hyphen, wrote UTF-16.
+  - With `DateTimeFormat` `ISOZ`, the offset from UTC is now rounded to the nearest 15 minutes, which removes floating-point noise from the figure Windows gives.
   - A time very close to half-way between two milliseconds could be rounded the wrong way. In the C# add-in, a date passed in a VBA array can still be, because .NET rounds it before the add-in sees it.
 
 ### Documentation
 
-The help text for both functions has been rewritten, in the VBA code, in the README, in Excel's Function Wizard and in the IntelliSense workbook.
+The documentation has moved from the README to a [documentation site](https://pgs62.github.io/VBA-CSV/), with new pages on installing the add-in, how the add-in and the VBA module differ, testing and security.
+
+The help text for both functions has been rewritten, in the VBA code, on the site, in Excel's Function Wizard and in the IntelliSense. In the Function Wizard, "Help on this function" now opens the function's page on the site, for the add-in and for the VBA module (once `RegisterCSVRead` and `RegisterCSVWrite` have run). In the add-in's IntelliSense, the function's name links to the same page.
 
 ## [v0.33] - 2026-08-26
 
