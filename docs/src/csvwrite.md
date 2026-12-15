@@ -22,4 +22,4 @@ Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As Strin
 |`FalseString`|How `FALSE` is written. Defaults to `False`. It must not be empty, contain `Delimiter` or a line break, or look like a number or a date, and may contain double quotes only at its start and end.|
 
 
-[source](https://github.com/PGS62/VBA-CSV/blob/c318365294420006e60f6dca3ca264eab3b02904/vba/VBA-CSV.xlsm/modCSVReadWrite.bas#L3481-L3670)
+Source: [VBA](https://github.com/PGS62/VBA-CSV/blob/main/vba/VBA-CSV.xlsm/VBA/modCSVReadWrite.bas) · [C#](https://github.com/PGS62/VBA-CSV/blob/main/dotnet-addin/CSVReadWrite.AddIn/src/Core/CsvWrite.cs)

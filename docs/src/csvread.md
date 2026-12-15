@@ -36,4 +36,4 @@ Public Function CSVRead(ByVal FileName As String, Optional ByVal ConvertTypes As
 |`HeaderRow`|For use from VBA only: a variable passed by reference that receives the header row (row `HeaderRowNum`), trimmed and unquoted but not type-converted. Set to Empty if `HeaderRowNum` is 0.|
 
 
-[source](https://github.com/PGS62/VBA-CSV/blob/c318365294420006e60f6dca3ca264eab3b02904/vba/VBA-CSV.xlsm/modCSVReadWrite.bas#L53-L552)
+Source: [VBA](https://github.com/PGS62/VBA-CSV/blob/main/vba/VBA-CSV.xlsm/VBA/modCSVReadWrite.bas) · [C#](https://github.com/PGS62/VBA-CSV/blob/main/dotnet-addin/CSVReadWrite.AddIn/src/Core/CsvRead.cs)
