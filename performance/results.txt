@@ -1,0 +1,6 @@
+Date: 2026-12-15 19:01
+Excel build: 16.0.20625
+Add-in: 1.0.0
+CPU: 12th Gen Intel(R) Core(TM) i7-12700
+RAM: 16 GB
+Runs: 3
