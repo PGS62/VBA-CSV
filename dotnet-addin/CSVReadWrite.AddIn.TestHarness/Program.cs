@@ -1072,6 +1072,17 @@ namespace CSVReadWrite.AddIn.TestHarness
                 fn >= 0 && write.ArgumentDescriptions[fn].Contains("CSVWrite returns the CSV text"), fn < 0 ? null : write.ArgumentDescriptions[fn]);
             string xml = IntelliSenseFile.ToXml(functions);
             Check("IntelliSense: line breaks kept in the XML as &#xA;", xml.Contains("&#xA;1) N numbers"), xml.Substring(0, Math.Min(300, xml.Length)));
+            // Help links: the Function Wizard's "Help on this function", and the function's name in
+            // the IntelliSense tooltip, open the function's page on the documentation site.
+            foreach (string name in new[] { "CSVRead", "CSVWrite" })
+            {
+                string expected = "https://pgs62.github.io/VBA-CSV/stable/" + name.ToLowerInvariant() + "/!0";
+                var fa = (ExcelDna.Integration.ExcelFunctionAttribute)Attribute.GetCustomAttribute(
+                    typeof(WorksheetFunctions).GetMethod(name), typeof(ExcelDna.Integration.ExcelFunctionAttribute));
+                Check("Help topic of " + name, fa.HelpTopic == expected, fa.HelpTopic);
+                Check("IntelliSense: help topic of " + name + " in the XML",
+                    xml.Contains("Name=\"" + name + "\"") && xml.Contains("HelpTopic=\"" + expected + "\""), null);
+            }
         }
 
         private static void ConversionTests()

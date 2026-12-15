@@ -3,7 +3,7 @@ Attribute VB_Name = "modCSVTestDeps"
 
 ' Copyright (C) 2021 - Philip Swannell (https://github.com/PGS62/VBA-CSV )
 ' License MIT (https://opensource.org/licenses/MIT)
-' Document: https://github.com/PGS62/VBA-CSV#readme
+' Documentation: https://pgs62.github.io/VBA-CSV/
 
 'This module contains "test dependencies" of CSVReadWrite, i.e. dependencies of the code used to test ModCSVReadWrite, _
  but not dependencies of ModCSVReadWrite itself which is (should be) self-contained.

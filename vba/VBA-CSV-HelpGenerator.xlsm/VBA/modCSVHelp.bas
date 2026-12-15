@@ -25,8 +25,8 @@ Function CodeToRegister(FunctionName, Description As String, ArgDescs)
     
     code = code & "' " & String(119, "-") & vbLf
     code = code & "' Procedure  : Register" & FunctionName & vbLf
-    code = code & "' Purpose    : Register the function " & FunctionName & " with the Excel function wizard. Suggest this function is called from a" & vbLf
-    code = code & "'              WorkBook_Open event." & vbLf
+    code = code & "' Purpose    : Register the function " & FunctionName & " with the Excel function wizard, with a link to its documentation as" & vbLf
+    code = code & "'              ""Help on this function"". Suggest this function is called from a WorkBook_Open event." & vbLf
     code = code & "' " & String(119, "-") & vbLf
 
     code = code & "Public Sub Register" & FunctionName & "()" & vbLf
@@ -45,7 +45,8 @@ Function CodeToRegister(FunctionName, Description As String, ArgDescs)
     code = code & "    If Application.Name = ""Microsoft Excel"" Then" & vbLf
     code = code & "        Dim o As Object" & vbLf
     code = code & "        Set o = Application" & vbLf
-    code = code & "        o.MacroOptions """ & FunctionName & """, Description, , , , , , , , , ArgDescs" & vbLf
+    'HelpContextID 0 and a web address as HelpFile: "Help on this function" opens the function's documentation page
+    code = code & "        o.MacroOptions """ & FunctionName & """, Description, , , , , , , 0, ""https://pgs62.github.io/VBA-CSV/stable/" & LCase$(FunctionName) & "/"", ArgDescs" & vbLf
     code = code & "    End If" & vbLf
     
     code = code & "    Exit Sub" & vbLf & vbLf

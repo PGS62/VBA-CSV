@@ -115,7 +115,7 @@ The add-in gives the same results as the VBA, apart from a few deliberate differ
 
    ![The References dialog with the three references ticked](https://user-images.githubusercontent.com/18028484/202697906-283c287f-9c8c-49cb-8818-cde58c1d9bb0.png)
 
-4. If you plan to call the functions from worksheet formulas then you might like to tell Excel's Function Wizard about them by adding calls to `RegisterCSVRead` and `RegisterCSVWrite` to the project's `Workbook_Open` event, which lives in the `ThisWorkbook` class module.
+4. If you plan to call the functions from worksheet formulas then you might like to tell Excel's Function Wizard about them (their descriptions, and a "Help on this function" link to this site) by adding calls to `RegisterCSVRead` and `RegisterCSVWrite` to the project's `Workbook_Open` event, which lives in the `ThisWorkbook` class module.
 ```vba
 Private Sub Workbook_Open()
     RegisterCSVRead

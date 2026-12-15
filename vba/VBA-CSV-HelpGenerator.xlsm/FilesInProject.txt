@@ -5,4 +5,3 @@ Values\Help.csv
 VBA\modCSVHelp.bas
 VBA\modDependencies.bas
 VBA\modIntellisense.bas
-VBA\Module1.bas

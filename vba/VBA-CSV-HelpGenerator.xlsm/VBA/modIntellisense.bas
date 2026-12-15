@@ -37,6 +37,8 @@ Sub CreateIntellisenseWorkbook()
 17            FnName = Choose(i, "CSVRead", "CSVWrite")
 18            Set SourceRange = shHelp.Range(FnName & "Args")
 19            targetsheet.Cells(1 + i, 1) = FnName
+              'HelpTopic (column 3): Excel-DNA IntelliSense makes the function's name in the tooltip a link to it
+              targetsheet.Cells(1 + i, 3) = "https://pgs62.github.io/VBA-CSV/stable/" & LCase$(FnName) & "/"
 20            targetsheet.Cells(1 + i, 2) = vbCrLf & Replace(SourceRange.Cells(1, 1).Offset(-2, 1).value, vbLf, vbCrLf) & vbCrLf
 21            For j = 1 To SourceRange.Rows.Count
 22                targetsheet.Cells(1 + i, 2 * (1 + j)).value = SourceRange.Cells(j, 1).value

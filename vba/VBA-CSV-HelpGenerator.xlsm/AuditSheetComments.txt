@@ -1,4 +1,5 @@
 ﻿Version	Date	Time	Author	Comment
+34	15-Dec-2026	14:37	Philip Swannell	Tweak to method CreateIntellisenseWorkbook.
 33	14-Dec-2026	18:46	Philip Swannell	Amended help for CSVWrite's DateTimeFormat argument.
 32	13-Dec-2026	11:23	Philip Swannell	ANSI now means the windows ansi code page for both reading and writing.
 31	13-Dec-2026	09:31	Philip Swannell	Edits to modCSVHelp (Claude).

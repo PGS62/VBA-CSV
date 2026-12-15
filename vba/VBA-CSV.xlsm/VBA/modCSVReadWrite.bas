@@ -3,7 +3,7 @@ Attribute VB_Name = "modCSVReadWrite"
 
 ' Copyright (C) 2025 - Philip Swannell
 ' License MIT (https://opensource.org/licenses/MIT)
-' Document: https://github.com/PGS62/VBA-CSV#readme
+' Documentation: https://pgs62.github.io/VBA-CSV/
 ' This version at: https://github.com/PGS62/VBA-CSV/releases/tag/v0.33
 
 'Installation:
@@ -35,7 +35,7 @@ Attribute VB_Name = "modCSVReadWrite"
 
 '6) If you envisage calling CSVRead and CSVWrite only from VBA code and not from worksheet formulas
 '   then consider changing constant m_ErrorStyle to be es_RaiseError.
-'   https://github.com/PGS62/VBA-CSV#errors
+'   https://pgs62.github.io/VBA-CSV/stable/errors/
 
 Option Explicit
 
@@ -4749,8 +4749,8 @@ End Sub
 
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : RegisterCSVRead
-' Purpose    : Register the function CSVRead with the Excel function wizard. Suggest this function is called from a
-'              WorkBook_Open event.
+' Purpose    : Register the function CSVRead with the Excel function wizard, with a link to its documentation as
+'              "Help on this function". Suggest this function is called from a WorkBook_Open event.
 ' -----------------------------------------------------------------------------------------------------------------------
 Public Sub RegisterCSVRead()
           Const Description As String = "Returns the contents of a CSV file, a file at a URL, or a string of CSV text, " & _
@@ -4803,7 +4803,7 @@ Public Sub RegisterCSVRead()
 22        If Application.Name = "Microsoft Excel" Then
               Dim o As Object
 23            Set o = Application
-24            o.MacroOptions "CSVRead", Description, , , , , , , , , ArgDescs
+24            o.MacroOptions "CSVRead", Description, , , , , , , 0, "https://pgs62.github.io/VBA-CSV/stable/csvread/", ArgDescs
 25        End If
 26        Exit Sub
 
@@ -4812,8 +4812,8 @@ ErrHandler:
 End Sub
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : RegisterCSVWrite
-' Purpose    : Register the function CSVWrite with the Excel function wizard. Suggest this function is called from a
-'              WorkBook_Open event.
+' Purpose    : Register the function CSVWrite with the Excel function wizard, with a link to its documentation as
+'              "Help on this function". Suggest this function is called from a WorkBook_Open event.
 ' -----------------------------------------------------------------------------------------------------------------------
 Public Sub RegisterCSVWrite()
           Const Description As String = "Writes Data to a CSV file, overwriting any existing file, and returns FileName; " & _
@@ -4846,7 +4846,7 @@ Public Sub RegisterCSVWrite()
 13        If Application.Name = "Microsoft Excel" Then
               Dim o As Object
 14            Set o = Application
-15            o.MacroOptions "CSVWrite", Description, , , , , , , , , ArgDescs
+15            o.MacroOptions "CSVWrite", Description, , , , , , , 0, "https://pgs62.github.io/VBA-CSV/stable/csvwrite/", ArgDescs
 16        End If
 17        Exit Sub
 

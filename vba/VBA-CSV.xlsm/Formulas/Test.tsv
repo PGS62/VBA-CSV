@@ -70,7 +70,7 @@ AA14	"=IF(Test!Implementation=""VBA"",
 CSVRead_VBA(FileName,FALSE,FALSE,,,,,,,,,,,,,,INDEX(Tests[Encoding],RowNo)),
 CSVRead_DNA(FileName,FALSE,FALSE,,,,,,,,,,,,,,INDEX(Tests[Encoding],RowNo)))"
 AB14	"=fill("" "",ROWS(AA14#),1)"
-AC14	"=IF(Test!Implementation=""VBA"",CSVRead_VBA(FileName,
+AC14:AD14	"=IF(Test!Implementation=""VBA"",CSVRead_VBA(FileName,
 unpack(INDEX(Tests[ConvertTypes],RowNo)),
 INDEX(Tests[Delimiter],RowNo),
 INDEX(Tests[IgnoreRepeated],RowNo),

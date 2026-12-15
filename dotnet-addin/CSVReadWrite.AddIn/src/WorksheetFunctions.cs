@@ -21,9 +21,17 @@ namespace CSVReadWrite.AddIn
         // MaxStringLength is set once, in AddIn.AutoOpen, from Excel's version.
         internal static readonly CallContext Context = new CallContext { FromWorksheet = true, LowerBound = 0, MaxStringLength = 32767 };
 
+        // Each function's page on the documentation site: the Function Wizard's "Help on this
+        // function" link, and (through IntelliSenseFile) the link on the function's name in the
+        // IntelliSense tooltip. Excel takes a web address as a help topic only with "!0" at the end;
+        // IntelliSense removes it. /stable/ is the latest release's documentation.
+        internal const string DocumentationUrl = "https://pgs62.github.io/VBA-CSV/stable/";
+        internal const string CSVReadHelpTopic = DocumentationUrl + "csvread/!0";
+        internal const string CSVWriteHelpTopic = DocumentationUrl + "csvwrite/!0";
+
         private const string CSVReadDescription = "Returns the contents of a CSV file, a file at a URL, or a string of CSV text, as an array.";
 
-        [ExcelFunction(Name = CsvReader.FunctionName, Description = CSVReadDescription, IsThreadSafe = false)]
+        [ExcelFunction(Name = CsvReader.FunctionName, Description = CSVReadDescription, HelpTopic = CSVReadHelpTopic, IsThreadSafe = false)]
         public static object CSVRead(
             [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path; or the URL of a file (http:// or https://); or a string of CSV text.")] object FileName,
             [ExcelArgument(Name = "ConvertTypes", Description = "Letters from NDBETQK: N numbers, D dates, B Booleans, E Excel errors, T trim spaces, Q convert quoted fields too, K keep quotes. TRUE = NDB; FALSE (the default) = none. Or an array pairing columns with letters.")] object ConvertTypes,
@@ -98,7 +106,7 @@ namespace CSVReadWrite.AddIn
 
         private const string CSVWriteDescription = "Writes Data to a CSV file, overwriting any existing file, and returns FileName; or, if FileName is omitted, returns Data as CSV text. If it fails, returns an error string starting with # and ending with !.";
 
-        [ExcelFunction(Name = CsvWriter.FunctionName, Description = CSVWriteDescription, IsThreadSafe = false)]
+        [ExcelFunction(Name = CsvWriter.FunctionName, Description = CSVWriteDescription, HelpTopic = CSVWriteHelpTopic, IsThreadSafe = false)]
         public static object CSVWrite(
             [ExcelArgument(Name = "Data", Description = "An array, a range or a single value. Elements may be strings, numbers, dates, Booleans, Empty, Excel errors or Null. A one-dimensional array is written as one column.", AllowReference = true)] object Data,
             [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path. Any existing file is overwritten. If omitted, the function returns the CSV text instead.")] object FileName,

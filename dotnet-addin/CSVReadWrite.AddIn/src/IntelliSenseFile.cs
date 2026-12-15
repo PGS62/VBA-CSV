@@ -27,7 +27,7 @@ namespace CSVReadWrite.AddIn
 
         internal class Function
         {
-            internal string Name, Description;
+            internal string Name, Description, HelpTopic;
             internal string[] ArgumentNames, ArgumentDescriptions;
         }
 
@@ -70,6 +70,9 @@ namespace CSVReadWrite.AddIn
                     w.WriteStartElement("Function", Namespace);
                     w.WriteAttributeString("Name", f.Name);
                     w.WriteAttributeString("Description", f.Description);
+                    // The file's entry replaces the registered one, so repeat the help topic, which
+                    // makes the function's name in the tooltip a link to its documentation page.
+                    if (!string.IsNullOrEmpty(f.HelpTopic)) w.WriteAttributeString("HelpTopic", f.HelpTopic);
                     for (int k = 0; k < f.ArgumentNames.Length; k++)
                     {
                         w.WriteStartElement("Argument", Namespace);
@@ -101,7 +104,7 @@ namespace CSVReadWrite.AddIn
                 string name = fa.Name ?? m.Name;
                 DocumentedFunction d;
                 docs.TryGetValue(name, out d);
-                var f = new Function { Name = name, Description = fa.Description ?? "" };
+                var f = new Function { Name = name, Description = fa.Description ?? "", HelpTopic = fa.HelpTopic };
                 if (d != null && d.Description != "") f.Description = d.Description;
                 var names = new List<string>();
                 var descriptions = new List<string>();

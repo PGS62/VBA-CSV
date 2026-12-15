@@ -245,7 +245,7 @@ function Register-Uninstaller {
     Set-ItemProperty -Path $UninstallKey -Name "Publisher" -Value "github.com/PGS62/VBA-CSV"
     Set-ItemProperty -Path $UninstallKey -Name "Comments" -Value "Excel add-in for reading and writing CSV files"
     Set-ItemProperty -Path $UninstallKey -Name "URLInfoAbout" -Value $url
-    Set-ItemProperty -Path $UninstallKey -Name "HelpLink" -Value $url
+    Set-ItemProperty -Path $UninstallKey -Name "HelpLink" -Value "https://pgs62.github.io/VBA-CSV/"
     Set-ItemProperty -Path $UninstallKey -Name "InstallLocation" -Value $Folder
     Set-ItemProperty -Path $UninstallKey -Name "InstallDate" -Value (Get-Date -Format "yyyyMMdd")
     Set-ItemProperty -Path $UninstallKey -Name "UninstallString" `
