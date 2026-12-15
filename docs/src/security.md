@@ -16,12 +16,17 @@ checks below are the alternative.
 ## What the installer does
 
 The installer, [`Install.ps1`](https://github.com/PGS62/VBA-CSV/blob/dev/dotnet-addin/installer/Install.ps1),
-is a PowerShell script of about 350 lines that you can read before running. It needs no
-administrator rights and changes nothing outside your own Windows user profile:
+is a PowerShell script of about 370 lines that you can read before running. (`Install.cmd`, which
+you double-click, just runs it.) It needs no administrator rights and changes nothing outside your
+own Windows user profile:
 
 * It copies three files, `CSVReadWrite.AddIn64-packed.xll`, `CSVReadWrite.AddIn.dll` and
   `CSVReadWrite.AddIn.tlb`, to `%APPDATA%\Microsoft\AddIns\CSVReadWrite`, together with a copy of
   itself (used to uninstall) and a `version.txt`.
+* It unblocks the copies it makes. Windows marks a downloaded file, and the files extracted from a
+  downloaded zip, as coming from the internet, and the copies keep that mark. Excel won't load an
+  add-in so marked, so the installer removes the mark from its copies (not from the files you
+  downloaded). That is why it is worth checking the hashes before running the installer.
 * It tells Excel to load the add-in when it starts, by adding an `OPEN` value under
   `HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\Excel\Options` (the same setting Excel writes
   when you tick an add-in in File > Options > Add-ins).
@@ -56,10 +61,18 @@ add-ins in C#.
 
 ## Checking your download
 
-Each release lists the SHA-256 hash of each of the three add-in files in its release notes, on the
-[releases page](https://github.com/PGS62/VBA-CSV/releases). A hash is a fingerprint of a file:
-change a single byte of the file and the hash changes completely. To check a file, run this in
-PowerShell in the folder that holds it, and compare the result with the release notes:
+Each release lists, in its release notes on the
+[releases page](https://github.com/PGS62/VBA-CSV/releases), the SHA-256 hash of the zip you
+download and of each of the three add-in files in it. A hash is a fingerprint of a file: change a
+single byte of the file and the hash changes completely. To check the zip, run this in PowerShell
+in the folder you downloaded it to (with the right version number), and compare the result with
+the release notes:
+
+```powershell
+Get-FileHash CSVReadWrite-1.0.0.zip
+```
+
+and to check the add-in files, run this in the folder you extracted:
 
 ```powershell
 Get-FileHash CSVReadWrite.AddIn64-packed.xll, CSVReadWrite.AddIn.dll, CSVReadWrite.AddIn.tlb

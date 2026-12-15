@@ -7,6 +7,11 @@
 #     powershell -NoProfile -ExecutionPolicy Bypass -File dotnet-addin\Get-ReleaseHashes.ps1
 #
 # It warns if dist\ has uncommitted changes, since the hashes would then not match the release.
+# New-ReleaseZip.ps1 runs it with -ZipPath, to list the zip's hash too.
+
+param(
+    [string]$ZipPath = ""
+)
 
 $ErrorActionPreference = "Stop"
 
@@ -31,5 +36,8 @@ foreach ($f in $files) {
     if (-not (Test-Path $path -PathType Leaf)) { throw "Cannot find $path" }
     $hash = (Get-FileHash -Algorithm SHA256 -Path $path).Hash
     Write-Output ("{0}  {1}" -f $hash, $f)
+}
+if ($ZipPath -ne "") {
+    Write-Output ("{0}  {1}" -f (Get-FileHash -Algorithm SHA256 -Path $ZipPath).Hash, (Split-Path $ZipPath -Leaf))
 }
 Write-Output '```'

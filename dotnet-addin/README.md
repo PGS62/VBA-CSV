@@ -51,3 +51,18 @@ powershell -ExecutionPolicy Bypass -File installer\Install.ps1
 
 The install is per-user and needs no admin rights. Uninstall with `-Uninstall`, or from
 Windows' Settings > Apps. The add-in needs 64-bit Excel.
+
+## Release
+
+After a Release build with `dist\` committed, make the zip that users download and the hashes
+for the release notes:
+
+```
+powershell -ExecutionPolicy Bypass -File New-ReleaseZip.ps1
+```
+
+It writes `CSVReadWrite-<version>.zip` to your Downloads folder, named from
+`AssemblyInformationalVersion` in `src\AssemblyInfo.cs`, and prints the SHA-256 block to paste
+into the release notes. The zip holds `Install.cmd`, `Install.ps1`, the three files from
+`dist\` and the licence; `Install.ps1` finds the add-in files beside itself. Users' instructions
+are on the documentation site's Installation and Security pages.

@@ -12,7 +12,10 @@
 # exits non-zero. Targets Windows PowerShell 5.1.
 #
 # Usage: powershell -ExecutionPolicy Bypass -File Install.ps1 [-Uninstall]
-# Excel must be closed.
+# or, in a release zip, double-click Install.cmd. Excel must be closed.
+#
+# The installed files are unblocked (see Copy-RequiredFile), so that Excel loads the add-in
+# even if the files were downloaded with a browser.
 
 [CmdletBinding()]
 param(
@@ -61,10 +64,15 @@ trap {
     exit 1
 }
 
-# dist\ is the committed copy of the Release build (see ..\Update-Dist.ps1).
-if ($XllSourcePath -eq "") { $XllSourcePath = Join-Path $PSScriptRoot "..\dist\CSVReadWrite.AddIn64-packed.xll" }
-if ($DllSourcePath -eq "") { $DllSourcePath = Join-Path $PSScriptRoot "..\dist\CSVReadWrite.AddIn.dll" }
-if ($TlbSourcePath -eq "") { $TlbSourcePath = Join-Path $PSScriptRoot "..\dist\CSVReadWrite.AddIn.tlb" }
+# The add-in's files: beside this script in a release zip (see ..\New-ReleaseZip.ps1), or in
+# ..\dist, the committed copy of the Release build (see ..\Update-Dist.ps1), in the repository.
+$SourceFolder = $PSScriptRoot
+if (-not (Test-Path -Path (Join-Path $SourceFolder "CSVReadWrite.AddIn64-packed.xll") -PathType Leaf)) {
+    $SourceFolder = Join-Path $PSScriptRoot "..\dist"
+}
+if ($XllSourcePath -eq "") { $XllSourcePath = Join-Path $SourceFolder "CSVReadWrite.AddIn64-packed.xll" }
+if ($DllSourcePath -eq "") { $DllSourcePath = Join-Path $SourceFolder "CSVReadWrite.AddIn.dll" }
+if ($TlbSourcePath -eq "") { $TlbSourcePath = Join-Path $SourceFolder "CSVReadWrite.AddIn.tlb" }
 
 $XllDestFileName = "CSVReadWrite.AddIn64-packed.xll"
 $DllDestFileName = "CSVReadWrite.AddIn.dll"
@@ -290,6 +298,10 @@ function Copy-RequiredFile {
         try { Set-ItemProperty -Path $DestPath -Name IsReadOnly -Value $false -ErrorAction Stop } catch {}
     }
     Copy-Item -Path $SourcePath -Destination $DestPath -Force
+    # A file downloaded with a browser (or extracted from a downloaded zip) carries a mark saying
+    # it came from the internet, and the copy keeps it. Excel won't load an .xll so marked, so
+    # remove it from the installed copy: running this installer is the decision to trust it.
+    Unblock-File -Path $DestPath
 }
 
 #***************************************************************************************
@@ -303,6 +315,13 @@ if (Get-Process -Name "EXCEL" -ErrorAction SilentlyContinue) {
 if ($Uninstall) {
     Invoke-Uninstall
     exit 0
+}
+
+# The copy of this script in the install folder is there to uninstall; installing from it would
+# copy the add-in's files onto themselves.
+if ((Test-Path -Path $DestFolder) -and (Test-Path -Path $XllSourcePath) -and
+    (Resolve-Path (Split-Path $XllSourcePath)).Path.TrimEnd('\') -eq (Resolve-Path $DestFolder).Path.TrimEnd('\')) {
+    throw "This is the copy of the installer in the install folder, which can only uninstall. To install, run the installer from the folder you downloaded."
 }
 
 $machineType = Get-ExcelMachineType
@@ -346,6 +365,7 @@ $installedVersion = (Get-Item $dllDestPath).VersionInfo.ProductVersion
 
 # A copy of this script, run with -Uninstall by the Settings > Apps entry.
 Copy-Item -Path $PSCommandPath -Destination (Join-Path $DestFolder "Install.ps1") -Force
+Unblock-File -Path (Join-Path $DestFolder "Install.ps1")
 Register-Uninstaller -Folder $DestFolder -Version $installedVersion
 Write-Output "Listed in Windows' Settings > Apps, from where it can be uninstalled."
 

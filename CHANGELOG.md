@@ -22,7 +22,7 @@ The add-in passes the same tests as the VBA, apart from a few deliberate differe
 - **From a worksheet, a result too big for Excel is an error that says so.** Excel shows `#VALUE!` for an array of more than 53,687,091 cells.
 - **From VBA, pass `""` rather than `vbNullString`.** `vbNullString`, and a `String` variable that has never been assigned, reach the add-in as if the argument had been omitted. This matters for `ShowMissingsAs`.
 
-There is not yet a friendly installer. See [dotnet-addin/README.md](dotnet-addin/README.md).
+To install it, download `CSVReadWrite-1.0.0.zip` from this release, extract it, and double-click `Install.cmd`. See [Installation](https://pgs62.github.io/VBA-CSV/stable/installation/) and, for what the installer does and how to check the download, [Security](https://pgs62.github.io/VBA-CSV/stable/security/).
 
 ### New in CSVWrite
 
