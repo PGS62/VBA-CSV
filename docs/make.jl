@@ -46,6 +46,7 @@ makedocs(;
         "Errors" => "errors.md",
         "Notes" => "notes.md",
         "Testing" => "testing.md",
+        "Security" => "security.md",
         "Changelog" => "changelog.md",
     ],
     # Not a package: there are no docstrings, and examples need Excel, so they aren't run.
