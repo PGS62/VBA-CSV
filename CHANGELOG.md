@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Documentation
+
+A new [Performance](https://pgs62.github.io/VBA-CSV/stable/performance/) page compares how long the add-in's `CSVRead`, the VBA module's `CSVRead` and Excel's `IMPORTCSV` take to read files of up to a million rows or ten thousand columns. On large files the add-in is about four times as fast as either of the others. The scripts that made the files and the timings are in the repository's `performance` folder.
+
 ## [v1.0.0] - 2026-12-15
 
 Version 1.0 makes `CSVRead` and `CSVWrite` available as a C# add-in, which is faster on large files and is now the main way to use them. The VBA module is still available, and is the place to start if you can't install add-ins or want to stay with VBA. This release also fixes a number of bugs in the VBA, most of them found while writing the C# version or in a review afterwards. Most of the fixes are for unusual combinations of arguments. The ones you are most likely to notice are listed first.
