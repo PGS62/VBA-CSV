@@ -69,7 +69,7 @@ in the folder you downloaded it to (with the right version number), and compare 
 the release notes:
 
 ```powershell
-Get-FileHash CSVReadWrite-1.0.0.zip
+Get-FileHash CSVReadWrite-1.0.1.zip
 ```
 
 and to check the add-in files, run this in the folder you extracted:
@@ -95,11 +95,11 @@ You need [Git for Windows](https://git-scm.com/download/win) and the .NET SDK ve
 **8.0.427** exactly (from Microsoft's
 [.NET 8.0 downloads](https://dotnet.microsoft.com/download/dotnet/8.0); a different version may
 produce a different, though equally valid, file). Excel isn't needed for the build. Then, in
-PowerShell, with `v1.0.0` replaced by the release you want:
+PowerShell, with `v1.0.1` replaced by the release you want:
 
 ```powershell
 git config --global core.autocrlf true
-git clone --branch v1.0.0 https://github.com/PGS62/VBA-CSV.git
+git clone --branch v1.0.1 https://github.com/PGS62/VBA-CSV.git
 cd VBA-CSV\dotnet-addin\CSVReadWrite.AddIn
 dotnet build -c Release
 cd ..

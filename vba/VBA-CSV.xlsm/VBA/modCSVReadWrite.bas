@@ -30,7 +30,7 @@ Attribute VB_Name = "modCSVReadWrite"
 '5) An alternative (or additional) approach to providing help on CSVRead and CSVWrite is:
 '   a) Install Excel-DNA Intellisense. See https://github.com/Excel-DNA/IntelliSense#getting-started
 '   b) Copy the worksheet _Intellisense_ from
-'      https://github.com/PGS62/VBA-CSV/releases/download/v1.0.0/VBA-CSV-Intellisense.xlsx
+'      https://github.com/PGS62/VBA-CSV/releases/download/v1.0.1/VBA-CSV-Intellisense.xlsx
 '      into the workbook that contains this VBA code.
 
 '6) If you envisage calling CSVRead and CSVWrite only from VBA code and not from worksheet formulas

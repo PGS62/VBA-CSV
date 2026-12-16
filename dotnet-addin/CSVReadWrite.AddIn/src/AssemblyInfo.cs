@@ -9,4 +9,4 @@ using System.Runtime.InteropServices;
 [assembly: Guid("d85ebf58-dede-433e-ad43-c40752fce507")]
 
 // The product version, shown by Settings > Apps and written to version.txt by the installer.
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyInformationalVersion("1.0.1")]
