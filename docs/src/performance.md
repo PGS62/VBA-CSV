@@ -4,7 +4,7 @@ How long does it take to read a CSV file into a worksheet? This page compares th
 
 ![Time to read a CSV file into a worksheet, for each method, against rows and against columns](assets/images/Performance.svg)
 
-The add-in reads large files about four times as fast as either the VBA module or `IMPORTCSV`. The VBA module and `IMPORTCSV` are close: `IMPORTCSV` is a little faster on long files, and the VBA module is faster on wide ones.
+The add-in reads large files about four times as fast as either the VBA module or `IMPORTCSV`. The VBA module and `IMPORTCSV` are close: `IMPORTCSV` is a little faster on long files, and the VBA module is faster on wide ones. For the other ways in which `CSVRead` and `IMPORTCSV` differ, see [CSVRead or IMPORTCSV](importcsv.md).
 
 ## Results
 

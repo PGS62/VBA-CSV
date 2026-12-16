@@ -48,6 +48,7 @@ makedocs(;
         "Errors" => "errors.md",
         "Notes" => "notes.md",
         "Performance" => "performance.md",
+        "CSVRead or IMPORTCSV" => "importcsv.md",
         "Testing" => "testing.md",
         "Security" => "security.md",
         "Changelog" => "changelog.md",
