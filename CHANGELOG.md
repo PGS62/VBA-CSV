@@ -9,11 +9,13 @@
 - **Arguments are no longer converted from one type to another.** A number given for a string argument such as `Comment` or `DateFormat`, a number or a string for a TRUE/FALSE argument such as `IgnoreRepeated`, or a string, TRUE/FALSE or a number with a fractional part for a whole-number argument such as `NumRows`, is now an error. Before, as VBA does, `IgnoreRepeated` of 100 meant TRUE, `NumRows` of `"2"` meant 2, and `NumRows` of 2.5 was rounded to 2, which could hide a mistake. An omitted argument or a blank cell still means the default.
 - Some existing error messages now say what the argument was too: `Delimiter`, `SkipToCol` and `NumCols`, and a `TrueStrings`, `FalseStrings` or `MissingStrings` that isn't a string.
 
+### Fixed
+
+- The `QuoteAllStrings` error message said "no strings are not quoted"; it now says "no strings are quoted".
+
 ### Documentation
 
-A new [Performance](https://pgs62.github.io/VBA-CSV/stable/performance/) page compares how long the add-in's `CSVRead`, the VBA module's `CSVRead` and Excel's `IMPORTCSV` take to read files of up to a million rows or ten thousand columns. On large files the add-in is about four times as fast as either of the others. The scripts that made the files and the timings are in the repository's `performance` folder.
-
-A new [CSVRead or IMPORTCSV](https://pgs62.github.io/VBA-CSV/stable/importcsv/) page sets out the other differences between `CSVRead` and `IMPORTCSV`: what each lets you control, how they handle delimiters, encodings, numbers and dates, and when they reread a file that has changed.
+New pages: [Performance](https://pgs62.github.io/VBA-CSV/stable/performance/), timing the add-in, the VBA module and Excel's `IMPORTCSV`, and [CSVRead or IMPORTCSV](https://pgs62.github.io/VBA-CSV/stable/importcsv/), comparing what they do. The `CSVRead` and `CSVWrite` pages show the syntax in Microsoft's style, and the Errors page covers calling the add-in from VBA.
 
 ## [v1.0.0] - 2026-12-15
 
