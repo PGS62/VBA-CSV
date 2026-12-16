@@ -1,16 +1,11 @@
 # CSVRead
 Returns the contents of a CSV file, a file at a URL, or a string of CSV text, as an array.
-```vba
-Public Function CSVRead(ByVal FileName As String, Optional ByVal ConvertTypes As Variant = False, _
-          Optional ByVal Delimiter As Variant, Optional ByVal IgnoreRepeated As Boolean, _
-          Optional ByVal DateFormat As String = "Y-M-D", Optional ByVal Comment As String, _
-          Optional ByVal IgnoreEmptyLines As Boolean, Optional ByVal HeaderRowNum As Long, _
-          Optional ByVal SkipToRow As Long, Optional ByVal SkipToCol As Variant = 1, _
-          Optional ByVal NumRows As Long, Optional ByVal NumCols As Variant = 0, _
-          Optional ByVal TrueStrings As Variant, Optional ByVal FalseStrings As Variant, _
-          Optional ByVal MissingStrings As Variant, Optional ByVal ShowMissingsAs As Variant, _
-          Optional ByVal Encoding As Variant, Optional ByVal DecimalSeparator As String, _
-          Optional ByRef HeaderRow As Variant) As Variant
+
+```
+CSVRead(FileName, [ConvertTypes], [Delimiter], [IgnoreRepeated], [DateFormat], [Comment],
+        [IgnoreEmptyLines], [HeaderRowNum], [SkipToRow], [SkipToCol], [NumRows], [NumCols],
+        [TrueStrings], [FalseStrings], [MissingStrings], [ShowMissingsAs], [Encoding],
+        [DecimalSeparator], [HeaderRow])
 ```
 
 |Argument|Description|
@@ -33,7 +28,21 @@ Public Function CSVRead(ByVal FileName As String, Optional ByVal ConvertTypes As
 |`ShowMissingsAs`|The value returned for missing fields: empty fields, fields that match `MissingStrings`, and the padding added for short lines or when `NumRows` or `NumCols` exceed the file's size. Defaults to Empty; the empty string or `#N/A` are common alternatives.|
 |`Encoding`|`ASCII`, `ANSI`, `UTF-8` or `UTF-16`. `ANSI` means the Windows ANSI code page, which `CSVWrite` also uses: [`Windows-1252`](https://en.wikipedia.org/wiki/Windows-1252) on Western-locale PCs. Usually best omitted: `CSVRead` recognises UTF-8 and UTF-16 files by their byte order mark and otherwise assumes ANSI. Give `UTF-8` or `UTF-16` for a file in that encoding that has no byte order mark.|
 |`DecimalSeparator`|The character used as the decimal point in the file's numbers, such as a comma in `3,14`. Defaults to the Windows regional setting. When it is a comma, comma is not considered when detecting the `Delimiter`.|
-|`HeaderRow`|For use from VBA only: a variable passed by reference that receives the header row (row `HeaderRowNum`), trimmed and unquoted but not type-converted. Set to Empty if `HeaderRowNum` is 0.|
+|`HeaderRow`|For use from VBA only (the add-in's worksheet function doesn't have this argument): a variable passed by reference that receives the header row (row `HeaderRowNum`), trimmed and unquoted but not type-converted. Set to Empty if `HeaderRowNum` is 0.|
 
+## Declaration in VBA
+
+```vba
+Public Function CSVRead(ByVal FileName As String, Optional ByVal ConvertTypes As Variant = False, _
+          Optional ByVal Delimiter As Variant, Optional ByVal IgnoreRepeated As Boolean, _
+          Optional ByVal DateFormat As String = "Y-M-D", Optional ByVal Comment As String, _
+          Optional ByVal IgnoreEmptyLines As Boolean, Optional ByVal HeaderRowNum As Long, _
+          Optional ByVal SkipToRow As Long, Optional ByVal SkipToCol As Variant = 1, _
+          Optional ByVal NumRows As Long, Optional ByVal NumCols As Variant = 0, _
+          Optional ByVal TrueStrings As Variant, Optional ByVal FalseStrings As Variant, _
+          Optional ByVal MissingStrings As Variant, Optional ByVal ShowMissingsAs As Variant, _
+          Optional ByVal Encoding As Variant, Optional ByVal DecimalSeparator As String, _
+          Optional ByRef HeaderRow As Variant) As Variant
+```
 
 Source: [VBA](https://github.com/PGS62/VBA-CSV/blob/main/vba/VBA-CSV.xlsm/VBA/modCSVReadWrite.bas) · [C#](https://github.com/PGS62/VBA-CSV/blob/main/dotnet-addin/CSVReadWrite.AddIn/src/Core/CsvRead.cs)

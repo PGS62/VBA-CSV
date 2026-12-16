@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **The add-in's worksheet function `CSVRead` no longer has a `HeaderRow` argument.** `HeaderRow` receives the header row in VBA, which a worksheet formula can't do, so on a worksheet it was ignored; it no longer appears in the Function Wizard or in IntelliSense. VBA code that calls the add-in still has it, as does the VBA module.
+
 ### Documentation
 
 A new [Performance](https://pgs62.github.io/VBA-CSV/stable/performance/) page compares how long the add-in's `CSVRead`, the VBA module's `CSVRead` and Excel's `IMPORTCSV` take to read files of up to a million rows or ten thousand columns. On large files the add-in is about four times as fast as either of the others. The scripts that made the files and the timings are in the repository's `performance` folder.

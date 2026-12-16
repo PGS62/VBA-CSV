@@ -1,11 +1,9 @@
 # CSVWrite
 Writes `Data` to a CSV file, overwriting any existing file, and returns `FileName`; or, if `FileName` is omitted, returns `Data` as CSV text. If it fails, returns an error string starting with `#` and ending with `!`.
-```vba
-Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As String, _
-          Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As String = "YYYY-MM-DD", _
-          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String, _
-          Optional ByVal Encoding As String = "ANSI", Optional ByVal EOL As String = vbNullString, _
-          Optional TrueString As String = "True", Optional FalseString As String = "False") As String
+
+```
+CSVWrite(Data, [FileName], [QuoteAllStrings], [DateFormat], [DateTimeFormat], [Delimiter],
+         [Encoding], [EOL], [TrueString], [FalseString])
 ```
 
 |Argument|Description|
@@ -21,5 +19,14 @@ Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As Strin
 |`TrueString`|How `TRUE` is written. Defaults to `True`. It must not be empty, contain `Delimiter` or a line break, or look like a number or a date, and may contain double quotes only at its start and end.|
 |`FalseString`|How `FALSE` is written. Defaults to `False`. It must not be empty, contain `Delimiter` or a line break, or look like a number or a date, and may contain double quotes only at its start and end.|
 
+## Declaration in VBA
+
+```vba
+Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As String, _
+          Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As String = "YYYY-MM-DD", _
+          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String, _
+          Optional ByVal Encoding As String = "ANSI", Optional ByVal EOL As String = vbNullString, _
+          Optional TrueString As String = "True", Optional FalseString As String = "False") As String
+```
 
 Source: [VBA](https://github.com/PGS62/VBA-CSV/blob/main/vba/VBA-CSV.xlsm/VBA/modCSVReadWrite.bas) · [C#](https://github.com/PGS62/VBA-CSV/blob/main/dotnet-addin/CSVReadWrite.AddIn/src/Core/CsvWrite.cs)

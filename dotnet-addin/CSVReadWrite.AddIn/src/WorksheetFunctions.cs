@@ -50,8 +50,9 @@ namespace CSVReadWrite.AddIn
             [ExcelArgument(Name = "MissingStrings", Description = "The strings that mean a missing value, as a string (comma-separated for several), an array or a range. Matching fields, like empty fields, are returned as ShowMissingsAs.")] object MissingStrings,
             [ExcelArgument(Name = "ShowMissingsAs", Description = "The value returned for missing fields, and as padding for short lines and for NumRows or NumCols beyond the file. Defaults to Empty; the empty string or #N/A are common alternatives.")] object ShowMissingsAs,
             [ExcelArgument(Name = "Encoding", Description = "ASCII, ANSI, UTF-8 or UTF-16. Usually best omitted: UTF-8 and UTF-16 files are recognised by their byte order mark, and other files are read as ANSI.")] object Encoding,
-            [ExcelArgument(Name = "DecimalSeparator", Description = "The decimal point used in the file's numbers, such as a comma in 3,14. Defaults to the Windows regional setting.")] object DecimalSeparator,
-            [ExcelArgument(Name = "HeaderRow", Description = "For use from VBA only: receives the header row.")] object HeaderRow)
+            // No HeaderRow: it is the VBA's ByRef output for the header row, which a worksheet formula can't receive.
+            // VBA code gets it through the COM server's CSVRead (ComServer.cs).
+            [ExcelArgument(Name = "DecimalSeparator", Description = "The decimal point used in the file's numbers, such as a comma in 3,14. Defaults to the Windows regional setting.")] object DecimalSeparator)
         {
             return CSVReadImpl(FileName, ConvertTypes, Delimiter, IgnoreRepeated, DateFormat, Comment, IgnoreEmptyLines,
                 HeaderRowNum, SkipToRow, SkipToCol, NumRows, NumCols, TrueStrings, FalseStrings, MissingStrings,
@@ -167,11 +168,11 @@ namespace CSVReadWrite.AddIn
         public static object CSVRead_DNA(object FileName, object ConvertTypes, object Delimiter, object IgnoreRepeated,
             object DateFormat, object Comment, object IgnoreEmptyLines, object HeaderRowNum, object SkipToRow,
             object SkipToCol, object NumRows, object NumCols, object TrueStrings, object FalseStrings,
-            object MissingStrings, object ShowMissingsAs, object Encoding, object DecimalSeparator, object HeaderRow)
+            object MissingStrings, object ShowMissingsAs, object Encoding, object DecimalSeparator)
         {
             return CSVRead(FileName, ConvertTypes, Delimiter, IgnoreRepeated, DateFormat, Comment, IgnoreEmptyLines,
                 HeaderRowNum, SkipToRow, SkipToCol, NumRows, NumCols, TrueStrings, FalseStrings, MissingStrings,
-                ShowMissingsAs, Encoding, DecimalSeparator, HeaderRow);
+                ShowMissingsAs, Encoding, DecimalSeparator);
         }
 
         [ExcelFunction(Name = CsvWriter.FunctionName + "_DNA", IsHidden = true, IsThreadSafe = false)]

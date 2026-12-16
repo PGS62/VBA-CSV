@@ -221,11 +221,17 @@ End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : MarkdownHelp
-' Purpose    : Formats the help as a markdown table.
+' Purpose    : The function's documentation page (docs/src/csvread.md or csvwrite.md), as Microsoft documents worksheet
+'              functions: the title, the description, the syntax with optional arguments in square brackets, and a table
+'              of the arguments. Then the VBA declaration, and links to the VBA and C# source.
+'              The add-in's IntelliSense help (IntelliSenseFile.ReadDocumentation) reads these pages: the description is
+'              the lines between the title and the first fenced block, so no heading may come between them, and the
+'              arguments are the rows of the table.
 ' -----------------------------------------------------------------------------------------------------------------------
 Function MarkdownHelp(SourceFile As String, FunctionName As String, ByVal FunctionDescription As String, _
         ArgNames, ArgDescriptions, Optional Replacements)
 
+          Const RepoUrl As String = "https://github.com/PGS62/VBA-CSV/blob/main/"
           Dim Declaration As String
           Dim Hlp As String
           Dim i As Long
@@ -263,7 +269,7 @@ Function MarkdownHelp(SourceFile As String, FunctionName As String, ByVal Functi
 18            Declaration = Declaration & NextChars
 19        End If
 
-20        Hlp = "#### _" & FunctionName & "_" & vbLf
+20        Hlp = "# " & FunctionName & vbLf
 
 21        StringsToEncloseInBackTicks = VStack(ArgNames, "CSVRead", "CSVWrite", "#", "!")
 
@@ -271,10 +277,10 @@ Function MarkdownHelp(SourceFile As String, FunctionName As String, ByVal Functi
 23            FunctionDescription = sRegExReplace(FunctionDescription, "\b" & StringsToEncloseInBackTicks(j, 1) & "\b", "`" & StringsToEncloseInBackTicks(j, 1) & "`", True)
 24        Next j
 
-25        Hlp = Hlp & FunctionDescription & vbLf
-          
-26        Hlp = Hlp & "```vba" & vbLf & _
-              Declaration & vbLf & _
+25        Hlp = Hlp & FunctionDescription & vbLf & vbLf
+
+26        Hlp = Hlp & "```" & vbLf & _
+              SyntaxLine(FunctionName, Declaration) & vbLf & _
               "```" & vbLf & vbLf & _
               "|Argument|Description|" & vbLf & _
               "|:-------|:----------|"
@@ -290,6 +296,14 @@ Function MarkdownHelp(SourceFile As String, FunctionName As String, ByVal Functi
 35            Hlp = Hlp & vbLf & "|`" & ArgNames(i, 1) & "`|" & ThisArgDescription & "|"
 36        Next i
 
+          'The VBA declaration, then the source links. ChrW(183) is a middle dot.
+          Hlp = Hlp & vbLf & vbLf & "## Declaration in VBA" & vbLf & vbLf & _
+              "```vba" & vbLf & _
+              Declaration & vbLf & _
+              "```" & vbLf & vbLf & _
+              "Source: [VBA](" & RepoUrl & "vba/VBA-CSV.xlsm/VBA/modCSVReadWrite.bas) " & ChrW(183) & _
+              " [C#](" & RepoUrl & "dotnet-addin/CSVReadWrite.AddIn/src/Core/Csv" & Mid$(FunctionName, 4) & ".cs)"
+
 37        If Not IsMissing(Replacements) Then
 38            If TypeName(Replacements) = "Range" Then
 39                Replacements = Replacements.value
@@ -304,6 +318,63 @@ Function MarkdownHelp(SourceFile As String, FunctionName As String, ByVal Functi
 46        Exit Function
 ErrHandler:
 47        MarkdownHelp = "#MarkdownHelp (line " & CStr(Erl) + "): " & Err.Description & "!"
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : SyntaxLine
+' Purpose    : The function's syntax in the style of Microsoft's documentation of worksheet functions, such as
+'              CSVRead(FileName, [ConvertTypes], [Delimiter], ...), with optional arguments in square brackets, taken
+'              from its VBA declaration. Lines are broken after a comma once they pass Width characters.
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function SyntaxLine(FunctionName As String, Declaration As String) As String
+    Const Width As Long = 100
+    Dim Args As String
+    Dim Arg As String
+    Dim Words() As String
+    Dim Pieces() As String
+    Dim Res As String
+    Dim LineLength As Long
+    Dim i As Long
+    Dim k As Long
+    Dim Indent As String
+
+    'The text between the first "(" and the ")" that closes it. Defaults in the declaration have no parentheses.
+    Args = Replace(Declaration, " _" & vbLf, " ")
+    Args = Mid$(Args, InStr(Args, "(") + 1)
+    Args = Left$(Args, InStr(Args, ")") - 1)
+    Pieces = VBA.Split(Args, ",")
+
+    Indent = String(Len(FunctionName) + 1, " ")
+    Res = FunctionName & "("
+    LineLength = Len(Res)
+    For i = LBound(Pieces) To UBound(Pieces)
+        Words = VBA.Split(Application.WorksheetFunction.Trim(Pieces(i)), " ")
+        k = LBound(Words)
+        Do While k < UBound(Words)
+            Select Case Words(k)
+                Case "Optional", "ByVal", "ByRef", "ParamArray"
+                    k = k + 1
+                Case Else
+                    Exit Do
+            End Select
+        Loop
+        Arg = Words(k)
+        If Words(LBound(Words)) = "Optional" Then Arg = "[" & Arg & "]"
+        If i < UBound(Pieces) Then Arg = Arg & ","
+        If i > LBound(Pieces) Then
+            If LineLength + 1 + Len(Arg) > Width Then
+                Res = Res & vbLf & Indent & Arg
+                LineLength = Len(Indent) + Len(Arg)
+            Else
+                Res = Res & " " & Arg
+                LineLength = LineLength + 1 + Len(Arg)
+            End If
+        Else
+            Res = Res & Arg
+            LineLength = LineLength + Len(Arg)
+        End If
+    Next i
+    SyntaxLine = Res & ")"
 End Function
 
 Function RawFileContents(FileName As String)
