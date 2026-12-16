@@ -416,13 +416,13 @@ namespace CSVReadWrite.AddIn.Core
             out int maxLength, out bool anySentinels, bool showBooleansAsBooleans, bool showErrorsAsErrors,
             ref object showMissingsAs, object trueStrings, object falseStrings, object missingStrings)
         {
-            const string errFalseStrings = "FalseStrings must be omitted or provided as a string or an array of " +
-                "strings that represent Boolean value False";
-            const string errMissingStrings = "MissingStrings must be omitted or provided a string or an array of " +
+            const string errFalseStrings = "FalseStrings must be omitted, or given as a string or an array of " +
+                "strings that represent the Boolean value False";
+            const string errMissingStrings = "MissingStrings must be omitted, or given as a string or an array of " +
                 "strings that represent missing values";
             const string errShowMissings = "ShowMissingsAs has an illegal value, such as an array or an object";
-            const string errTrueStrings = "TrueStrings must be omitted or provided as string or an array of " +
-                "strings that represent Boolean value True";
+            const string errTrueStrings = "TrueStrings must be omitted, or given as a string or an array of " +
+                "strings that represent the Boolean value True";
             const string errTrueStrings2 = "TrueStrings has been provided, but type conversion for Booleans is " +
                 "not switched on for any column";
             const string errFalseStrings2 = "FalseStrings has been provided, but type conversion for Booleans " +
@@ -493,7 +493,7 @@ namespace CSVReadWrite.AddIn.Core
             var arr = keys as Array;
             if (arr == null)
             {
-                ValidateCSVField(Vba.CStr(keys), keyType, delimiter);
+                ValidateSentinel(keys, keyType, delimiter, friendlyErrorString);
                 AddKeyToDict(sentinels, keys, item, friendlyErrorString);
             }
             else if (arr.Rank == 1)
@@ -501,7 +501,7 @@ namespace CSVReadWrite.AddIn.Core
                 for (int i = arr.GetLowerBound(0); i <= arr.GetUpperBound(0); i++)
                 {
                     object k = arr.GetValue(i);
-                    ValidateCSVField(Vba.CStr(k), keyType, delimiter);
+                    ValidateSentinel(k, keyType, delimiter, friendlyErrorString);
                     AddKeyToDict(sentinels, k, item, friendlyErrorString);
                 }
             }
@@ -512,7 +512,7 @@ namespace CSVReadWrite.AddIn.Core
                     for (int j = arr.GetLowerBound(1); j <= arr.GetUpperBound(1); j++)
                     {
                         object k = arr.GetValue(i, j);
-                        ValidateCSVField(Vba.CStr(k), keyType, delimiter);
+                        ValidateSentinel(k, keyType, delimiter, friendlyErrorString);
                         AddKeyToDict(sentinels, k, item, friendlyErrorString);
                     }
                 }
@@ -523,11 +523,19 @@ namespace CSVReadWrite.AddIn.Core
             }
         }
 
+        // Port of ValidateSentinel: the type is checked first, so that the error says what is wrong
+        // with the argument.
+        private static void ValidateSentinel(object key, string keyType, string delimiter, string friendlyErrorString)
+        {
+            if (!(key is string)) throw new CsvException(friendlyErrorString + ", but " + Vba.Describe(key) + " is not a string");
+            ValidateCSVField((string)key, keyType, delimiter);
+        }
+
         // Port of AddKeyToDict.
         private static void AddKeyToDict(Dictionary<string, object> sentinels, object key, object item, string friendlyErrorString)
         {
             string k = key as string;
-            if (k == null) throw new CsvException(friendlyErrorString + " but '" + Vba.CStr(key) + "' is of type " + Vba.TypeName(key));
+            if (k == null) throw new CsvException(friendlyErrorString + ", but " + Vba.Describe(key) + " is not a string");
             if (k.Length == 0) return;
 
             object existing;

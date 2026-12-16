@@ -45,7 +45,7 @@ INDEX(Tests[DecimalSeparator],RowNo)))"
 Y13	"=""VBA code for Test""&TestNo"
 AC13	"=ROWS(CallToCSVRead#)&"" x ""&COLUMNS(CallToCSVRead#)"
 B14	=FileSize(Folder&[@FileName])
-Y14:Y39	"=GenerateTestCode(TestNo,
+Y14:Y35	"=GenerateTestCode(TestNo,
 INDEX(Tests[FileName],RowNo),
 CallToCSVRead#,
 unpack(INDEX(Tests[ConvertTypes],RowNo)),
@@ -70,7 +70,7 @@ AA14	"=IF(Test!Implementation=""VBA"",
 CSVRead_VBA(FileName,FALSE,FALSE,,,,,,,,,,,,,,INDEX(Tests[Encoding],RowNo)),
 CSVRead_DNA(FileName,FALSE,FALSE,,,,,,,,,,,,,,INDEX(Tests[Encoding],RowNo)))"
 AB14	"=fill("" "",ROWS(AA14#),1)"
-AC14:AD14	"=IF(Test!Implementation=""VBA"",CSVRead_VBA(FileName,
+AC14:AE14	"=IF(Test!Implementation=""VBA"",CSVRead_VBA(FileName,
 unpack(INDEX(Tests[ConvertTypes],RowNo)),
 INDEX(Tests[Delimiter],RowNo),
 INDEX(Tests[IgnoreRepeated],RowNo),

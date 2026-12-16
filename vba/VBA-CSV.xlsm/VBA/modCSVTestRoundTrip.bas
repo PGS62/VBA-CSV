@@ -266,7 +266,7 @@ End Function
 
 Private Function RandomString(AllowLineFeed As Boolean, Encoding As String, EOL As String) As String
 
-    Const maxlen As Long = 20
+    Const MaxLen As Long = 20
     Dim i As Long
     Dim Length As Long
     Dim MaxCodePoint As Long
@@ -285,7 +285,7 @@ Private Function RandomString(AllowLineFeed As Boolean, Encoding As String, EOL 
             Throw "Unrecognised Encoding"
     End Select
     
-    Length = CLng(1 + Rnd() * maxlen)
+    Length = CLng(1 + Rnd() * MaxLen)
     Res = String(Length, " ")
 
     Select Case Encoding

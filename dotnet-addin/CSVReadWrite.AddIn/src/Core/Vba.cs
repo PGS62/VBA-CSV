@@ -202,6 +202,32 @@ namespace CSVReadWrite.AddIn.Core
             }
         }
 
+        // Port of DescribeArg: a value for an error message, such as "#NAME?", "the string ""abc"""
+        // or "an array". (The VBA says "a range of 3 cells" for a range; here ranges have already
+        // become arrays.)
+        internal static string Describe(object x)
+        {
+            const int maxLen = 40;
+            if (x == null) return "empty";
+            if (x is Array) return "an array";
+            if (x is ErrorValue)
+            {
+                int code = ((ErrorValue)x).Code;
+                string text = ErrorText(code);
+                return text.Length > 0 ? text : "Error " + code.ToString(CultureInfo.InvariantCulture);
+            }
+            var s = x as string;
+            if (s != null) return "the string \"" + (s.Length > maxLen ? s.Substring(0, maxLen) + "..." : s) + "\"";
+            try
+            {
+                return CStr(x);
+            }
+            catch (CsvException)
+            {
+                return "a value of type " + TypeName(x);
+            }
+        }
+
         // VBA's TypeName, for the types the core can meet.
         internal static string TypeName(object x)
         {

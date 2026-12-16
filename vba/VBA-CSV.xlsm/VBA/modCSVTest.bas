@@ -3847,7 +3847,7 @@ Public Sub Test135(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test bad inputs"
     FileName = "test_bad_inputs.csv"
-    Expected = "#CSVRead: Delimiter character must be passed as a string, FALSE for no delimiter. Omit to guess from file contents!"
+    Expected = "#CSVRead: Delimiter must be a string, FALSE (to read the file as plain text) or omitted (to detect it from the file), but is 1!"
     TestRes = TestCSVRead(135, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         Delimiter:=1, _
         IgnoreEmptyLines:=False, _
@@ -3895,7 +3895,7 @@ Public Sub Test137(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test bad inputs"
     FileName = "test_bad_inputs.csv"
-    Expected = "#CSVRead: NumCols must be a positive integer or a string matching a header in the file!"
+    Expected = "#CSVRead: NumCols must be a positive integer or a string matching a header in the file, but is -1!"
     TestRes = TestCSVRead(137, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         IgnoreEmptyLines:=False, _
         NumCols:=-1, _
@@ -3993,7 +3993,7 @@ Public Sub Test141(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test bad inputs"
     FileName = "test_bad_inputs.csv"
-    Expected = "#CSVRead: SkipToCol must be a positive integer or a string matching a header in the file!"
+    Expected = "#CSVRead: SkipToCol must be a positive integer or a string matching a header in the file, but is -1!"
     TestRes = TestCSVRead(141, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         IgnoreEmptyLines:=False, _
         SkipToCol:=-1, _
@@ -4234,7 +4234,7 @@ Public Sub Test151(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test bad inputs"
     FileName = "test_bad_inputs.csv"
-    Expected = "#CSVRead: TrueStrings must be omitted or provided as string or an array of strings that represent Boolean value True but '2' is of type Double!"
+    Expected = "#CSVRead: TrueStrings must be omitted, or given as a string or an array of strings that represent the Boolean value True, but 2 is not a string!"
     TestRes = TestCSVRead(151, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:="B", _
         IgnoreEmptyLines:=False, _
@@ -4404,7 +4404,7 @@ Public Sub Test157(Folder As String)
     On Error GoTo ErrHandler
     TestDescription = "test bad inputs"
     FileName = "test_bad_inputs.csv"
-    Expected = "#CSVRead: Delimiter character must be passed as a string, FALSE for no delimiter. Omit to guess from file contents!"
+    Expected = "#CSVRead: Delimiter must be a string, FALSE (to read the file as plain text) or omitted (to detect it from the file), but is 99!"
     TestRes = TestCSVRead(157, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         Delimiter:=99#, _
         IgnoreEmptyLines:=False, _
@@ -6222,7 +6222,7 @@ Public Sub Test217(Folder As String)
 
     On Error GoTo ErrHandler
     TestDescription = "test bad inputs"
-    Expected = "#CSVRead: Delimiter character must be passed as a string, FALSE for no delimiter. Omit to guess from file contents!"
+    Expected = "#CSVRead: Delimiter must be a string, FALSE (to read the file as plain text) or omitted (to detect it from the file), but is True!"
     FileName = "test_bad_inputs.csv"
     TestRes = TestCSVRead(217, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         Delimiter:=True, _
@@ -7301,7 +7301,7 @@ Public Sub Test260(Folder As String)
 
     On Error GoTo ErrHandler
     TestDescription = "test numcols is error"
-    Expected = "#CSVRead: NumCols must be a positive integer or a string matching a header in the file!"
+    Expected = "#CSVRead: NumCols must be a positive integer or a string matching a header in the file, but is #DIV/0!!"
     FileName = "test_skiptocol_is_string.csv"
     TestRes = TestCSVRead(260, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _
@@ -7378,7 +7378,7 @@ Public Sub Test263(Folder As String)
 
     On Error GoTo ErrHandler
     TestDescription = "test skiptocol not integer"
-    Expected = "#CSVRead: SkipToCol must be a positive integer or a string matching a header in the file!"
+    Expected = "#CSVRead: SkipToCol must be a positive integer or a string matching a header in the file, but is 1.5!"
     FileName = "test_skiptocol_is_string.csv"
     TestRes = TestCSVRead(263, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _
@@ -7404,7 +7404,7 @@ Public Sub Test264(Folder As String)
 
     On Error GoTo ErrHandler
     TestDescription = "test skiptocol is error"
-    Expected = "#CSVRead: SkipToCol must be a positive integer or a string matching a header in the file!"
+    Expected = "#CSVRead: SkipToCol must be a positive integer or a string matching a header in the file, but is #DIV/0!!"
     FileName = "test_skiptocol_is_string.csv"
     TestRes = TestCSVRead(264, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _
@@ -7430,7 +7430,7 @@ Public Sub Test265(Folder As String)
 
     On Error GoTo ErrHandler
     TestDescription = "test numcols is not integer"
-    Expected = "#CSVRead: NumCols must be a positive integer or a string matching a header in the file!"
+    Expected = "#CSVRead: NumCols must be a positive integer or a string matching a header in the file, but is 2.5!"
     FileName = "test_skiptocol_is_string.csv"
     TestRes = TestCSVRead(265, TestDescription, Expected, Folder & FileName, Observed, WhatDiffers, _
         ConvertTypes:=True, _

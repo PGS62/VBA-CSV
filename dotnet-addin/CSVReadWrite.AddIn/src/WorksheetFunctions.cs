@@ -72,31 +72,27 @@ namespace CSVReadWrite.AddIn
                 object ct = IsOmitted(convertTypes) ? (object)false : Rebase1(FromExcelDna(convertTypes));
                 object headerRow = null;
                 object result = CsvReader.CSVRead(
-                    ToStringArg(fileName, ""),
+                    ToStringArg(fileName, "", "FileName"),
                     ct,
                     FromExcelDna(delimiter),
-                    ToBoolArg(ignoreRepeated),
-                    ToStringArg(dateFormat, "Y-M-D"),
-                    ToStringArg(comment, ""),
-                    ToBoolArg(ignoreEmptyLines),
-                    ToLongArg(headerRowNum, 0),
-                    ToLongArg(skipToRow, 0),
+                    ToBoolArg(ignoreRepeated, "IgnoreRepeated"),
+                    ToStringArg(dateFormat, "Y-M-D", "DateFormat"),
+                    ToStringArg(comment, "", "Comment"),
+                    ToBoolArg(ignoreEmptyLines, "IgnoreEmptyLines"),
+                    ToLongArg(headerRowNum, 0, "HeaderRowNum"),
+                    ToLongArg(skipToRow, 0, "SkipToRow"),
                     IsOmitted(skipToCol) ? (object)1 : FromExcelDna(skipToCol),
-                    ToLongArg(numRows, 0),
+                    ToLongArg(numRows, 0, "NumRows"),
                     IsOmitted(numCols) ? (object)0 : FromExcelDna(numCols),
                     FromExcelDna(trueStrings),
                     FromExcelDna(falseStrings),
                     FromExcelDna(missingStrings),
                     FromExcelDna(showMissingsAs),
                     FromExcelDna(encoding),
-                    ToStringArg(decimalSeparator, ""),
+                    ToStringArg(decimalSeparator, "", "DecimalSeparator"),
                     ref headerRow,
                     Context);
                 return ToExcelDna(result);
-            }
-            catch (ArgumentErrorException ex)
-            {
-                return ex.Value;
             }
             catch (Exception ex)
             {
@@ -123,7 +119,7 @@ namespace CSVReadWrite.AddIn
         {
             try
             {
-                string fileName = ToStringArg(FileName, "");
+                string fileName = ToStringArg(FileName, "", "FileName");
                 // Not in the VBA, which in the Function Wizard writes a file at every keystroke
                 // (C:\T, C:\Te, ...). Without a FileName the wizard shows the text, as the VBA's.
                 if (fileName.Length > 0 && ExcelDnaUtil.IsInFunctionWizard()) return FunctionWizardMessage;
@@ -140,18 +136,14 @@ namespace CSVReadWrite.AddIn
                     fileName,
                     // Only omitted gives TRUE: a blank cell is an error, as in VBA (Empty)
                     QuoteAllStrings is ExcelMissing ? (object)true : FromExcelDna(QuoteAllStrings),
-                    ToStringArg(DateFormat, "YYYY-MM-DD"),
-                    ToStringArg(DateTimeFormat, "ISO"),
-                    ToStringArg(Delimiter, ""),
-                    ToStringArg(Encoding, "ANSI"),
-                    ToStringArg(EOL, ""),
-                    ToStringArg(TrueString, "True"),
-                    ToStringArg(FalseString, "False"),
+                    ToStringArg(DateFormat, "YYYY-MM-DD", "DateFormat"),
+                    ToStringArg(DateTimeFormat, "ISO", "DateTimeFormat"),
+                    ToStringArg(Delimiter, "", "Delimiter"),
+                    ToStringArg(Encoding, "ANSI", "Encoding"),
+                    ToStringArg(EOL, "", "EOL"),
+                    ToStringArg(TrueString, "True", "TrueString"),
+                    ToStringArg(FalseString, "False", "FalseString"),
                     Context));
-            }
-            catch (ArgumentErrorException ex)
-            {
-                return ex.Value;
             }
             catch (Exception ex)
             {
@@ -230,60 +222,51 @@ namespace CSVReadWrite.AddIn
             return letters + (row + 1);
         }
 
-        // An argument that VBA could not have coerced to its parameter's type: the function
-        // returns Value (#VALUE!), as Excel does for a VBA UDF. That includes an error value
-        // passed to a String, Boolean or Long parameter: #VALUE!, not the error itself.
-        private sealed class ArgumentErrorException : Exception
-        {
-            internal readonly object Value;
-            internal ArgumentErrorException(object value) { Value = value; }
-        }
-
         // A blank cell (ExcelEmpty) means the same as an omitted argument (ExcelMissing).
         internal static bool IsOmitted(object arg)
         {
             return arg is ExcelMissing || arg is ExcelEmpty;
         }
 
-        // As VBA coerces a worksheet value passed to a String parameter.
+        // The arguments that must be a string, a Boolean or a whole number are checked as the VBA's
+        // ArgToString, ArgToBoolean and ArgToLong check them: without converting between types, so a
+        // number is not a string, a number or a string is not a Boolean, and a string, a Boolean or
+        // a number with a fractional part is not a whole number. One of the wrong type gives an error
+        // that names it, rather than a bare #VALUE!.
+
         // Omitted gives the default, but a blank cell gives "" (as in VBA, where the default
         // applies only to an omitted argument), so e.g. a blank Delimiter is an error.
-        private static string ToStringArg(object arg, string defaultValue)
+        private static string ToStringArg(object arg, string defaultValue, string argName)
         {
             if (arg is ExcelMissing) return defaultValue;
             if (arg is ExcelEmpty) return "";
-            if (arg is ExcelError) throw new ArgumentErrorException(ExcelError.ExcelErrorValue);
             if (arg is string) return (string)arg;
-            if (arg is bool) return (bool)arg ? "True" : "False";
-            if (arg is double) return ((double)arg).ToString("G15", CultureInfo.CurrentCulture);
-            throw new ArgumentErrorException(ExcelError.ExcelErrorValue);
+            throw new CsvException(argName + " must be a string, but is " + DescribeArg(arg));
         }
 
-        // As VBA coerces a worksheet value passed to a Boolean parameter.
-        private static bool ToBoolArg(object arg)
+        private static bool ToBoolArg(object arg, string argName)
         {
             if (IsOmitted(arg)) return false;
-            if (arg is ExcelError) throw new ArgumentErrorException(ExcelError.ExcelErrorValue);
             if (arg is bool) return (bool)arg;
-            if (arg is double) return (double)arg != 0;
-            bool b;
-            if (arg is string && bool.TryParse(((string)arg).Trim(), out b)) return b;
-            throw new ArgumentErrorException(ExcelError.ExcelErrorValue);
+            throw new CsvException(argName + " must be TRUE or FALSE, but is " + DescribeArg(arg));
         }
 
-        // As VBA coerces a worksheet value passed to a Long parameter (rounding half to even).
-        private static int ToLongArg(object arg, int defaultValue)
+        private static int ToLongArg(object arg, int defaultValue, string argName)
         {
             if (IsOmitted(arg)) return defaultValue;
-            if (arg is ExcelError) throw new ArgumentErrorException(ExcelError.ExcelErrorValue);
-            double d;
-            if (arg is double) d = (double)arg;
-            else if (arg is bool) d = (bool)arg ? -1 : 0;
-            else if (!(arg is string && double.TryParse((string)arg, NumberStyles.Float, CultureInfo.CurrentCulture, out d)))
-                throw new ArgumentErrorException(ExcelError.ExcelErrorValue);
-            d = Math.Round(d, MidpointRounding.ToEven);
-            if (d > int.MaxValue || d < int.MinValue) throw new ArgumentErrorException(ExcelError.ExcelErrorValue);
+            if (!(arg is double) || (double)arg != Math.Truncate((double)arg))
+                throw new CsvException(argName + " must be a whole number, but is " + DescribeArg(arg));
+            double d = (double)arg;
+            if (d > int.MaxValue || d < int.MinValue)
+                throw new CsvException(argName + " must be a whole number between -2,147,483,648 and 2,147,483,647, but is " + DescribeArg(arg));
             return (int)d;
+        }
+
+        // An Excel-DNA value for an error message, as the VBA's DescribeArg.
+        private static string DescribeArg(object arg)
+        {
+            if (arg is object[,]) return "an array";
+            return Vba.Describe(FromExcelDnaScalar(arg));
         }
 
         // Excel-DNA values to the core's: omitted arguments and blank cells to null, errors to

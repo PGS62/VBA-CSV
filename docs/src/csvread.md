@@ -33,15 +33,15 @@ CSVRead(FileName, [ConvertTypes], [Delimiter], [IgnoreRepeated], [DateFormat], [
 ## Declaration in VBA
 
 ```vba
-Public Function CSVRead(ByVal FileName As String, Optional ByVal ConvertTypes As Variant = False, _
-          Optional ByVal Delimiter As Variant, Optional ByVal IgnoreRepeated As Boolean, _
-          Optional ByVal DateFormat As String = "Y-M-D", Optional ByVal Comment As String, _
-          Optional ByVal IgnoreEmptyLines As Boolean, Optional ByVal HeaderRowNum As Long, _
-          Optional ByVal SkipToRow As Long, Optional ByVal SkipToCol As Variant = 1, _
-          Optional ByVal NumRows As Long, Optional ByVal NumCols As Variant = 0, _
+Public Function CSVRead(ByVal FileName As Variant, Optional ByVal ConvertTypes As Variant = False, _
+          Optional ByVal Delimiter As Variant, Optional ByVal IgnoreRepeated As Variant = False, _
+          Optional ByVal DateFormat As Variant = "Y-M-D", Optional ByVal Comment As Variant = "", _
+          Optional ByVal IgnoreEmptyLines As Variant = False, Optional ByVal HeaderRowNum As Variant = 0, _
+          Optional ByVal SkipToRow As Variant = 0, Optional ByVal SkipToCol As Variant = 1, _
+          Optional ByVal NumRows As Variant = 0, Optional ByVal NumCols As Variant = 0, _
           Optional ByVal TrueStrings As Variant, Optional ByVal FalseStrings As Variant, _
           Optional ByVal MissingStrings As Variant, Optional ByVal ShowMissingsAs As Variant, _
-          Optional ByVal Encoding As Variant, Optional ByVal DecimalSeparator As String, _
+          Optional ByVal Encoding As Variant, Optional ByVal DecimalSeparator As Variant = "", _
           Optional ByRef HeaderRow As Variant) As Variant
 ```
 

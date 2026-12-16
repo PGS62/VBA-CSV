@@ -1,4 +1,6 @@
 ﻿Version	Date	Time	Author	Comment
+307	16-Dec-2026	17:51	Philip Swannell	More work on rejecting arguments of the wrong type.
+306	16-Dec-2026	16:44	Philip Swannell	Added tests of behaviour of CSVRead when passed arguments of the wrong type.
 305	15-Dec-2026	16:46	Philip Swannell	Remove worksheets GIF, GIF2 and GIF3.
 304	15-Dec-2026	14:57	Philip Swannell	Edits to CSVWriteTests which now all pass again.
 303	15-Dec-2026	12:53	Philip Swannell	Plan is that VBA and C# versions will be released with identical names e.g. both will be CSVRead and CSVWrite, with users instructed to install one of the two. But for this test workbook we need aliases. The aliases are CSVRead_DNA and CSVRead_VBA, CSVWrite_DNA and CSV_Write_VBA.

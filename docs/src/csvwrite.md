@@ -22,11 +22,11 @@ CSVWrite(Data, [FileName], [QuoteAllStrings], [DateFormat], [DateTimeFormat], [D
 ## Declaration in VBA
 
 ```vba
-Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As String, _
-          Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As String = "YYYY-MM-DD", _
-          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String, _
-          Optional ByVal Encoding As String = "ANSI", Optional ByVal EOL As String = vbNullString, _
-          Optional TrueString As String = "True", Optional FalseString As String = "False") As String
+Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As Variant = "", _
+          Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As Variant = "YYYY-MM-DD", _
+          Optional ByVal DateTimeFormat As Variant = "ISO", Optional ByVal Delimiter As Variant = "", _
+          Optional ByVal Encoding As Variant = "ANSI", Optional ByVal EOL As Variant = "", _
+          Optional ByVal TrueString As Variant = "True", Optional ByVal FalseString As Variant = "False") As String
 ```
 
 Source: [VBA](https://github.com/PGS62/VBA-CSV/blob/main/vba/VBA-CSV.xlsm/VBA/modCSVReadWrite.bas) · [C#](https://github.com/PGS62/VBA-CSV/blob/main/dotnet-addin/CSVReadWrite.AddIn/src/Core/CsvWrite.cs)

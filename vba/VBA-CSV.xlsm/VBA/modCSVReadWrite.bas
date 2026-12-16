@@ -210,21 +210,70 @@ End Type
 '             supports files with Windows, Unix and (old) Mac line endings. Files may also have mixed line
 '             endings.
 ' -----------------------------------------------------------------------------------------------------------------------
-Public Function CSVRead(ByVal FileName As String, Optional ByVal ConvertTypes As Variant = False, _
-          Optional ByVal Delimiter As Variant, Optional ByVal IgnoreRepeated As Boolean, _
-          Optional ByVal DateFormat As String = "Y-M-D", Optional ByVal Comment As String, _
-          Optional ByVal IgnoreEmptyLines As Boolean, Optional ByVal HeaderRowNum As Long, _
-          Optional ByVal SkipToRow As Long, Optional ByVal SkipToCol As Variant = 1, _
-          Optional ByVal NumRows As Long, Optional ByVal NumCols As Variant = 0, _
+Public Function CSVRead(ByVal FileName As Variant, Optional ByVal ConvertTypes As Variant = False, _
+          Optional ByVal Delimiter As Variant, Optional ByVal IgnoreRepeated As Variant = False, _
+          Optional ByVal DateFormat As Variant = "Y-M-D", Optional ByVal Comment As Variant = "", _
+          Optional ByVal IgnoreEmptyLines As Variant = False, Optional ByVal HeaderRowNum As Variant = 0, _
+          Optional ByVal SkipToRow As Variant = 0, Optional ByVal SkipToCol As Variant = 1, _
+          Optional ByVal NumRows As Variant = 0, Optional ByVal NumCols As Variant = 0, _
           Optional ByVal TrueStrings As Variant, Optional ByVal FalseStrings As Variant, _
           Optional ByVal MissingStrings As Variant, Optional ByVal ShowMissingsAs As Variant, _
-          Optional ByVal Encoding As Variant, Optional ByVal DecimalSeparator As String, _
+          Optional ByVal Encoding As Variant, Optional ByVal DecimalSeparator As Variant = "", _
           Optional ByRef HeaderRow As Variant) As Variant
 Attribute CSVRead.VB_Description = "Returns the contents of a CSV file, a file at a URL, or a string of CSV text, as an array."
 Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 
-          Const Err_Delimiter As String = "Delimiter character must be passed as a string, FALSE for no delimiter. " & _
-              "Omit to guess from file contents"
+          'The arguments that must be a string, a Boolean or a whole number are declared as Variant and checked here,
+          'so that one of the wrong type gives an error that names it. Declared with those types, Excel would refuse
+          'the call and show #VALUE!, without saying which argument was wrong, and VBA would convert, say, 2.5 to 2.
+          'See ArgToString, ArgToBoolean and ArgToLong.
+          Dim strFileName As String
+          Dim blnIgnoreRepeated As Boolean
+          Dim strDateFormat As String
+          Dim strComment As String
+          Dim blnIgnoreEmptyLines As Boolean
+          Dim lngHeaderRowNum As Long
+          Dim lngSkipToRow As Long
+          Dim lngNumRows As Long
+          Dim strDecimalSeparator As String
+
+1         On Error GoTo ErrHandler
+2         strFileName = ArgToString(FileName, "FileName")
+3         blnIgnoreRepeated = ArgToBoolean(IgnoreRepeated, "IgnoreRepeated")
+4         strDateFormat = ArgToString(DateFormat, "DateFormat")
+5         strComment = ArgToString(Comment, "Comment")
+6         blnIgnoreEmptyLines = ArgToBoolean(IgnoreEmptyLines, "IgnoreEmptyLines")
+7         lngHeaderRowNum = ArgToLong(HeaderRowNum, "HeaderRowNum")
+8         lngSkipToRow = ArgToLong(SkipToRow, "SkipToRow")
+9         lngNumRows = ArgToLong(NumRows, "NumRows")
+10        strDecimalSeparator = ArgToString(DecimalSeparator, "DecimalSeparator")
+
+11        CSVRead = CSVReadCore(strFileName, ConvertTypes, Delimiter, blnIgnoreRepeated, strDateFormat, strComment, _
+              blnIgnoreEmptyLines, lngHeaderRowNum, lngSkipToRow, SkipToCol, lngNumRows, NumCols, TrueStrings, _
+              FalseStrings, MissingStrings, ShowMissingsAs, Encoding, strDecimalSeparator, HeaderRow)
+
+12        Exit Function
+ErrHandler:
+13        CSVRead = ReThrow("CSVRead", Err, m_ErrorStyle = es_ReturnString)
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure : CSVReadCore
+' Purpose   : The body of CSVRead, which has converted the arguments that have a type of their own.
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function CSVReadCore(ByVal FileName As String, ByVal ConvertTypes As Variant, _
+          ByVal Delimiter As Variant, ByVal IgnoreRepeated As Boolean, _
+          ByVal DateFormat As String, ByVal Comment As String, _
+          ByVal IgnoreEmptyLines As Boolean, ByVal HeaderRowNum As Long, _
+          ByVal SkipToRow As Long, ByVal SkipToCol As Variant, _
+          ByVal NumRows As Long, ByVal NumCols As Variant, _
+          ByVal TrueStrings As Variant, ByVal FalseStrings As Variant, _
+          ByVal MissingStrings As Variant, ByVal ShowMissingsAs As Variant, _
+          ByVal Encoding As Variant, ByVal DecimalSeparator As String, _
+          ByRef HeaderRow As Variant) As Variant
+
+          Const Err_Delimiter As String = "Delimiter must be a string, FALSE (to read the file as plain text) or " & _
+              "omitted (to detect it from the file)"
           Const Err_Delimiter2 As String = "Delimiter must have at least one character and cannot start with a double " & _
               "quote, line feed or carriage return"
           Const Err_FileEmpty As String = "File is empty"
@@ -325,7 +374,7 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 15            If Not Delimiter Then
 16                NotDelimited = True
 17            Else
-18                Throw Err_Delimiter
+18                Throw Err_Delimiter & ", but is " & DescribeArg(Delimiter)
 19            End If
 20        ElseIf VarType(Delimiter) = vbString Then
 21            If Len(Delimiter) = 0 Then
@@ -338,7 +387,7 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 28        ElseIf IsEmpty(Delimiter) Or IsMissing(Delimiter) Then
 29            strDelimiter = InferDelimiter(SourceType, FileName, DecimalSeparator, CharSet)
 30        Else
-31            Throw Err_Delimiter
+31            Throw Err_Delimiter & ", but is " & DescribeArg(Delimiter)
 32        End If
 
 35        AscSeparator = Asc(DecimalSeparator)
@@ -391,14 +440,14 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
           
 63        If CallingFromWorksheet Then
 64            If FunctionWizardActive() Then
-65                CSVRead = "#" & Err_FunctionWizard & "!"
+65                CSVReadCore = "#" & Err_FunctionWizard & "!"
 66                Exit Function
 67            End If
 68        End If
           
 69        If NotDelimited Then
 70            HeaderRow = Empty
-71            CSVRead = ParseTextFile(FileName, SourceType <> st_String, CharSet, SkipToRow, NumRows, CallingFromWorksheet)
+71            CSVReadCore = ParseTextFile(FileName, SourceType <> st_String, CharSet, SkipToRow, NumRows, CallingFromWorksheet)
 72            Exit Function
 73        End If
           'T0 = Timer 'Diagnostic timer (Experimental branch) - commented out, see Dim T0 above
@@ -645,12 +694,12 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
 229       End If
 
           'Debug.Print "CSVRead: Parse=" & Format$(t1 - T0, "0.000") & "s  Convert=" & Format$(t2 - t1, "0.000") & "s  Total=" & Format$(Timer - T0, "0.000") & "s" 'Diagnostic - commented out
-230       CSVRead = ReturnArray
+230       CSVReadCore = ReturnArray
 
 231       Exit Function
 
 ErrHandler:
-232       CSVRead = ReThrow("CSVRead", Err, m_ErrorStyle = es_ReturnString)
+232       CSVReadCore = ReThrow("CSVRead", Err, m_ErrorStyle = es_ReturnString)
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
@@ -1965,7 +2014,7 @@ Private Function SearchInBuffer(SearchFor() As String, StartingAt As Long, Strea
 
           Dim i As Long
           Dim InstrRes As Long
-          Dim maxlen As Long
+          Dim MaxLen As Long
           Dim PrevBufferUpdatedTo As Long
 
 1         On Error GoTo ErrHandler
@@ -1988,15 +2037,15 @@ Private Function SearchInBuffer(SearchFor() As String, StartingAt As Long, Strea
           'characters there were followed by those GetMoreFromStream writes beyond BufferUpdatedTo, not by the rest of
           'the delimiter. GetMoreFromStream avoids stopping part-way through a delimiter, but for one that overlaps
           'itself (such as "::" in ":::") it cannot tell where the delimiters fall.
-12        maxlen = 1
+12        MaxLen = 1
 13        For i = LBound(SearchFor) To UBound(SearchFor)
-14            If Len(SearchFor(i)) > maxlen Then maxlen = Len(SearchFor(i))
+14            If Len(SearchFor(i)) > MaxLen Then MaxLen = Len(SearchFor(i))
 15        Next i
 
 16        Do
 17            PrevBufferUpdatedTo = BufferUpdatedTo
 18            GetMoreFromStream Stream, Delimiter, QuoteChar, Buffer, BufferUpdatedTo
-19            InstrRes = InStrMulti(SearchFor, Buffer, MaxLngs(StartingAt, PrevBufferUpdatedTo + 2 - maxlen), BufferUpdatedTo, Which)
+19            InstrRes = InStrMulti(SearchFor, Buffer, MaxLngs(StartingAt, PrevBufferUpdatedTo + 2 - MaxLen), BufferUpdatedTo, Which)
 20            If (InstrRes > 0 And InstrRes <= BufferUpdatedTo) Then
 21                SearchInBuffer = InstrRes
 22                Exit Function
@@ -2883,13 +2932,13 @@ Private Sub MakeSentinels(ByRef Sentinels As Scripting.Dictionary, ConvertQuoted
           ByRef ShowMissingsAs As Variant, Optional TrueStrings As Variant, Optional FalseStrings As Variant, _
           Optional MissingStrings As Variant)
 
-          Const Err_FalseStrings As String = "FalseStrings must be omitted or provided as a string or an array of " & _
-              "strings that represent Boolean value False"
-          Const Err_MissingStrings As String = "MissingStrings must be omitted or provided a string or an array of " & _
+          Const Err_FalseStrings As String = "FalseStrings must be omitted, or given as a string or an array of " & _
+              "strings that represent the Boolean value False"
+          Const Err_MissingStrings As String = "MissingStrings must be omitted, or given as a string or an array of " & _
               "strings that represent missing values"
           Const Err_ShowMissings As String = "ShowMissingsAs has an illegal value, such as an array or an object"
-          Const Err_TrueStrings As String = "TrueStrings must be omitted or provided as string or an array of " & _
-              "strings that represent Boolean value True"
+          Const Err_TrueStrings As String = "TrueStrings must be omitted, or given as a string or an array of " & _
+              "strings that represent the Boolean value True"
           Const Err_TrueStrings2 As String = "TrueStrings has been provided, but type conversion for Booleans is " & _
               "not switched on for any column"
           Const Err_FalseStrings2 As String = "FalseStrings has been provided, but type conversion for Booleans " & _
@@ -3000,17 +3049,17 @@ Private Sub AddKeysToDict(ByRef Sentinels As Scripting.Dictionary, ByVal Keys As
           
 10        Select Case NumDimensions(Keys)
               Case 0
-11                ValidateCSVField CStr(Keys), KeyType, Delimiter
+11                ValidateSentinel Keys, KeyType, Delimiter, FriendlyErrorString
 12                AddKeyToDict Sentinels, Keys, item, FriendlyErrorString
 13            Case 1
 14                For i = LBound(Keys) To UBound(Keys)
-15                    ValidateCSVField CStr(Keys(i)), KeyType, Delimiter
+15                    ValidateSentinel Keys(i), KeyType, Delimiter, FriendlyErrorString
 16                    AddKeyToDict Sentinels, Keys(i), item, FriendlyErrorString
 17                Next i
 18            Case 2
 19                For i = LBound(Keys, 1) To UBound(Keys, 1)
 20                    For j = LBound(Keys, 2) To UBound(Keys, 2)
-21                        ValidateCSVField CStr(Keys(i, j)), KeyType, Delimiter
+21                        ValidateSentinel Keys(i, j), KeyType, Delimiter, FriendlyErrorString
 22                        AddKeyToDict Sentinels, Keys(i, j), item, FriendlyErrorString
 23                    Next j
 24                Next i
@@ -3020,6 +3069,20 @@ Private Sub AddKeysToDict(ByRef Sentinels As Scripting.Dictionary, ByVal Keys As
 28        Exit Sub
 ErrHandler:
 29        ReThrow "AddKeysToDict", Err
+End Sub
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : ValidateSentinel, Sub-routine of AddKeysToDict
+' Purpose    : Check that one of the TrueStrings, FalseStrings or MissingStrings is a string, then that it can be a field
+'              of the file. The type is checked first, so that the error says what is wrong with the argument.
+' -----------------------------------------------------------------------------------------------------------------------
+Private Sub ValidateSentinel(Key As Variant, KeyType As String, Delimiter As String, FriendlyErrorString As String)
+1         On Error GoTo ErrHandler
+2         If VarType(Key) <> vbString Then Throw FriendlyErrorString & ", but " & DescribeArg(Key) & " is not a string"
+3         ValidateCSVField CStr(Key), KeyType, Delimiter
+4         Exit Sub
+ErrHandler:
+5         ReThrow "ValidateSentinel", Err
 End Sub
 
 ' -----------------------------------------------------------------------------------------------------------------------
@@ -3033,7 +3096,7 @@ Private Sub AddKeyToDict(ByRef Sentinels As Scripting.Dictionary, Key As Variant
 
 1         On Error GoTo ErrHandler
 
-2         If VarType(Key) <> vbString Then Throw FriendlyErrorString & " but '" & CStr(Key) & "' is of type " & TypeName(Key)
+2         If VarType(Key) <> vbString Then Throw FriendlyErrorString & ", but " & DescribeArg(Key) & " is not a string"
           
 3         If Len(Key) = 0 Then Exit Sub
           
@@ -3307,13 +3370,52 @@ End Function
 '             For discussion of the CSV format see
 '             https://tools.ietf.org/html/rfc4180#section-2
 ' -----------------------------------------------------------------------------------------------------------------------
-Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As String, _
-          Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As String = "YYYY-MM-DD", _
-          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String, _
-          Optional ByVal Encoding As String = "ANSI", Optional ByVal EOL As String = vbNullString, _
-          Optional TrueString As String = "True", Optional FalseString As String = "False") As String
+Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As Variant = "", _
+          Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As Variant = "YYYY-MM-DD", _
+          Optional ByVal DateTimeFormat As Variant = "ISO", Optional ByVal Delimiter As Variant = "", _
+          Optional ByVal Encoding As Variant = "ANSI", Optional ByVal EOL As Variant = "", _
+          Optional ByVal TrueString As Variant = "True", Optional ByVal FalseString As Variant = "False") As String
 Attribute CSVWrite.VB_Description = "Writes Data to a CSV file, overwriting any existing file, and returns FileName; or, if FileName is omitted, returns Data as CSV text. If it fails, returns an error string starting with # and ending with !."
 Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
+
+          'As in CSVRead, the arguments that must be strings are declared as Variant and checked here, so that one
+          'of the wrong type gives an error that names it, rather than Excel's #VALUE!.
+          Dim strFileName As String
+          Dim strDateFormat As String
+          Dim strDateTimeFormat As String
+          Dim strDelimiter As String
+          Dim strEncoding As String
+          Dim strEOL As String
+          Dim strTrueString As String
+          Dim strFalseString As String
+
+1         On Error GoTo ErrHandler
+2         strFileName = ArgToString(FileName, "FileName")
+3         strDateFormat = ArgToString(DateFormat, "DateFormat")
+4         strDateTimeFormat = ArgToString(DateTimeFormat, "DateTimeFormat")
+5         strDelimiter = ArgToString(Delimiter, "Delimiter")
+6         strEncoding = ArgToString(Encoding, "Encoding")
+7         strEOL = ArgToString(EOL, "EOL")
+8         strTrueString = ArgToString(TrueString, "TrueString")
+9         strFalseString = ArgToString(FalseString, "FalseString")
+
+10        CSVWrite = CSVWriteCore(Data, strFileName, QuoteAllStrings, strDateFormat, strDateTimeFormat, strDelimiter, _
+              strEncoding, strEOL, strTrueString, strFalseString)
+
+11        Exit Function
+ErrHandler:
+12        CSVWrite = ReThrow("CSVWrite", Err, m_ErrorStyle = es_ReturnString)
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure : CSVWriteCore
+' Purpose   : The body of CSVWrite, which has converted the arguments that must be strings.
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function CSVWriteCore(ByVal Data As Variant, ByVal FileName As String, _
+          ByVal QuoteAllStrings As Variant, ByVal DateFormat As String, _
+          ByVal DateTimeFormat As String, ByVal Delimiter As String, _
+          ByVal Encoding As String, ByVal EOL As String, _
+          ByVal TrueString As String, ByVal FalseString As String) As String
 
           Const Err_Delimiter2 As String = "Delimiter cannot start with a " & _
               "double quote, line feed or carriage return"
@@ -3429,7 +3531,7 @@ Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
           
 WriteOrReturn:
 55        If WriteToFile Then
-56            CSVWrite = SaveTextFile(FileName, FileContents, Encoding)
+56            CSVWriteCore = SaveTextFile(FileName, FileContents, Encoding)
 57        Else
 58            If Len(FileContents) > MaxStringLengthInArray() Then
 59                If IsWorksheetCall() Then
@@ -3437,12 +3539,12 @@ WriteOrReturn:
                           " to a cell of an Excel worksheet"
 61                End If
 62            End If
-63            CSVWrite = FileContents
+63            CSVWriteCore = FileContents
 64        End If
           
 65        Exit Function
 ErrHandler:
-66        CSVWrite = ReThrow("CSVWrite", Err, m_ErrorStyle = es_ReturnString)
+66        CSVWriteCore = ReThrow("CSVWrite", Err, m_ErrorStyle = es_ReturnString)
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
@@ -4409,6 +4511,127 @@ Private Sub Throw(ByVal Description As String)
 End Sub
 
 ' -----------------------------------------------------------------------------------------------------------------------
+' Procedures : ArgToString, ArgToBoolean, ArgToLong
+' Purpose    : Check that an argument of CSVRead or CSVWrite, declared as Variant, has the type it must have, and
+'              return it as that type. Unlike VBA, they don't convert between types: a number is not a string, a
+'              number or a string is not a Boolean, and a string, a Boolean or a number with a fractional part is not
+'              a whole number. Converting would hide mistakes. Empty (such as a blank cell) gives "", False or 0, as
+'              an omitted argument gives the default, and a range of one cell gives its value. Otherwise, throw an
+'              error that names the argument and says what it is.
+' Parameters :
+'  Arg      : The argument.
+'  ArgName  : Its name, for the error message.
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function ArgToString(Arg As Variant, ArgName As String) As String
+          Dim TheValue As Variant
+1         TheValue = ScalarArg(Arg)
+2         If VarType(TheValue) = vbString Then
+3             ArgToString = TheValue
+4         ElseIf Not IsEmpty(TheValue) Then
+5             Throw ArgName & " must be a string, but is " & DescribeArg(Arg)
+6         End If
+End Function
+
+Private Function ArgToBoolean(Arg As Variant, ArgName As String) As Boolean
+          Dim TheValue As Variant
+1         TheValue = ScalarArg(Arg)
+2         If VarType(TheValue) = vbBoolean Then
+3             ArgToBoolean = TheValue
+4         ElseIf Not IsEmpty(TheValue) Then
+5             Throw ArgName & " must be TRUE or FALSE, but is " & DescribeArg(Arg)
+6         End If
+End Function
+
+Private Function ArgToLong(Arg As Variant, ArgName As String) As Long
+          Dim TheValue As Variant
+1         TheValue = ScalarArg(Arg)
+2         Select Case VarType(TheValue)
+              Case vbEmpty
+3                 ArgToLong = 0
+4             Case vbByte, vbInteger, vbLong, vbSingle, vbDouble, vbCurrency, vbDecimal
+5                 If TheValue <> Fix(TheValue) Then
+6                     Throw ArgName & " must be a whole number, but is " & DescribeArg(Arg)
+7                 ElseIf TheValue < -2147483648# Or TheValue > 2147483647# Then
+8                     Throw ArgName & " must be a whole number between -2,147,483,648 and 2,147,483,647, but is " & _
+                          DescribeArg(Arg)
+9                 End If
+10                ArgToLong = CLng(TheValue)
+11            Case Else
+12                Throw ArgName & " must be a whole number, but is " & DescribeArg(Arg)
+13        End Select
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : ScalarArg
+' Purpose    : Sub-routine of ArgToString, ArgToBoolean and ArgToLong: the value of a range of one cell, the argument
+'              itself if it is not a range, or Null (which none of them accepts) for an array, an object or a range of
+'              several cells.
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function ScalarArg(Arg As Variant) As Variant
+1         If IsObject(Arg) Then
+2             ScalarArg = Null
+3             If TypeOf Arg Is Range Then
+4                 If Arg.Cells.CountLarge = 1 Then ScalarArg = Arg.Value2 'Value2: a date as a number, as Excel passes it to the add-in
+5             End If
+6         ElseIf IsArray(Arg) Then
+7             ScalarArg = Null
+8         Else
+9             ScalarArg = Arg
+10        End If
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : DescribeArg
+' Purpose    : Describes an argument for an error message, such as "#NAME?", "the string ""abc""" or "a range of 3
+'              cells".
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function DescribeArg(Arg As Variant) As String
+          Const MaxLen As Long = 40
+          Dim Encoder As Scripting.Dictionary
+          Dim NumCells As Double
+
+1         On Error GoTo ErrHandler
+2         If IsObject(Arg) Then
+3             If TypeOf Arg Is Range Then
+4                 NumCells = Arg.Cells.CountLarge
+5                 If NumCells = 1 Then
+6                     DescribeArg = DescribeArg(Arg.value)
+7                 Else
+8                     DescribeArg = "a range of " & Format$(NumCells, "#,##0") & " cells"
+9                 End If
+10            ElseIf Arg Is Nothing Then
+11                DescribeArg = "Nothing"
+12            Else
+13                DescribeArg = "an object of type " & TypeName(Arg)
+14            End If
+15        ElseIf IsArray(Arg) Then
+16            DescribeArg = "an array"
+17        ElseIf IsError(Arg) Then
+18            Set Encoder = MakeEncoder("True", "False")
+19            If Encoder.Exists(Arg) Then
+20                DescribeArg = Encoder.item(Arg)
+21            Else
+22                DescribeArg = CStr(Arg)
+23            End If
+24        ElseIf IsNull(Arg) Then
+25            DescribeArg = "Null"
+          ElseIf IsEmpty(Arg) Then
+              DescribeArg = "empty"
+26        ElseIf VarType(Arg) = vbString Then
+27            If Len(Arg) > MaxLen Then
+28                DescribeArg = "the string """ & Left$(Arg, MaxLen) & "..."""
+29            Else
+30                DescribeArg = "the string """ & Arg & """"
+31            End If
+32        Else
+33            DescribeArg = CStr(Arg)
+34        End If
+35        Exit Function
+ErrHandler:
+36        DescribeArg = "a value of type " & TypeName(Arg)
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
 ' Procedure  : ReThrow
 ' Purpose    : Common error handling to be used in the error handler of all methods.
 ' Parameters :
@@ -4667,22 +4890,22 @@ Private Sub AmendSkipToColAndNumCols(ByVal FileName As String, ByRef SkipToCol A
           
 4         If IsNumber(SkipToCol) Then
 5             If SkipToCol <> CLng(SkipToCol) Or SkipToCol < 1 Then
-6                 Throw "SkipToCol" & Err_BadInput
+6                 Throw "SkipToCol" & Err_BadInput & ", but is " & DescribeArg(SkipToCol)
 7             End If
 8         ElseIf VarType(SkipToCol) = vbString Then
 9             ReadFile = True
 10        ElseIf VarType(SkipToCol) <> vbString Then
-11            Throw "SkipToCol" & Err_BadInput
+11            Throw "SkipToCol" & Err_BadInput & ", but is " & DescribeArg(SkipToCol)
 12        End If
           
 13        If IsNumber(NumCols) Then
 14            If NumCols <> CLng(NumCols) Or NumCols < 0 Then
-15                Throw "NumCols" & Err_BadInput
+15                Throw "NumCols" & Err_BadInput & ", but is " & DescribeArg(NumCols)
 16            End If
 17        ElseIf VarType(NumCols) = vbString Then
 18            ReadFile = True
 19        ElseIf VarType(NumCols) <> vbString Then
-20            Throw "NumCols" & Err_BadInput
+20            Throw "NumCols" & Err_BadInput & ", but is " & DescribeArg(NumCols)
 21        End If
           
 22        If Not ReadFile Then Exit Sub
@@ -4725,7 +4948,7 @@ End Sub
 
 Private Sub ParseQuoteAllStrings(QuoteAllStrings, ByRef QuoteSimpleStrings As Boolean, QuoteComplexStrings As Boolean)
 
-          Const Err_QuoteAllStrings = "QuoteAllStrings must be TRUE (quote all strings in Data), FALSE (quote only strings containing delimiter, double quote, line feed or carriage return) or ""Raw"" (no strings are not quoted)"
+          Const Err_QuoteAllStrings = "QuoteAllStrings must be TRUE (quote all strings in Data), FALSE (quote only strings containing delimiter, double quote, line feed or carriage return) or ""Raw"" (no strings are quoted)"
 
 1         If VarType(QuoteAllStrings) = vbBoolean Then
 2             If QuoteAllStrings Then

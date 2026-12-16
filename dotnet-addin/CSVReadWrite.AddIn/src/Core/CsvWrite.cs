@@ -147,7 +147,7 @@ namespace CSVReadWrite.AddIn.Core
         // Port of ParseQuoteAllStrings.
         private static void ParseQuoteAllStrings(object quoteAllStrings, out bool quoteSimpleStrings, out bool quoteComplexStrings)
         {
-            const string errQuoteAllStrings = "QuoteAllStrings must be TRUE (quote all strings in Data), FALSE (quote only strings containing delimiter, double quote, line feed or carriage return) or \"Raw\" (no strings are not quoted)";
+            const string errQuoteAllStrings = "QuoteAllStrings must be TRUE (quote all strings in Data), FALSE (quote only strings containing delimiter, double quote, line feed or carriage return) or \"Raw\" (no strings are quoted)";
             if (quoteAllStrings is bool)
             {
                 quoteSimpleStrings = (bool)quoteAllStrings;

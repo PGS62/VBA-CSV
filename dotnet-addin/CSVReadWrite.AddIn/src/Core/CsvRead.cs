@@ -75,8 +75,8 @@ namespace CSVReadWrite.AddIn.Core
             object missingStrings, object showMissingsAs, object encoding, string decimalSeparator,
             ref object headerRow, CallContext context)
         {
-            const string errDelimiter = "Delimiter character must be passed as a string, FALSE for no delimiter. " +
-                "Omit to guess from file contents";
+            const string errDelimiter = "Delimiter must be a string, FALSE (to read the file as plain text) or " +
+                "omitted (to detect it from the file)";
             const string errDelimiter2 = "Delimiter must have at least one character and cannot start with a double " +
                 "quote, line feed or carriage return";
             const string errFileEmpty = "File is empty";
@@ -121,7 +121,7 @@ namespace CSVReadWrite.AddIn.Core
             if (delimiter is bool)
             {
                 if (!(bool)delimiter) notDelimited = true;
-                else throw new CsvException(errDelimiter);
+                else throw new CsvException(errDelimiter + ", but is " + Vba.Describe(delimiter));
             }
             else if (delimiter is string)
             {
@@ -136,7 +136,7 @@ namespace CSVReadWrite.AddIn.Core
             }
             else
             {
-                throw new CsvException(errDelimiter);
+                throw new CsvException(errDelimiter + ", but is " + Vba.Describe(delimiter));
             }
 
             if (decimalSeparator != sysDecimalSeparator && decimalSeparator.Length != 1)
@@ -531,7 +531,7 @@ namespace CSVReadWrite.AddIn.Core
             if (Vba.IsNumber(skipToCol))
             {
                 double d = Vba.ToDouble(skipToCol);
-                if (d != Vba.CLng(d) || d < 1) throw new CsvException("SkipToCol" + errBadInput);
+                if (d != Vba.CLng(d) || d < 1) throw new CsvException("SkipToCol" + errBadInput + ", but is " + Vba.Describe(skipToCol));
             }
             else if (skipToCol is string)
             {
@@ -539,13 +539,13 @@ namespace CSVReadWrite.AddIn.Core
             }
             else
             {
-                throw new CsvException("SkipToCol" + errBadInput);
+                throw new CsvException("SkipToCol" + errBadInput + ", but is " + Vba.Describe(skipToCol));
             }
 
             if (Vba.IsNumber(numCols))
             {
                 double d = Vba.ToDouble(numCols);
-                if (d != Vba.CLng(d) || d < 0) throw new CsvException("NumCols" + errBadInput);
+                if (d != Vba.CLng(d) || d < 0) throw new CsvException("NumCols" + errBadInput + ", but is " + Vba.Describe(numCols));
             }
             else if (numCols is string)
             {
@@ -553,7 +553,7 @@ namespace CSVReadWrite.AddIn.Core
             }
             else
             {
-                throw new CsvException("NumCols" + errBadInput);
+                throw new CsvException("NumCols" + errBadInput + ", but is " + Vba.Describe(numCols));
             }
 
             if (!readFile) return;

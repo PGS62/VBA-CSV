@@ -5,6 +5,9 @@
 ### Changed
 
 - **The add-in's worksheet function `CSVRead` no longer has a `HeaderRow` argument.** `HeaderRow` receives the header row in VBA, which a worksheet formula can't do, so on a worksheet it was ignored; it no longer appears in the Function Wizard or in IntelliSense. VBA code that calls the add-in still has it, as does the VBA module.
+- **An argument of the wrong type gives an error that says which argument and what it was, instead of `#VALUE!`.** For example, `CSVRead` with `NumRows` as `#NAME?` used to show `#VALUE!` and now returns `#CSVRead: NumRows must be a whole number, but is #NAME?!`. This applies to the worksheet functions of both the add-in and the VBA module. For the VBA module, the arguments that had been declared `String`, `Boolean` or `Long` are now declared `Variant` and checked inside the function, so VBA code that passes one of the wrong type gets an error string back, which [`ThrowIfError`](https://pgs62.github.io/VBA-CSV/stable/errors/) turns into an error, rather than a "Type mismatch" error at the call. VBA code that calls the add-in is unchanged: the add-in's COM class keeps its typed arguments, and VBA converts values to those types as before.
+- **Arguments are no longer converted from one type to another.** A number given for a string argument such as `Comment` or `DateFormat`, a number or a string for a TRUE/FALSE argument such as `IgnoreRepeated`, or a string, TRUE/FALSE or a number with a fractional part for a whole-number argument such as `NumRows`, is now an error. Before, as VBA does, `IgnoreRepeated` of 100 meant TRUE, `NumRows` of `"2"` meant 2, and `NumRows` of 2.5 was rounded to 2, which could hide a mistake. An omitted argument or a blank cell still means the default.
+- Some existing error messages now say what the argument was too: `Delimiter`, `SkipToCol` and `NumCols`, and a `TrueStrings`, `FalseStrings` or `MissingStrings` that isn't a string.
 
 ### Documentation
 

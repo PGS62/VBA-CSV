@@ -122,7 +122,7 @@ try {
     $ws.Range("A6").Formula2 = "=CSVWrite(1,,,,,""""""x"")"
     Check "worksheet: error string" ($ws.Range("A6").Value2 -eq "#CSVWrite: Delimiter cannot start with a double quote, line feed or carriage return!") $ws.Range("A6").Value2
     $ws.Range("A7").Formula2 = "=CSVRead(1/0)"
-    Check "worksheet: an error passed to a String parameter gives #VALUE!" ($ws.Range("A7").Text -eq "#VALUE!") $ws.Range("A7").Text
+    Check "worksheet: an argument of the wrong type gives an error naming it" ($ws.Range("A7").Value2 -eq "#CSVRead: FileName must be a string, but is #DIV/0!!") $ws.Range("A7").Text
     $ws.Range("A8").Formula2 = "=CSVWrite_DNA(1.5)&CSVRead_DNA(""x"")"
     Check "worksheet: the hidden aliases CSVWrite_DNA and CSVRead_DNA" ($ws.Range("A8").Value2 -eq "1.5`nx") $ws.Range("A8").Value2
 
