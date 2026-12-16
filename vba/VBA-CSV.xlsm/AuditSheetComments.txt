@@ -1,4 +1,6 @@
 ﻿Version	Date	Time	Author	Comment
+309	16-Dec-2026	18:54	Philip Swannell	Re-exported the workbook after Claude edits.
+308	16-Dec-2026	18:21	Philip Swannell	Added check on wrong-type arguments to CSVWrite (Claude).
 307	16-Dec-2026	17:51	Philip Swannell	More work on rejecting arguments of the wrong type.
 306	16-Dec-2026	16:44	Philip Swannell	Added tests of behaviour of CSVRead when passed arguments of the wrong type.
 305	15-Dec-2026	16:46	Philip Swannell	Remove worksheets GIF, GIF2 and GIF3.

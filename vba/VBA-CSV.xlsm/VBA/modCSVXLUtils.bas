@@ -462,11 +462,11 @@ End Function
 ' Purpose    : The VBA function CSVWrite under a name the add-in doesn't register, for test formulas on worksheets
 '              (see CSVReadFormulaName).
 ' -----------------------------------------------------------------------------------------------------------------------
-Public Function CSVWrite_VBA(ByVal Data As Variant, Optional ByVal FileName As String, _
-          Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As String = "YYYY-MM-DD", _
-          Optional ByVal DateTimeFormat As String = "ISO", Optional ByVal Delimiter As String, _
-          Optional ByVal Encoding As String = "ANSI", Optional ByVal EOL As String = vbNullString, _
-          Optional TrueString As String = "True", Optional FalseString As String = "False") As String
+Public Function CSVWrite_VBA(ByVal Data As Variant, Optional ByVal FileName As Variant = "", _
+          Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As Variant = "YYYY-MM-DD", _
+          Optional ByVal DateTimeFormat As Variant = "ISO", Optional ByVal Delimiter As Variant = "", _
+          Optional ByVal Encoding As Variant = "ANSI", Optional ByVal EOL As Variant = "", _
+          Optional ByVal TrueString As Variant = "True", Optional ByVal FalseString As Variant = "False") As String
 1         CSVWrite_VBA = CSVWrite(Data, FileName, QuoteAllStrings, DateFormat, DateTimeFormat, Delimiter, Encoding, EOL, _
               TrueString, FalseString)
 End Function
