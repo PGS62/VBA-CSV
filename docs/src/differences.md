@@ -52,7 +52,7 @@ Two other differences:
 
 ## Different results
 
-### CSVWrite writes numbers at full precision
+### CSVWrite writes up to 17 significant figures
 
 The add-in writes each number with the fewest digits that read back as exactly the same number.
 The VBA writes numbers as VBA's `CStr` does, with at most 15 significant digits, which isn't

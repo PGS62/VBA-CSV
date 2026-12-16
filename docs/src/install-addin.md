@@ -1,8 +1,8 @@
 # Installing the C# add-in
 
 The add-in is the faster of the two versions of `CSVRead` and `CSVWrite`, and you install it once
-for all your workbooks. It needs 64-bit Excel on Windows. If you can't install add-ins, or use
-32-bit Excel, Word or PowerPoint, use the [VBA module](install-vba.md) instead.
+for all your workbooks. It needs 64-bit Excel on Windows. If you use 32-bit Excel, or can't install add-ins,
+use the [VBA module](install-vba.md) instead; it also works in Word and PowerPoint.
 
 Install either the add-in or the VBA module, not both. They have the same function names, so
 with both installed a worksheet formula might call either one. If you already use the VBA
@@ -95,4 +95,5 @@ though:
 
 The add-in gives the same results as the VBA, apart from a few deliberate differences, listed in
 [Add-in or VBA module](differences.md). The one you are most likely to notice is that
-`CSVWrite` writes numbers at full precision.
+the add-in's `CSVWrite` writes numbers with up to 17 significant figures, enough to read back
+as exactly the same number, where the VBA module writes at most 15.
