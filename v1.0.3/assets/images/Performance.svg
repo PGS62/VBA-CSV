@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="820" height="380" role="img" aria-labelledby="perf-title perf-desc" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12">
+<title id="perf-title">Time to read a CSV file into a worksheet</title>
+<desc id="perf-desc">Best of several runs, in seconds, log scales. The table below the chart gives the same figures.</desc>
+<style>
+  svg { --surface-1:#ffffff; --text-primary:#191919; --text-secondary:#666666; --grid:#e6e6e6; --axis:#bdbdbd;
+        --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; }
+  @media (prefers-color-scheme: dark) {
+    svg { --surface-1:#191919; --text-primary:#efefef; --text-secondary:#9c9c9c; --grid:#333333; --axis:#555555;
+          --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; } }
+  .bg { fill: var(--surface-1); }
+  .t1 { fill: var(--text-primary); } .t2 { fill: var(--text-secondary); }
+  .grid { stroke: var(--grid); stroke-width: 1; } .axis { stroke: var(--axis); stroke-width: 1; }
+</style>
+<rect class="bg" x="0" y="0" width="820" height="380" rx="6"/>
+<text class='t1' x='70' y='30' font-size='13' font-weight='600'>10 columns, rows varying</text>
+<line class='grid' x1='70' x2='320' y1='300' y2='300'/>
+<text class='t2' x='64' y='300' dy='4' text-anchor='end'>0.01 s</text>
+<line class='grid' x1='70' x2='320' y1='237.5' y2='237.5'/>
+<text class='t2' x='64' y='237.5' dy='4' text-anchor='end'>0.1 s</text>
+<line class='grid' x1='70' x2='320' y1='175' y2='175'/>
+<text class='t2' x='64' y='175' dy='4' text-anchor='end'>1 s</text>
+<line class='grid' x1='70' x2='320' y1='112.5' y2='112.5'/>
+<text class='t2' x='64' y='112.5' dy='4' text-anchor='end'>10 s</text>
+<line class='grid' x1='70' x2='320' y1='50' y2='50'/>
+<text class='t2' x='64' y='50' dy='4' text-anchor='end'>100 s</text>
+<line class='axis' x1='70' x2='320' y1='300' y2='300'/>
+<text class='t2' x='80' y='318' text-anchor='middle'>1,000</text>
+<text class='t2' x='156.67' y='318' text-anchor='middle'>10,000</text>
+<text class='t2' x='233.33' y='318' text-anchor='middle'>100,000</text>
+<text class='t2' x='310' y='318' text-anchor='middle'>1,000,000</text>
+<text class='t2' x='195' y='338' text-anchor='middle'>Rows</text>
+<polyline points='80,290.87 156.67,257.42 233.33,203.34 310,136.56' fill='none' stroke='var(--series-1)' stroke-width='2' stroke-linejoin='round'/>
+<circle cx='80' cy='290.87' r='4' fill='var(--series-1)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, add-in: 1,000 rows x 10 columns, 0.01 s</title></circle>
+<circle cx='156.67' cy='257.42' r='4' fill='var(--series-1)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, add-in: 10,000 rows x 10 columns, 0.05 s</title></circle>
+<circle cx='233.33' cy='203.34' r='4' fill='var(--series-1)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, add-in: 100,000 rows x 10 columns, 0.35 s</title></circle>
+<circle cx='310' cy='136.56' r='4' fill='var(--series-1)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, add-in: 1,000,000 rows x 10 columns, 4.1 s</title></circle>
+<polyline points='80,275.13 156.67,221.7 233.33,159.66 310,98.59' fill='none' stroke='var(--series-2)' stroke-width='2' stroke-linejoin='round'/>
+<circle cx='80' cy='275.13' r='4' fill='var(--series-2)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, VBA: 1,000 rows x 10 columns, 0.03 s</title></circle>
+<circle cx='156.67' cy='221.7' r='4' fill='var(--series-2)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, VBA: 10,000 rows x 10 columns, 0.18 s</title></circle>
+<circle cx='233.33' cy='159.66' r='4' fill='var(--series-2)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, VBA: 100,000 rows x 10 columns, 1.8 s</title></circle>
+<circle cx='310' cy='98.59' r='4' fill='var(--series-2)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, VBA: 1,000,000 rows x 10 columns, 16.7 s</title></circle>
+<polyline points='80,247.18 156.67,218.15 233.33,162.53 310,100.3' fill='none' stroke='var(--series-3)' stroke-width='2' stroke-linejoin='round'/>
+<circle cx='80' cy='247.18' r='4' fill='var(--series-3)' stroke='var(--surface-1)' stroke-width='2'><title>IMPORTCSV: 1,000 rows x 10 columns, 0.07 s</title></circle>
+<circle cx='156.67' cy='218.15' r='4' fill='var(--series-3)' stroke='var(--surface-1)' stroke-width='2'><title>IMPORTCSV: 10,000 rows x 10 columns, 0.20 s</title></circle>
+<circle cx='233.33' cy='162.53' r='4' fill='var(--series-3)' stroke='var(--surface-1)' stroke-width='2'><title>IMPORTCSV: 100,000 rows x 10 columns, 1.6 s</title></circle>
+<circle cx='310' cy='100.3' r='4' fill='var(--series-3)' stroke='var(--surface-1)' stroke-width='2'><title>IMPORTCSV: 1,000,000 rows x 10 columns, 15.7 s</title></circle>
+<text class='t1' x='318' y='98.59' dy='4'>CSVRead, VBA</text>
+<text class='t1' x='318' y='112.59' dy='4'>IMPORTCSV</text>
+<text class='t1' x='318' y='136.56' dy='4'>CSVRead, add-in</text>
+<text class='t1' x='470' y='30' font-size='13' font-weight='600'>1,000 rows, columns varying</text>
+<line class='grid' x1='470' x2='720' y1='300' y2='300'/>
+<text class='t2' x='464' y='300' dy='4' text-anchor='end'>0.01 s</text>
+<line class='grid' x1='470' x2='720' y1='237.5' y2='237.5'/>
+<text class='t2' x='464' y='237.5' dy='4' text-anchor='end'>0.1 s</text>
+<line class='grid' x1='470' x2='720' y1='175' y2='175'/>
+<text class='t2' x='464' y='175' dy='4' text-anchor='end'>1 s</text>
+<line class='grid' x1='470' x2='720' y1='112.5' y2='112.5'/>
+<text class='t2' x='464' y='112.5' dy='4' text-anchor='end'>10 s</text>
+<line class='grid' x1='470' x2='720' y1='50' y2='50'/>
+<text class='t2' x='464' y='50' dy='4' text-anchor='end'>100 s</text>
+<line class='axis' x1='470' x2='720' y1='300' y2='300'/>
+<text class='t2' x='480' y='318' text-anchor='middle'>10</text>
+<text class='t2' x='556.67' y='318' text-anchor='middle'>100</text>
+<text class='t2' x='633.33' y='318' text-anchor='middle'>1,000</text>
+<text class='t2' x='710' y='318' text-anchor='middle'>10,000</text>
+<text class='t2' x='595' y='338' text-anchor='middle'>Columns</text>
+<polyline points='480,290.87 556.67,266.78 633.33,206.7 710,148.31' fill='none' stroke='var(--series-1)' stroke-width='2' stroke-linejoin='round'/>
+<circle cx='480' cy='290.87' r='4' fill='var(--series-1)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, add-in: 1,000 rows x 10 columns, 0.01 s</title></circle>
+<circle cx='556.67' cy='266.78' r='4' fill='var(--series-1)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, add-in: 1,000 rows x 100 columns, 0.03 s</title></circle>
+<circle cx='633.33' cy='206.7' r='4' fill='var(--series-1)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, add-in: 1,000 rows x 1,000 columns, 0.31 s</title></circle>
+<circle cx='710' cy='148.31' r='4' fill='var(--series-1)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, add-in: 1,000 rows x 10,000 columns, 2.7 s</title></circle>
+<polyline points='480,275.13 556.67,227.41 633.33,172.39 710,108.9' fill='none' stroke='var(--series-2)' stroke-width='2' stroke-linejoin='round'/>
+<circle cx='480' cy='275.13' r='4' fill='var(--series-2)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, VBA: 1,000 rows x 10 columns, 0.03 s</title></circle>
+<circle cx='556.67' cy='227.41' r='4' fill='var(--series-2)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, VBA: 1,000 rows x 100 columns, 0.15 s</title></circle>
+<circle cx='633.33' cy='172.39' r='4' fill='var(--series-2)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, VBA: 1,000 rows x 1,000 columns, 1.1 s</title></circle>
+<circle cx='710' cy='108.9' r='4' fill='var(--series-2)' stroke='var(--surface-1)' stroke-width='2'><title>CSVRead, VBA: 1,000 rows x 10,000 columns, 11.4 s</title></circle>
+<polyline points='480,247.18 556.67,217.23 633.33,164.82 710,99.01' fill='none' stroke='var(--series-3)' stroke-width='2' stroke-linejoin='round'/>
+<circle cx='480' cy='247.18' r='4' fill='var(--series-3)' stroke='var(--surface-1)' stroke-width='2'><title>IMPORTCSV: 1,000 rows x 10 columns, 0.07 s</title></circle>
+<circle cx='556.67' cy='217.23' r='4' fill='var(--series-3)' stroke='var(--surface-1)' stroke-width='2'><title>IMPORTCSV: 1,000 rows x 100 columns, 0.21 s</title></circle>
+<circle cx='633.33' cy='164.82' r='4' fill='var(--series-3)' stroke='var(--surface-1)' stroke-width='2'><title>IMPORTCSV: 1,000 rows x 1,000 columns, 1.5 s</title></circle>
+<circle cx='710' cy='99.01' r='4' fill='var(--series-3)' stroke='var(--surface-1)' stroke-width='2'><title>IMPORTCSV: 1,000 rows x 10,000 columns, 16.4 s</title></circle>
+<text class='t1' x='718' y='99.01' dy='4'>IMPORTCSV</text>
+<text class='t1' x='718' y='113.01' dy='4'>CSVRead, VBA</text>
+<text class='t1' x='718' y='148.31' dy='4'>CSVRead, add-in</text>
+</svg>
