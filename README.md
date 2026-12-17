@@ -1,7 +1,7 @@
 # VBA-CSV
 [![docs stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://pgs62.github.io/VBA-CSV/stable/) [![docs dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://pgs62.github.io/VBA-CSV/dev/)
 
-Fast and convenient CSV reading and writing for Excel spreadsheets and VBA, inspired by R's [fread](https://www.rdocumentation.org/packages/data.table/versions/1.14.0/topics/fread), and [Julia](https://julialang.org/)'s [CSV.jl](https://csv.juliadata.org/stable/).
+Fast and convenient CSV reading and writing for Excel spreadsheets and VBA, inspired by R's [fread](https://www.rdocumentation.org/packages/data.table/versions/1.14.0/topics/fread), and [Julia](https://julialang.org/)'s [CSV.jl](https://csv.juliadata.org/stable/). The documentation is [here](https://pgs62.github.io/VBA-CSV/stable/).
 
 Two functions, `CSVRead` and `CSVWrite`, come in two versions with the same arguments:
 * **An Excel add-in**, written in C#, for 64-bit Excel on Windows. It is the faster of the two, and you install it once for all your workbooks.
