@@ -9181,6 +9181,96 @@ Public Sub Test331(Folder As String)
 ErrHandler:
     ReThrow "Test331", Err
 End Sub
+
+'From a worksheet formula (see CSVReadFormulaName), ShowMissingsAs omitted or a blank cell: missing fields and the
+'padding of short lines are "" (not Empty, which would spill as 0), so AVERAGE of the spilled cells ignores them.
+Public Sub Test332(Folder As String)
+    Dim Expected As String
+    Dim Observed As String
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    Debug.Print "Running test 332"
+    TestDescription = "ShowMissingsAs defaults to """" in a worksheet formula"
+    shHiddenSheet.Unprotect
+    shHiddenSheet.UsedRange.Clear
+    'Omitted
+    shHiddenSheet.Range("A1").Formula2 = "=" & CSVReadFormulaName() & "(""a,,b""&CHAR(10)&""c"")"
+    'A blank cell (Z1), 16th argument
+    shHiddenSheet.Range("A4").Formula2 = "=" & CSVReadFormulaName() & "(""a,,b""&CHAR(10)&""c"",,,,,,,,,,,,,,,Z1)"
+    'Numbers, as missing fields are counted by AVERAGE when they spill as 0
+    shHiddenSheet.Range("A7").Formula2 = "=" & CSVReadFormulaName() & "(""1,,3"",TRUE)"
+    shHiddenSheet.Range("A9").Formula2 = "=AVERAGE(A7#)"
+    shHiddenSheet.Calculate
+    Observed = "omitted " & DescribeSpill(shHiddenSheet.Range("A1")) & _
+        " | blank cell " & DescribeSpill(shHiddenSheet.Range("A4")) & _
+        " | AVERAGE " & CStr(shHiddenSheet.Range("A9").Value2)
+    Expected = "omitted (2 x 3) String:a String: String:b String:c String: String:" & _
+        " | blank cell (2 x 3) String:a String: String:b String:c String: String:" & _
+        " | AVERAGE 2"
+    TestRes = (Observed = Expected)
+    If Not TestRes Then WhatDiffers = "Test 332 " & TestDescription & " FAILED, expected '" & Expected & "' but observed '" & Observed & "'"
+    AccumulateResults TestRes, WhatDiffers
+    shHiddenSheet.UsedRange.Clear
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test332", Err
+End Sub
+
+'From a worksheet formula, ShowMissingsAs given (0, #N/A, a string) still applies.
+Public Sub Test333(Folder As String)
+    Dim Expected As String
+    Dim Observed As String
+    Dim TestDescription As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    Debug.Print "Running test 333"
+    TestDescription = "ShowMissingsAs given in a worksheet formula"
+    shHiddenSheet.Unprotect
+    shHiddenSheet.UsedRange.Clear
+    shHiddenSheet.Range("A1").Formula2 = "=" & CSVReadFormulaName() & "(""a,,b"",,,,,,,,,,,,,,,0)"
+    shHiddenSheet.Range("A3").Formula2 = "=" & CSVReadFormulaName() & "(""a,,b"",,,,,,,,,,,,,,,NA())"
+    shHiddenSheet.Range("Z2").Value2 = "NA"
+    shHiddenSheet.Range("A5").Formula2 = "=" & CSVReadFormulaName() & "(""a,,b"",,,,,,,,,,,,,,,Z2)"
+    shHiddenSheet.Calculate
+    Observed = "0 " & DescribeSpill(shHiddenSheet.Range("A1")) & _
+        " | #N/A " & DescribeSpill(shHiddenSheet.Range("A3")) & _
+        " | cell " & DescribeSpill(shHiddenSheet.Range("A5"))
+    Expected = "0 (1 x 3) String:a Double:0 String:b" & _
+        " | #N/A (1 x 3) String:a Error:Error 2042 String:b" & _
+        " | cell (1 x 3) String:a String:NA String:b"
+    TestRes = (Observed = Expected)
+    If Not TestRes Then WhatDiffers = "Test 333 " & TestDescription & " FAILED, expected '" & Expected & "' but observed '" & Observed & "'"
+    AccumulateResults TestRes, WhatDiffers
+    shHiddenSheet.UsedRange.Clear
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test333", Err
+End Sub
+
+'For Test332 and Test333: the spilled result of the formula in Anchor, as "(rows x cols)" and then each cell's
+'TypeName:Value2, or the formula's value if it doesn't spill (such as an error string).
+Private Function DescribeSpill(Anchor As Range) As String
+    Dim i As Long, j As Long, R As Range, s As String
+    If Anchor.HasSpill Then
+        Set R = Anchor.SpillingToRange
+    Else
+        Set R = Anchor
+    End If
+    s = "(" & R.Rows.count & " x " & R.Columns.count & ")"
+    For i = 1 To R.Rows.count
+        For j = 1 To R.Columns.count
+            s = s & " " & TypeName(R.Cells(i, j).Value2) & ":" & CStr(R.Cells(i, j).Value2)
+        Next j
+    Next i
+    DescribeSpill = s
+End Function
 #End If
 
 'For tests of CSVWrite: whether the text CSVWrite returned is as expected; if not, WhatDiffers says how, with line

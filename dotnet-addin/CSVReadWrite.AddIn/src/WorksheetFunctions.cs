@@ -48,7 +48,7 @@ namespace CSVReadWrite.AddIn
             [ExcelArgument(Name = "TrueStrings", Description = "For ConvertTypes B: the strings that mean TRUE, as a string (comma-separated for several), an array or a range. Defaults to TRUE, True and true.")] object TrueStrings,
             [ExcelArgument(Name = "FalseStrings", Description = "For ConvertTypes B: the strings that mean FALSE, as a string (comma-separated for several), an array or a range. Defaults to FALSE, False and false.")] object FalseStrings,
             [ExcelArgument(Name = "MissingStrings", Description = "The strings that mean a missing value, as a string (comma-separated for several), an array or a range. Matching fields, like empty fields, are returned as ShowMissingsAs.")] object MissingStrings,
-            [ExcelArgument(Name = "ShowMissingsAs", Description = "The value returned for missing fields, and as padding for short lines and for NumRows or NumCols beyond the file. Defaults to Empty; the empty string or #N/A are common alternatives.")] object ShowMissingsAs,
+            [ExcelArgument(Name = "ShowMissingsAs", Description = "The value returned for missing fields, and as padding for short lines and for NumRows or NumCols beyond the file. Defaults to the empty string in a worksheet formula, Empty from VBA; #N/A is a common alternative.")] object ShowMissingsAs,
             [ExcelArgument(Name = "Encoding", Description = "ASCII, ANSI, UTF-8 or UTF-16. Usually best omitted: UTF-8 and UTF-16 files are recognised by their byte order mark, and other files are read as ANSI.")] object Encoding,
             // No HeaderRow: it is the VBA's ByRef output for the header row, which a worksheet formula can't receive.
             // VBA code gets it through the COM server's CSVRead (ComServer.cs).
@@ -87,7 +87,9 @@ namespace CSVReadWrite.AddIn
                     FromExcelDna(trueStrings),
                     FromExcelDna(falseStrings),
                     FromExcelDna(missingStrings),
-                    FromExcelDna(showMissingsAs),
+                    // "" by default here, not Empty as from VBA: a spilled Empty shows as 0, and
+                    // AVERAGE etc. of the spilled cells count it. A blank cell counts as omitted.
+                    IsOmitted(showMissingsAs) ? "" : FromExcelDna(showMissingsAs),
                     FromExcelDna(encoding),
                     ToStringArg(decimalSeparator, "", "DecimalSeparator"),
                     ref headerRow,

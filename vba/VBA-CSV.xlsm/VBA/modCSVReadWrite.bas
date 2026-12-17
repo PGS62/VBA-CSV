@@ -182,8 +182,9 @@ End Type
 ' MissingStrings: The strings that represent missing values in the file, given as for TrueStrings. Fields
 '             that match them are returned as ShowMissingsAs, as are empty fields.
 ' ShowMissingsAs: The value returned for missing fields: empty fields, fields that match MissingStrings, and
-'             the padding added for short lines or when NumRows or NumCols exceed the file's size. Defaults
-'             to Empty; the empty string or `#N/A` are common alternatives.
+'             the padding added for short lines or when NumRows or NumCols exceed the file's size. In a
+'             worksheet formula it defaults to the empty string; from VBA it defaults to Empty. `#N/A` is a
+'             common alternative.
 ' Encoding  : `ASCII`, `ANSI`, `UTF-8` or `UTF-16`. `ANSI` means the Windows ANSI code page, which CSVWrite
 '             also uses: `Windows-1252` on Western-locale PCs. Usually best omitted: CSVRead recognises
 '             UTF-8 and UTF-16 files by their byte order mark and otherwise assumes ANSI. Give `UTF-8` or
@@ -437,6 +438,21 @@ Private Function CSVReadCore(ByVal FileName As String, ByVal ConvertTypes As Var
           'End of input validation
           
 63        CallingFromWorksheet = IsWorksheetCall()
+          'From a worksheet, ShowMissingsAs defaults to "", not Empty: a spilled Empty shows as 0, and AVERAGE etc. of
+          'the spilled cells count it. A blank cell counts as omitted. Calls from VBA keep Empty.
+          If CallingFromWorksheet Then
+              If IsMissing(ShowMissingsAs) Then
+                  ShowMissingsAs = ""
+              ElseIf IsObject(ShowMissingsAs) Then
+                  If TypeOf ShowMissingsAs Is Range Then
+                      If ShowMissingsAs.Cells.CountLarge = 1 Then
+                          If IsEmpty(ShowMissingsAs.Value2) Then ShowMissingsAs = ""
+                      End If
+                  End If
+              ElseIf IsEmpty(ShowMissingsAs) Then
+                  ShowMissingsAs = ""
+              End If
+          End If
           
 64        If CallingFromWorksheet Then
 65            If FunctionWizardActive() Then
@@ -5017,7 +5033,8 @@ Public Sub RegisterCSVRead()
 17        ArgDescs(15) = "The strings that mean a missing value, as a string (comma-separated for several), an array or " & _
               "a range. Matching fields, like empty fields, are returned as ShowMissingsAs."
 18        ArgDescs(16) = "The value returned for missing fields, and as padding for short lines and for NumRows or " & _
-              "NumCols beyond the file. Defaults to Empty; the empty string or #N/A are common alternatives."
+              "NumCols beyond the file. Defaults to the empty string in a worksheet formula, Empty from VBA; " & _
+              "#N/A is a common alternative."
 19        ArgDescs(17) = "ASCII, ANSI, UTF-8 or UTF-16. Usually best omitted: UTF-8 and UTF-16 files are recognised by " & _
               "their byte order mark, and other files are read as ANSI."
 20        ArgDescs(18) = "The decimal point used in the file's numbers, such as a comma in 3,14. Defaults to the Windows " & _

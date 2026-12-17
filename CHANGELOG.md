@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **In a worksheet formula, `CSVRead`'s `ShowMissingsAs` now defaults to an empty string instead of Empty.** Empty fields, and the padding added to short lines, used to show as 0, and functions such as `AVERAGE` counted them: for a spilled column holding 1, a missing value and 3, `=AVERAGE(A1#)` gave 1.33 rather than 2. They now show as empty cells, which `AVERAGE`, `SUM` and `COUNT` ignore. A blank cell given as `ShowMissingsAs` also means the empty string. This applies to both the add-in and the VBA module. Called from VBA, the default is still Empty. Formulas that do arithmetic on a missing value, such as `=B2+1`, now give `#VALUE!` there; to get the old results, give `ShowMissingsAs` as 0.
+
 ## [v1.0.1] - 2026-12-16
 
 ### Changed

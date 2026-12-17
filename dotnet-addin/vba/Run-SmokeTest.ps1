@@ -54,6 +54,8 @@ Private Function Checks(o As Object) As String
     s = s & vbLf & "write|" & Replace(r, vbLf, "\n")
     r = o.CSVWrite(1, , , , , """x")
     s = s & vbLf & "error|" & r
+    r = o.CSVRead("a,,b")
+    s = s & vbLf & "missing|" & Describe(r)
     Checks = s
 End Function
 
@@ -72,6 +74,8 @@ Public Function SmokeEarly() As String
     s = s & vbLf & "write|" & Replace(r, vbLf, "\n")
     r = o.CSVWrite(1, Delimiter:="""x")
     s = s & vbLf & "error|" & r
+    r = o.CSVRead("a,,b")
+    s = s & vbLf & "missing|" & Describe(r)
     SmokeEarly = s
 End Function
 '@
@@ -125,6 +129,20 @@ try {
     Check "worksheet: an argument of the wrong type gives an error naming it" ($ws.Range("A7").Value2 -eq "#CSVRead: FileName must be a string, but is #DIV/0!!") $ws.Range("A7").Text
     $ws.Range("A8").Formula2 = "=CSVWrite_DNA(1.5)&CSVRead_DNA(""x"")"
     Check "worksheet: the hidden aliases CSVWrite_DNA and CSVRead_DNA" ($ws.Range("A8").Value2 -eq "1.5`nx") $ws.Range("A8").Value2
+    # ShowMissingsAs defaults to "" on the worksheet (Empty would spill as 0 and count in AVERAGE),
+    # also when given as a blank cell (Z1); an explicit value still applies. Arg 16 = 15 commas.
+    $ws.Range("A9").Formula2 = "=ISTEXT(INDEX(CSVRead(""a,,b""),1,2))"
+    Check "worksheet: a missing field is """" when ShowMissingsAs is omitted" ($ws.Range("A9").Value2 -eq $true) $ws.Range("A9").Text
+    # (AVERAGE of the array itself skips Empty; of the spilled cells, an Empty spilled as 0 counts.)
+    $ws.Range("A15").Formula2 = "=CSVRead(""1,,3"",TRUE)"
+    $ws.Range("A10").Formula2 = "=AVERAGE(A15#)"
+    Check "worksheet: AVERAGE of the spilled cells ignores missing fields" ($ws.Range("A10").Value2 -eq 2) $ws.Range("A10").Text
+    $ws.Range("A11").Formula2 = "=ISTEXT(INDEX(CSVRead(""a,,b"",,,,,,,,,,,,,,,Z1),1,2))"
+    Check "worksheet: a missing field is """" when ShowMissingsAs is a blank cell" ($ws.Range("A11").Value2 -eq $true) $ws.Range("A11").Text
+    $ws.Range("A12").Formula2 = "=LET(x,INDEX(CSVRead(""a,b""&CHAR(10)&""c""),2,2),AND(ISTEXT(x),x=""""))"
+    Check "worksheet: short lines are padded with """"" ($ws.Range("A12").Value2 -eq $true) $ws.Range("A12").Text
+    $ws.Range("A13").Formula2 = "=INDEX(CSVRead(""a,,b"",,,,,,,,,,,,,,,0),1,2)"
+    Check "worksheet: an explicit ShowMissingsAs still applies" ($ws.Range("A13").Value2 -is [double] -and $ws.Range("A13").Value2 -eq 0) $ws.Range("A13").Text
 
     # --- VBA path, late- and early-bound.
     $project = $wb.VBProject
@@ -145,6 +163,7 @@ try {
         Check "VBA ${binding}: HeaderRow returned ByRef" ($r["headerrow"] -eq "(1 To 1, 1 To 2) String:a String:b") $r["headerrow"]
         Check "VBA ${binding}: CSVWrite of a 1-D array" ($r["write"] -eq '1\n"x"\nTrue\n') $r["write"]
         Check "VBA ${binding}: error string" ($r["error"] -eq "#CSVWrite: Delimiter cannot start with a double quote, line feed or carriage return!") $r["error"]
+        Check "VBA ${binding}: a missing field is Empty when ShowMissingsAs is omitted" ($r["missing"] -eq "(1 To 1, 1 To 3) String:a Empty: String:b") $r["missing"]
     }
 
     Invoke-WhenExcelReady { $wb.Close($false) }

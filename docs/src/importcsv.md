@@ -16,7 +16,7 @@ In 2026 Excel added `IMPORTCSV`, its own function for reading a CSV file into a 
 | Dates | In the format given by `DateFormat`, or ISO 8601. | In the formats of Windows' regional settings: `31/01/2024` became a date and `01/31/2024` stayed text. ISO 8601 dates, with or without a time, were read too. |
 | Excel errors in the file, such as `#N/A` | Returned as error values if you ask (`ConvertTypes` `E`). | Left as text. |
 | Booleans | `TrueStrings` and `FalseStrings` say what counts as `TRUE` and `FALSE`. | `TRUE` and `true` (and `FALSE` and `false`) only. |
-| Missing values | Empty fields, and strings given as `MissingStrings`, are returned as `ShowMissingsAs`: empty by default, or perhaps `""` or `#N/A`. | Empty fields, and the padding for short lines, are empty strings (`""`). |
+| Missing values | Empty fields, and strings given as `MissingStrings`, are returned as `ShowMissingsAs`: in a formula, an empty string (`""`) by default, or perhaps `#N/A`. | Empty fields, and the padding for short lines, are empty strings (`""`). |
 | Lines longer than the first | Returned in full; the result is as wide as the longest line. | The extra fields are lost: they become a single `#VALUE!` in the column after the first line's last. |
 | Rows | `SkipToRow`, `NumRows`, plus `HeaderRowNum`, `Comment` and `IgnoreEmptyLines`. | `skip_rows` and `take_rows`, which can also count from the end of the file. |
 | Columns | `SkipToCol` and `NumCols`, by number or by header. | All columns. |
