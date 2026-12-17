@@ -8,3 +8,6 @@ dotnet-addin/**/obj/
 /docs/Manifest.toml
 /docs/src/assets/images/
 /docs/src/changelog.md
+
+# Inno Setup build output (dotnet-addin/installer/CSVReadWrite.iss)
+dotnet-addin/installer/Output/

@@ -25,3 +25,28 @@ jobs:
       - name: Run the test harness
         working-directory: dotnet-addin
         run: dotnet run --project CSVReadWrite.AddIn.TestHarness
+      # The setup program users download is built by New-ReleaseSetup.ps1 with Inno Setup 6.7.3,
+      # pinned here by its download's SHA-256. Build it as a release would, so that a broken
+      # installer script shows here, and print its hash, which for a release commit must match
+      # the release notes (the build is reproducible: see docs/src/security.md).
+      - name: Install Inno Setup 6.7.3
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP "innosetup-6.7.3.exe"
+          Invoke-WebRequest -UseBasicParsing -OutFile $exe https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          if ($hash -ne "9C73C3BAE7ED48D44112A0F48E66742C00090BDB5BEF71D9D3C056C66E97B732") { throw "Unexpected Inno Setup download: $hash" }
+          $dir = Join-Path $env:RUNNER_TEMP "InnoSetup"
+          Start-Process -FilePath $exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/DIR=$dir" -Wait
+          if (-not (Test-Path (Join-Path $dir "ISCC.exe"))) { throw "Inno Setup did not install" }
+      - name: Build the setup program
+        shell: pwsh
+        working-directory: dotnet-addin
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP "setup"
+          ./New-ReleaseSetup.ps1 -OutFolder $out -Iscc (Join-Path $env:RUNNER_TEMP "InnoSetup\ISCC.exe")
+          if (-not (Get-ChildItem $out -Filter "CSVReadWrite-Setup-*.exe")) { throw "No setup program was built" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: CSVReadWrite-Setup
+          path: ${{ runner.temp }}/setup/CSVReadWrite-Setup-*.exe

@@ -1,4 +1,7 @@
-# Installer for the CSVReadWrite Excel add-in (C#/Excel-DNA port of modCSVReadWrite.bas).
+# Development installer for the CSVReadWrite Excel add-in (C#/Excel-DNA port of modCSVReadWrite.bas):
+# installs the build in ..\dist. Users install with the setup program that releases offer, made
+# from CSVReadWrite.iss (see ..\New-ReleaseSetup.ps1), which installs the same way. Either one
+# replaces an install made by the other.
 #
 # Per-user, needs no admin rights:
 #   - copies the add-in to %APPDATA%\Microsoft\AddIns\CSVReadWrite,
@@ -11,8 +14,7 @@
 # Non-interactive: all status goes to the output stream; a failure prints an error message and
 # exits non-zero. Targets Windows PowerShell 5.1.
 #
-# Usage: powershell -ExecutionPolicy Bypass -File Install.ps1 [-Uninstall]
-# or, in a release zip, double-click Install.cmd. Excel must be closed.
+# Usage: powershell -ExecutionPolicy Bypass -File Install.ps1 [-Uninstall]. Excel must be closed.
 #
 # The installed files are unblocked (see Copy-RequiredFile), so that Excel loads the add-in
 # even if the files were downloaded with a browser.
@@ -38,6 +40,8 @@ $ErrorActionPreference = "Stop"
 
 $ProductName = "CSVReadWrite"
 $UninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CSVReadWrite"
+# The Settings > Apps entry of an install made by the setup program: its AppId (CSVReadWrite.iss) + "_is1".
+$SetupUninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{3F6D2A8E-5C41-4B7E-9A0D-8E2B7C1F4A63}_is1"
 
 # These must match the [Guid] and [ProgId] attributes in ..\CSVReadWrite.AddIn\src\ComServer.cs
 # and AssemblyInfo.cs. Update both places together.
@@ -64,12 +68,8 @@ trap {
     exit 1
 }
 
-# The add-in's files: beside this script in a release zip (see ..\New-ReleaseZip.ps1), or in
-# ..\dist, the committed copy of the Release build (see ..\Update-Dist.ps1), in the repository.
-$SourceFolder = $PSScriptRoot
-if (-not (Test-Path -Path (Join-Path $SourceFolder "CSVReadWrite.AddIn64-packed.xll") -PathType Leaf)) {
-    $SourceFolder = Join-Path $PSScriptRoot "..\dist"
-}
+# The add-in's files: ..\dist, the committed copy of the Release build (see ..\Update-Dist.ps1).
+$SourceFolder = Join-Path $PSScriptRoot "..\dist"
 if ($XllSourcePath -eq "") { $XllSourcePath = Join-Path $SourceFolder "CSVReadWrite.AddIn64-packed.xll" }
 if ($DllSourcePath -eq "") { $DllSourcePath = Join-Path $SourceFolder "CSVReadWrite.AddIn.dll" }
 if ($TlbSourcePath -eq "") { $TlbSourcePath = Join-Path $SourceFolder "CSVReadWrite.AddIn.tlb" }
@@ -255,10 +255,27 @@ function Register-Uninstaller {
     Set-ItemProperty -Path $UninstallKey -Name "NoRepair" -Value 1 -Type DWord
 }
 
+# Removes an install made by the setup program, by running its uninstaller silently (it returns
+# when it has finished). Call it before anything starts Excel: the uninstaller won't run while
+# EXCEL.EXE is running, and an Excel started by automation can linger after Quit.
+function Remove-SetupInstall {
+    if (-not (Test-Path -Path $SetupUninstallKey)) { return }
+    $uninstaller = (Get-ItemProperty -Path $SetupUninstallKey).UninstallString.Trim('"')
+    if (-not (Test-Path -Path $uninstaller -PathType Leaf)) {
+        throw "CSVReadWrite was installed by the setup program, but its uninstaller is missing ($uninstaller). Remove the registry key $SetupUninstallKey and try again."
+    }
+    Write-Output "Uninstalling the copy installed by the setup program..."
+    $process = Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+    if ($process.ExitCode -ne 0 -or (Test-Path -Path $SetupUninstallKey)) {
+        throw "The setup program's uninstaller failed (exit code $($process.ExitCode)). Uninstall CSVReadWrite from Settings > Apps, then try again."
+    }
+}
+
 # Undoes an install: the auto-load entry (for every Office version, so Excel needn't be started
 # to ask its version), the COM and type library registrations, the Settings > Apps entry and
 # the install folder.
 function Invoke-Uninstall {
+    Remove-SetupInstall
     $officeKey = "HKCU:\Software\Microsoft\Office"
     if (Test-Path -Path $officeKey) {
         foreach ($version in Get-ChildItem -Path $officeKey) {
@@ -321,7 +338,7 @@ if ($Uninstall) {
 # copy the add-in's files onto themselves.
 if ((Test-Path -Path $DestFolder) -and (Test-Path -Path $XllSourcePath) -and
     (Resolve-Path (Split-Path $XllSourcePath)).Path.TrimEnd('\') -eq (Resolve-Path $DestFolder).Path.TrimEnd('\')) {
-    throw "This is the copy of the installer in the install folder, which can only uninstall. To install, run the installer from the folder you downloaded."
+    throw "This is the copy of the installer in the install folder, which can only uninstall. To install, run dotnet-addin\installer\Install.ps1 in the repository."
 }
 
 $machineType = Get-ExcelMachineType
@@ -331,6 +348,8 @@ if ($machineType -eq 0x014C) {
 if ($null -eq $machineType) {
     Write-Output "Could not locate EXCEL.EXE to check whether Excel is 64-bit - continuing (CSVReadWrite requires 64-bit Excel)."
 }
+
+Remove-SetupInstall
 
 Write-Output "Detecting Office version..."
 $officeVersion = Get-OfficeVersion

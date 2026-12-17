@@ -1,5 +1,5 @@
-# VBA-CSV
-Fast and convenient CSV reading and writing for Excel spreadsheets and VBA, inspired by R's [fread](https://www.rdocumentation.org/packages/data.table/versions/1.14.0/topics/fread), and [Julia](https://julialang.org/)'s [CSV.jl](https://csv.juliadata.org/stable/).
+# CSVReadWrite
+Fast and convenient CSV reading and writing for Excel spreadsheets and VBA, inspired by R's [fread](https://www.rdocumentation.org/packages/data.table/versions/1.14.0/topics/fread), and [Julia](https://julialang.org/)'s [CSV.jl](https://csv.juliadata.org/stable/). CSVReadWrite was previously called VBA-CSV.
 
 The code, issues and releases are on [GitHub](https://github.com/PGS62/VBA-CSV).
 

@@ -41,7 +41,7 @@ The harness tests the core without Excel. `Run-SmokeTest.ps1` needs the add-in i
 runs in its own hidden Excel and checks the installed add-in from a worksheet and from VBA. It
 also needs Trust Center > Macro Settings > "Trust access to the VBA project object model".
 
-## Install
+## Install (development)
 
 Close Excel, then run:
 
@@ -49,20 +49,22 @@ Close Excel, then run:
 powershell -ExecutionPolicy Bypass -File installer\Install.ps1
 ```
 
-The install is per-user and needs no admin rights. Uninstall with `-Uninstall`, or from
-Windows' Settings > Apps. The add-in needs 64-bit Excel.
+This installs the build in `dist\`, per-user, with no admin rights. Uninstall with `-Uninstall`,
+or from Windows' Settings > Apps. The add-in needs 64-bit Excel. It replaces an install made by
+the setup program, and vice versa.
 
 ## Release
 
-After a Release build with `dist\` committed, make the zip that users download and the hashes
-for the release notes:
+Users install with a setup program, made with Inno Setup from `installer\CSVReadWrite.iss`.
+After a Release build with `dist\` committed, make it and the hashes for the release notes:
 
 ```
-powershell -ExecutionPolicy Bypass -File New-ReleaseZip.ps1
+powershell -ExecutionPolicy Bypass -File New-ReleaseSetup.ps1
 ```
 
-It writes `CSVReadWrite-<version>.zip` to your Downloads folder, named from
+It needs Inno Setup 6.7.3 (`winget install JRSoftware.InnoSetup --scope user`). It writes
+`CSVReadWrite-Setup-<version>.exe` to your Downloads folder, named from
 `AssemblyInformationalVersion` in `src\AssemblyInfo.cs`, and prints the SHA-256 block to paste
-into the release notes. The zip holds `Install.cmd`, `Install.ps1`, the three files from
-`dist\` and the licence; `Install.ps1` finds the add-in files beside itself. Users' instructions
-are on the documentation site's pages Installing the C# add-in and Security.
+into the release notes. The installed files are dated with the release commit's date, so the
+setup program is reproducible: the same commit and Inno Setup version give the same file.
+Users' instructions are on the documentation site's pages Installing the C# add-in and Security.

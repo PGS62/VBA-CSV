@@ -1,4 +1,4 @@
-# Builds the documentation site. VBA-CSV is not a Julia package: Documenter.jl just turns the
+# Builds the documentation site. CSVReadWrite is not a Julia package: Documenter.jl just turns the
 # Markdown pages in docs/src into HTML. From the repository root:
 #
 #     julia --project=docs -e "using Pkg; Pkg.instantiate()"    (once)
@@ -27,7 +27,7 @@ changelog = replace(changelog, r"\]\((?!https?:|#)([^)]+)\)" => s"](https://gith
 write(joinpath(SRC, "changelog.md"), changelog)
 
 makedocs(;
-    sitename = "VBA-CSV",
+    sitename = "CSVReadWrite",
     authors = "Philip Swannell",
     format = Documenter.HTML(;
         prettyurls = get(ENV, "CI", "false") == "true",

@@ -2,7 +2,7 @@
 
 The VBA module, `modCSVReadWrite.bas`, is imported into a workbook or add-in of your own. It works
 in 64-bit and 32-bit Excel, and in Word and PowerPoint, and needs no installing, so it is the one
-to use if you can't install add-ins. It is the version that VBA-CSV offered up to v0.33. In 64-bit
+to use if you can't install add-ins. It is the version that this project, then called VBA-CSV, offered up to v0.33. In 64-bit
 Excel, the [C# add-in](install-addin.md) is faster, and you install it once for all your
 workbooks.
 
