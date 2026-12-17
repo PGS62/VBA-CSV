@@ -442,7 +442,7 @@ End Function
 ' Purpose    : The VBA function CSVRead under a name the add-in doesn't register, for test formulas on worksheets
 '              (see CSVReadFormulaName). A call from VBA always reaches this project's own CSVRead.
 ' -----------------------------------------------------------------------------------------------------------------------
-Public Function CSVRead_VBA(ByVal FileName As Variant, Optional ByVal ConvertTypes As Variant = False, _
+Public Function CSVRead_VBA(Optional ByVal FileName As Variant, Optional ByVal ConvertTypes As Variant = False, _
           Optional ByVal Delimiter As Variant, Optional ByVal IgnoreRepeated As Variant = False, _
           Optional ByVal DateFormat As Variant = "Y-M-D", Optional ByVal Comment As Variant = "", _
           Optional ByVal IgnoreEmptyLines As Variant = False, Optional ByVal HeaderRowNum As Variant = 0, _
@@ -462,7 +462,7 @@ End Function
 ' Purpose    : The VBA function CSVWrite under a name the add-in doesn't register, for test formulas on worksheets
 '              (see CSVReadFormulaName).
 ' -----------------------------------------------------------------------------------------------------------------------
-Public Function CSVWrite_VBA(ByVal Data As Variant, Optional ByVal FileName As Variant = "", _
+Public Function CSVWrite_VBA(Optional ByVal Data As Variant, Optional ByVal FileName As Variant = "", _
           Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As Variant = "YYYY-MM-DD", _
           Optional ByVal DateTimeFormat As Variant = "ISO", Optional ByVal Delimiter As Variant = "", _
           Optional ByVal Encoding As Variant = "ANSI", Optional ByVal EOL As Variant = "", _

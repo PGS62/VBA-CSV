@@ -2,13 +2,13 @@
 Writes `Data` to a CSV file, overwriting any existing file, and returns `FileName`; or, if `FileName` is omitted, returns `Data` as CSV text. If it fails, returns an error string starting with `#` and ending with `!`.
 
 ```
-CSVWrite(Data, [FileName], [QuoteAllStrings], [DateFormat], [DateTimeFormat], [Delimiter],
+CSVWrite([Data], [FileName], [QuoteAllStrings], [DateFormat], [DateTimeFormat], [Delimiter],
          [Encoding], [EOL], [TrueString], [FalseString])
 ```
 
 |Argument|Description|
 |:-------|:----------|
-|`Data`|The data to write: an array, a range or a single value. Elements may be strings, numbers, dates, Booleans, Empty, Excel errors or Null (written as `NULL`). Errors are written with their English names, such as `#N/A`. A one-dimensional array is written as a single column.|
+|`Data`|The data to write: an array, a range or a single value. Elements may be strings, numbers, dates, Booleans, Empty, Excel errors or Null (written as `NULL`). Errors are written with their English names, such as `#N/A`. A one-dimensional array is written as a single column. Call `CSVWrite` with no arguments to see which version you have (the add-in or the VBA module, and its version number) and the address of this documentation.|
 |`FileName`|The full name of the file to write, including the path. Any existing file is overwritten. If omitted, `CSVWrite` returns the CSV text instead of writing a file.|
 |`QuoteAllStrings`|How strings are quoted. Other values (numbers, dates, Booleans and errors) are never quoted.<br/>1) `TRUE` (the default): every string is quoted.<br/>2) `FALSE`: only strings containing `Delimiter`, a double quote, a line feed or a carriage return are quoted.<br/>3) `"Raw"`: no string is quoted, and double quotes are not doubled, so the file may not be valid CSV.<br/><br/>With `TRUE` or `FALSE`, double quotes within strings are doubled.|
 |`DateFormat`|The format for dates without a time, as a VBA `Format` string. Defaults to `yyyy-mm-dd`, which `ISO` also means. Dates with a time use `DateTimeFormat`.|
@@ -22,7 +22,7 @@ CSVWrite(Data, [FileName], [QuoteAllStrings], [DateFormat], [DateTimeFormat], [D
 ## Declaration in VBA
 
 ```vba
-Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As Variant = "", _
+Public Function CSVWrite(Optional ByVal Data As Variant, Optional ByVal FileName As Variant = "", _
           Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As Variant = "YYYY-MM-DD", _
           Optional ByVal DateTimeFormat As Variant = "ISO", Optional ByVal Delimiter As Variant = "", _
           Optional ByVal Encoding As Variant = "ANSI", Optional ByVal EOL As Variant = "", _

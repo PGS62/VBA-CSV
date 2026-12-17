@@ -1,8 +1,9 @@
 ﻿,"Audit",,,,
 ,,,,,
-,"All 36 rows shown.",,,,
+,"All 37 rows shown.",,,,
 ,"Dbl-click","Double-click","Dbl-click","Double-click","Double-click to filter"
 ,"Version","Date","Time","Author","Comment"
+,37,2026-12-17,0.478831018517667,"Philip Swannell","When the first argument is omitted, both CSVRead and CSVWrite return the version info and help URL."
 ,36,2026-12-17,0.393101851848769,"Philip Swannell","Changed defaults for ShowMissingsAs."
 ,35,2026-12-16,0.505613425928459,"Philip Swannell","Changes to method MarkdownHelp such that the generated signature has syntax as for a worksheet function, with VBA method signature given later. Claude did all this."
 ,34,2026-12-15,0.609085648145992,"Philip Swannell","Tweak to method CreateIntellisenseWorkbook."

@@ -9254,6 +9254,117 @@ ErrHandler:
     ReThrow "Test333", Err
 End Sub
 
+'The line that CSVRead() and CSVWrite() return when called with no arguments, as a Like pattern, for the
+'implementation being tested: "CSVReadWrite <version> (VBA module). Documentation: <address>", or
+'"(C# add-in)" for the add-in.
+Private Function VersionPattern() As String
+    VersionPattern = "CSVReadWrite #.#.#* (" & IIf(g_Implementation = impl_COM, "C[#] add-in", "VBA module") & _
+        "). Documentation: https://pgs62.github.io/VBA-CSV/stable/"
+End Function
+
+'A cell's value for test messages: "Empty", "Error 2015" or the text with line feeds shown as <LF>.
+Private Function CellText(v As Variant) As String
+    If IsError(v) Then
+        CellText = CStr(v)
+    ElseIf IsEmpty(v) Then
+        CellText = "Empty"
+    Else
+        CellText = Replace(CStr(v), vbLf, "<LF>")
+    End If
+End Function
+
+'From a worksheet formula (see CSVReadFormulaName), CSVRead() and CSVWrite() with no arguments return a line
+'giving the version, which implementation it is, and the documentation's address.
+Public Sub Test334(Folder As String)
+    Dim Observed As String
+    Dim Expected As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    Debug.Print "Running test 334"
+    shHiddenSheet.Unprotect
+    shHiddenSheet.UsedRange.Clear
+    shHiddenSheet.Range("A1").Formula2 = "=" & CSVReadFormulaName() & "()"
+    shHiddenSheet.Range("A2").Formula2 = "=" & CSVWriteFormulaName() & "()"
+    shHiddenSheet.Calculate
+    Observed = "CSVRead() " & CellText(shHiddenSheet.Range("A1").Value2) & " | CSVWrite() " & _
+        CellText(shHiddenSheet.Range("A2").Value2)
+    Expected = "CSVRead() " & VersionPattern() & " | CSVWrite() " & VersionPattern()
+    TestRes = Observed Like Expected
+    If Not TestRes Then WhatDiffers = "Test 334 CSVRead() and CSVWrite() in a formula FAILED, expected '" & _
+        Expected & "' (a Like pattern) but observed '" & Observed & "'"
+    AccumulateResults TestRes, WhatDiffers
+    shHiddenSheet.UsedRange.Clear
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test334", Err
+End Sub
+
+'From a worksheet formula, a blank cell or "" as FileName or Data is not the same as omitting it: CSVRead returns
+'"", and CSVWrite writes Empty or "" as usual (a regression guard for Test334's change).
+Public Sub Test335(Folder As String)
+    Dim Observed As String
+    Dim Expected As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    Debug.Print "Running test 335"
+    shHiddenSheet.Unprotect
+    shHiddenSheet.UsedRange.Clear
+    shHiddenSheet.Range("A1").Formula2 = "=" & CSVReadFormulaName() & "(Z1)"
+    shHiddenSheet.Range("A2").Formula2 = "=" & CSVReadFormulaName() & "("""")"
+    shHiddenSheet.Range("A3").Formula2 = "=" & CSVWriteFormulaName() & "(Z1)"
+    shHiddenSheet.Range("A4").Formula2 = "=" & CSVWriteFormulaName() & "("""")"
+    shHiddenSheet.Calculate
+    Observed = "CSVRead(blank) [" & CellText(shHiddenSheet.Range("A1").Value2) & _
+        "] CSVRead("""") [" & CellText(shHiddenSheet.Range("A2").Value2) & _
+        "] CSVWrite(blank) [" & CellText(shHiddenSheet.Range("A3").Value2) & _
+        "] CSVWrite("""") [" & CellText(shHiddenSheet.Range("A4").Value2) & "]"
+    Expected = "CSVRead(blank) [] CSVRead("""") [] CSVWrite(blank) [<LF>] CSVWrite("""") [""""<LF>]"
+    TestRes = (Observed = Expected)
+    If Not TestRes Then WhatDiffers = "Test 335 blank and empty-string arguments in a formula FAILED, expected '" & _
+        Expected & "' but observed '" & Observed & "'"
+    AccumulateResults TestRes, WhatDiffers
+    shHiddenSheet.UsedRange.Clear
+
+    Exit Sub
+ErrHandler:
+    ReThrow "Test335", Err
+End Sub
+
+'From VBA: the VBA module's CSVRead() and CSVWrite() with no arguments return the same line as in a formula;
+'the add-in's COM class gives it as its Version property.
+Public Sub Test336(Folder As String)
+    Dim Observed As String
+    Dim Expected As String
+    Dim TestRes As Boolean
+    Dim WhatDiffers As String
+
+    On Error GoTo ErrHandler
+    Debug.Print "Running test 336"
+    Expected = VersionPattern()
+    If g_Implementation = impl_COM Then
+        Observed = CreateObject("CSVReadWrite.ComServer").Version
+        TestRes = Observed Like Expected
+    Else
+        'Run, rather than a direct call, so that this compiles while FileName and Data are not optional.
+        Observed = "CSVRead() " & CellText(Application.Run("'" & ThisWorkbook.Name & "'!modCSVReadWrite.CSVRead")) & _
+            " | CSVWrite() " & CellText(Application.Run("'" & ThisWorkbook.Name & "'!modCSVReadWrite.CSVWrite"))
+        Expected = "CSVRead() " & Expected & " | CSVWrite() " & Expected
+        TestRes = Observed Like Expected
+    End If
+    If Not TestRes Then WhatDiffers = "Test 336 version from VBA FAILED, expected '" & Expected & _
+        "' (a Like pattern) but observed '" & Observed & "'"
+    AccumulateResults TestRes, WhatDiffers
+
+    Exit Sub
+ErrHandler:
+    AccumulateResults False, "Test 336 version from VBA FAILED with error " & Err.Number & ": " & Err.Description
+End Sub
+
 'For Test332 and Test333: the spilled result of the formula in Anchor, as "(rows x cols)" and then each cell's
 'TypeName:Value2, or the formula's value if it doesn't spill (such as an error string).
 Private Function DescribeSpill(Anchor As Range) As String

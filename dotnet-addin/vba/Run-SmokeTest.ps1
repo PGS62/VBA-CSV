@@ -25,6 +25,9 @@ if (-not (Test-Path $installedDll) -or
     throw "The installed CSVReadWrite.AddIn.dll differs from dotnet-addin\dist. Close Excel and run dotnet-addin\installer\Install.ps1, then re-run."
 }
 
+# What CSVRead() and CSVWrite() (no arguments) and the COM class's Version give.
+$versionLine = "CSVReadWrite $((Get-Item $installedDll).VersionInfo.ProductVersion) (C# add-in). Documentation: https://pgs62.github.io/VBA-CSV/stable/"
+
 # Each function returns one line per check: "name|observed", checked below.
 $vba = @'
 Option Explicit
@@ -56,6 +59,7 @@ Private Function Checks(o As Object) As String
     s = s & vbLf & "error|" & r
     r = o.CSVRead("a,,b")
     s = s & vbLf & "missing|" & Describe(r)
+    s = s & vbLf & "version|" & o.Version
     Checks = s
 End Function
 
@@ -76,6 +80,7 @@ Public Function SmokeEarly() As String
     s = s & vbLf & "error|" & r
     r = o.CSVRead("a,,b")
     s = s & vbLf & "missing|" & Describe(r)
+    s = s & vbLf & "version|" & o.Version
     SmokeEarly = s
 End Function
 '@
@@ -142,6 +147,13 @@ try {
     $ws.Range("A12").Formula2 = "=LET(x,INDEX(CSVRead(""a,b""&CHAR(10)&""c""),2,2),AND(ISTEXT(x),x=""""))"
     Check "worksheet: short lines are padded with """"" ($ws.Range("A12").Value2 -eq $true) $ws.Range("A12").Text
     $ws.Range("A13").Formula2 = "=INDEX(CSVRead(""a,,b"",,,,,,,,,,,,,,,0),1,2)"
+    # With no arguments, CSVRead and CSVWrite return the version line; a blank cell isn't "no arguments".
+    $ws.Range("A16").Formula2 = "=CSVRead()"
+    Check "worksheet: CSVRead() gives the version" ($ws.Range("A16").Value2 -ceq $versionLine) $ws.Range("A16").Text
+    $ws.Range("A17").Formula2 = "=CSVWrite()"
+    Check "worksheet: CSVWrite() gives the version" ($ws.Range("A17").Value2 -ceq $versionLine) $ws.Range("A17").Text
+    $ws.Range("A18").Formula2 = "=CSVRead(Z1)"
+    Check "worksheet: CSVRead of a blank cell is still """"" ($ws.Range("A18").Value2 -ceq "") $ws.Range("A18").Text
     Check "worksheet: an explicit ShowMissingsAs still applies" ($ws.Range("A13").Value2 -is [double] -and $ws.Range("A13").Value2 -eq 0) $ws.Range("A13").Text
 
     # --- VBA path, late- and early-bound.
@@ -163,6 +175,7 @@ try {
         Check "VBA ${binding}: HeaderRow returned ByRef" ($r["headerrow"] -eq "(1 To 1, 1 To 2) String:a String:b") $r["headerrow"]
         Check "VBA ${binding}: CSVWrite of a 1-D array" ($r["write"] -eq '1\n"x"\nTrue\n') $r["write"]
         Check "VBA ${binding}: error string" ($r["error"] -eq "#CSVWrite: Delimiter cannot start with a double quote, line feed or carriage return!") $r["error"]
+        Check "VBA ${binding}: Version" ($r["version"] -ceq $versionLine) $r["version"]
         Check "VBA ${binding}: a missing field is Empty when ShowMissingsAs is omitted" ($r["missing"] -eq "(1 To 1, 1 To 3) String:a Empty: String:b") $r["missing"]
     }
 

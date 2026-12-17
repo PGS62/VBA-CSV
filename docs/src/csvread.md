@@ -2,7 +2,7 @@
 Returns the contents of a CSV file, a file at a URL, or a string of CSV text, as an array.
 
 ```
-CSVRead(FileName, [ConvertTypes], [Delimiter], [IgnoreRepeated], [DateFormat], [Comment],
+CSVRead([FileName], [ConvertTypes], [Delimiter], [IgnoreRepeated], [DateFormat], [Comment],
         [IgnoreEmptyLines], [HeaderRowNum], [SkipToRow], [SkipToCol], [NumRows], [NumCols],
         [TrueStrings], [FalseStrings], [MissingStrings], [ShowMissingsAs], [Encoding],
         [DecimalSeparator], [HeaderRow])
@@ -10,7 +10,7 @@ CSVRead(FileName, [ConvertTypes], [Delimiter], [IgnoreRepeated], [DateFormat], [
 
 |Argument|Description|
 |:-------|:----------|
-|`FileName`|The full name of the file, including the path; or the URL of a file (`http://` or `https://`); or a string of CSV text.|
+|`FileName`|The full name of the file, including the path; or the URL of a file (`http://` or `https://`); or a string of CSV text. Call `CSVRead` with no arguments to see which version you have (the add-in or the VBA module, and its version number) and the address of this documentation.|
 |`ConvertTypes`|Which fields to convert from strings to numbers, dates, Booleans or errors. Give a string of letters from `NDBETQK`, in any order:<br/>1) `N` numbers, returned as Doubles.<br/>2) `D` dates that match `DateFormat`, returned as Dates.<br/>3) `B` fields that match `TrueStrings` or `FalseStrings`, returned as Booleans.<br/>4) `E` Excel errors, such as `#N/A` and `#VALUE!`, returned as error values.<br/>5) `T` leading and trailing spaces trimmed (spaces inside quotes are kept).<br/>6) `Q` quoted fields converted too (otherwise only unquoted fields are). Needs at least one of `NDBE`.<br/>7) `K` quoted fields returned with their quotes. Cannot be combined with `Q`.<br/><br/>`TRUE` means `NDB`; `FALSE` (the default) means no conversion.<br/><br/>To convert columns differently, give an array or range with two columns (or two rows): columns on the left (or top) and letters on the right (or bottom). Identify each column by number, by header (this needs `HeaderRowNum`), or as 0 for all other columns. From VBA, an array of pairs also works: `Array(Array(0,"N"),Array(3,""),Array("Phone",""))` converts numbers in every column except column 3 and the column headed "Phone".|
 |`Delimiter`|The string that separates fields. It may have several characters, but cannot start with a double quote, line feed or carriage return.<br/><br/>If omitted, the delimiter is the first comma, tab, semicolon, colon or pipe found outside quotes in the first 10,000 characters, skipping the `DecimalSeparator` and any colons in a date-with-time first field. If there is none, it is comma, or semicolon if `DecimalSeparator` is a comma.<br/><br/>Enter `FALSE` to read the file as plain text, as a text editor shows it: one line per element, split at every line break, inside quotes or not.|
 |`IgnoreRepeated`|If `TRUE`, delimiters at the start or end of a line, or straight after another delimiter, are ignored. Useful for fixed-width files padded with delimiters. Defaults to `FALSE`.|
@@ -33,7 +33,7 @@ CSVRead(FileName, [ConvertTypes], [Delimiter], [IgnoreRepeated], [DateFormat], [
 ## Declaration in VBA
 
 ```vba
-Public Function CSVRead(ByVal FileName As Variant, Optional ByVal ConvertTypes As Variant = False, _
+Public Function CSVRead(Optional ByVal FileName As Variant, Optional ByVal ConvertTypes As Variant = False, _
           Optional ByVal Delimiter As Variant, Optional ByVal IgnoreRepeated As Variant = False, _
           Optional ByVal DateFormat As Variant = "Y-M-D", Optional ByVal Comment As Variant = "", _
           Optional ByVal IgnoreEmptyLines As Variant = False, Optional ByVal HeaderRowNum As Variant = 0, _

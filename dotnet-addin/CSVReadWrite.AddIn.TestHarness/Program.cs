@@ -106,6 +106,7 @@ namespace CSVReadWrite.AddIn.TestHarness
             BatchATests();
             Item18Tests();
             Item20Tests();
+            VersionTests();
             StreamBoundaryTests();
             NumberParserTests.Run(Check);
             DoubleToTextTests.Run(Check, 100000);
@@ -1135,6 +1136,28 @@ namespace CSVReadWrite.AddIn.TestHarness
                 ComServer.IsOmitted(unchecked((int)0x80020004)) && ComServer.IsOmitted(System.Reflection.Missing.Value) && !ComServer.IsOmitted(0), null);
         }
 
+        // CSVRead() and CSVWrite() with no arguments, in a worksheet formula, return a line giving
+        // the version and the documentation's address; from VBA, the COM class's Version method
+        // gives the same line. (The worksheet functions need Excel: the VBA suite's Test334 and
+        // Run-SmokeTest.ps1 test those.) The method is found by reflection, so that this
+        // compiles before it exists.
+        private static void VersionTests()
+        {
+            string version = ((System.Reflection.AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(
+                typeof(ComServer).Assembly, typeof(System.Reflection.AssemblyInformationalVersionAttribute))).InformationalVersion;
+            string expected = "CSVReadWrite " + version + " (C# add-in). Documentation: https://pgs62.github.io/VBA-CSV/stable/";
+            // A method, not a property: Update-Dist.ps1's type library copies methods only. VBA calls
+            // it in the same way, as CSV.Version.
+            var method = typeof(ICSVReadWriteComServer).GetMethod("Version", Type.EmptyTypes);
+            Check("Version: ICSVReadWriteComServer has a method Version()", method != null, null);
+            if (method == null) return;
+            var methods = typeof(ICSVReadWriteComServer).GetMethods();
+            Array.Sort(methods, (a, b) => a.MetadataToken.CompareTo(b.MetadataToken));
+            Check("Version: it is the last member of the COM interface, so the interface stays compatible",
+                methods[methods.Length - 1].Name == "Version", methods[methods.Length - 1].Name);
+            object observed = method.Invoke(new ComServer(), null);
+            Check("Version: ComServer.Version is '" + expected + "'", expected.Equals(observed), observed);
+        }
         // Failures say what was observed.
         private static void Check(string name, bool ok, object observed)
         {

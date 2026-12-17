@@ -1,5 +1,5 @@
 Attribute VB_Name = "modCSVReadWrite"
-' VBA-CSV
+' CSVReadWrite (formerly VBA-CSV)
 
 ' Copyright (C) 2025 - Philip Swannell
 ' License MIT (https://opensource.org/licenses/MIT)
@@ -47,6 +47,11 @@ End Enum
 Private Const m_ErrorStyle As Long = es_ReturnString
 
 Private Const m_LBound As Long = 1
+
+'This module's version, which CSVRead() and CSVWrite() return when called with no arguments (see VersionLine).
+'Update it at each release, with the version in the header above.
+Private Const m_Version As String = "1.0.1"
+Private Const m_DocumentationURL As String = "https://pgs62.github.io/VBA-CSV/stable/"
 
 'Set to True when debugging for more informative error description (i.e. with call stack).
 Private Const m_ErrorStringsEmbedCallStack As Boolean = False
@@ -114,7 +119,8 @@ End Type
 '             array.
 ' Arguments
 ' FileName  : The full name of the file, including the path; or the URL of a file (`http://` or `https://`);
-'             or a string of CSV text.
+'             or a string of CSV text. Call CSVRead with no arguments to see which version you have (the
+'             add-in or the VBA module, and its version number) and the address of this documentation.
 ' ConvertTypes: Which fields to convert from strings to numbers, dates, Booleans or errors. Give a string of
 '             letters from `NDBETQK`, in any order:
 '             1) `N` numbers, returned as Doubles.
@@ -211,7 +217,7 @@ End Type
 '             supports files with Windows, Unix and (old) Mac line endings. Files may also have mixed line
 '             endings.
 ' -----------------------------------------------------------------------------------------------------------------------
-Public Function CSVRead(ByVal FileName As Variant, Optional ByVal ConvertTypes As Variant = False, _
+Public Function CSVRead(Optional ByVal FileName As Variant, Optional ByVal ConvertTypes As Variant = False, _
           Optional ByVal Delimiter As Variant, Optional ByVal IgnoreRepeated As Variant = False, _
           Optional ByVal DateFormat As Variant = "Y-M-D", Optional ByVal Comment As Variant = "", _
           Optional ByVal IgnoreEmptyLines As Variant = False, Optional ByVal HeaderRowNum As Variant = 0, _
@@ -237,6 +243,12 @@ Attribute CSVRead.VB_ProcData.VB_Invoke_Func = " \n14"
           Dim lngSkipToRow As Long
           Dim lngNumRows As Long
           Dim strDecimalSeparator As String
+
+          'CSVRead() says which version this is. Only an omitted FileName: a blank cell gives "".
+          If IsOmitted(FileName) Then
+              CSVRead = VersionLine()
+              Exit Function
+          End If
 
 1         On Error GoTo ErrHandler
 2         strFileName = ArgToString(FileName, "FileName")
@@ -750,6 +762,24 @@ Private Function InferSourceType(FileName As String) As enmSourceType
 22        Exit Function
 ErrHandler:
 23        ReThrow "InferSourceType", Err
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : VersionLine
+' Purpose    : What CSVRead() and CSVWrite() return when called with no arguments: which version this is and where
+'              its documentation is. The C# add-in returns the same, with "(C# add-in)".
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function VersionLine() As String
+1         VersionLine = "CSVReadWrite " & m_Version & " (VBA module). Documentation: " & m_DocumentationURL
+End Function
+
+' -----------------------------------------------------------------------------------------------------------------------
+' Procedure  : IsOmitted
+' Purpose    : Whether an optional Variant argument was omitted. IsMissing alone is not enough: it is also True for an
+'              empty array, such as Array(), which CSVWrite writes as "".
+' -----------------------------------------------------------------------------------------------------------------------
+Private Function IsOmitted(Arg As Variant) As Boolean
+1         If IsMissing(Arg) Then IsOmitted = Not IsArray(Arg)
 End Function
 
 ' -----------------------------------------------------------------------------------------------------------------------
@@ -3341,6 +3371,8 @@ End Function
 ' Data      : The data to write: an array, a range or a single value. Elements may be strings, numbers,
 '             dates, Booleans, Empty, Excel errors or Null (written as `NULL`). Errors are written with
 '             their English names, such as `#N/A`. A one-dimensional array is written as a single column.
+'             Call CSVWrite with no arguments to see which version you have (the add-in or the VBA module,
+'             and its version number) and the address of this documentation.
 ' FileName  : The full name of the file to write, including the path. Any existing file is overwritten. If
 '             omitted, CSVWrite returns the CSV text instead of writing a file.
 ' QuoteAllStrings: How strings are quoted. Other values (numbers, dates, Booleans and errors) are never
@@ -3386,7 +3418,7 @@ End Function
 '             For discussion of the CSV format see
 '             https://tools.ietf.org/html/rfc4180#section-2
 ' -----------------------------------------------------------------------------------------------------------------------
-Public Function CSVWrite(ByVal Data As Variant, Optional ByVal FileName As Variant = "", _
+Public Function CSVWrite(Optional ByVal Data As Variant, Optional ByVal FileName As Variant = "", _
           Optional ByVal QuoteAllStrings As Variant = True, Optional ByVal DateFormat As Variant = "YYYY-MM-DD", _
           Optional ByVal DateTimeFormat As Variant = "ISO", Optional ByVal Delimiter As Variant = "", _
           Optional ByVal Encoding As Variant = "ANSI", Optional ByVal EOL As Variant = "", _
@@ -3404,6 +3436,12 @@ Attribute CSVWrite.VB_ProcData.VB_Invoke_Func = " \n14"
           Dim strEOL As String
           Dim strTrueString As String
           Dim strFalseString As String
+
+          'CSVWrite() says which version this is. Only an omitted Data: a blank cell is written.
+          If IsOmitted(Data) Then
+              CSVWrite = VersionLine()
+              Exit Function
+          End If
 
 1         On Error GoTo ErrHandler
 2         strFileName = ArgToString(FileName, "FileName")
@@ -5000,7 +5038,7 @@ Public Sub RegisterCSVRead()
 
 2         ReDim ArgDescs(1 To 19)
 3         ArgDescs(1) = "The full name of the file, including the path; or the URL of a file (http:// or https://); or a " & _
-              "string of CSV text."
+              "string of CSV text. If omitted, returns the version and the documentation's address."
 4         ArgDescs(2) = "Letters from NDBETQK: N numbers, D dates, B Booleans, E Excel errors, T trim spaces, Q convert " & _
               "quoted fields too, K keep quotes. TRUE = NDB; FALSE (the default) = none. Or an array pairing " & _
               "columns with letters."
@@ -5065,7 +5103,8 @@ Public Sub RegisterCSVWrite()
 
 2         ReDim ArgDescs(1 To 10)
 3         ArgDescs(1) = "An array, a range or a single value. Elements may be strings, numbers, dates, Booleans, Empty, " & _
-              "Excel errors or Null. A one-dimensional array is written as one column."
+              "Excel errors or Null. A one-dimensional array is written as one column. If omitted, returns the " & _
+              "version and the documentation's address."
 4         ArgDescs(2) = "The full name of the file, including the path. Any existing file is overwritten. If omitted, " & _
               "the function returns the CSV text instead."
 5         ArgDescs(3) = "TRUE (the default) quotes all strings; FALSE only strings containing Delimiter, a double quote " & _

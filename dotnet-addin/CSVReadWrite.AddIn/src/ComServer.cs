@@ -53,6 +53,11 @@ namespace CSVReadWrite.AddIn
             [Optional, DefaultParameterValue("")] string EOL,
             [Optional, DefaultParameterValue("True")] string TrueString,
             [Optional, DefaultParameterValue("False")] string FalseString);
+
+        // Which version this is, and the documentation's address: "CSVReadWrite 1.0.2 (C# add-in).
+        // Documentation: https://...". A method rather than a property, because Update-Dist.ps1's
+        // type library copies methods only; VBA calls it in the same way, as CSV.Version.
+        string Version();
     }
 
     [ComVisible(true)]
@@ -91,6 +96,11 @@ namespace CSVReadWrite.AddIn
             return CsvWriter.CSVWrite(data, FileName,
                 IsOmitted(QuoteAllStrings) ? (object)true : FromVba(QuoteAllStrings),
                 DateFormat, DateTimeFormat, Delimiter, Encoding, EOL, TrueString, FalseString, CallContext.Com);
+        }
+
+        public string Version()
+        {
+            return AddInInfo.VersionLine;
         }
 
         // An omitted optional argument arrives as System.Reflection.Missing when called

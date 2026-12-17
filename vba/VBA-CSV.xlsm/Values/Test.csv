@@ -1,5 +1,5 @@
 ﻿,"Test",,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-,"Folder","c:\Projects\VBA-CSV\testfiles\",,,"NumPassed",333,,,,,,,,,,,,,,,,,,,,,,,,
+,"Folder","c:\Projects\VBA-CSV\testfiles\",,,"NumPassed",336,,,,,,,,,,,,,,,,,,,,,,,,
 ,"FileName","c:\Projects\VBA-CSV\testfiles\test_one_row_of_data.csv",,,"NumFailed",0,"<-- see TestResults worksheet.",,,,,,,,,,,,,,,,,,,,,,,
 ,"TestNo",1,,,"NumSkipped",0,,,,,,,,,,,,,,,,,,,,,,,,
 ,"RowNo",1,,,,,,,,,,,,,,,,,,,,,,,,,,,,
@@ -382,3 +382,6 @@ foo,N",,,,,,1,1,,,,,,"NA","I'm missing",,,"Column-by-column ConvertTypes with He
 ,,331,True,"(CSVWrite)",,,,,,,,,,,,,,,,,,"As 330, from a worksheet formula (CSVWrite / CSVWrite_DNA); 46370 + 0.5 ms is written 2026-12-14, as TEXT rounds it."," ",,,,,,,
 ,,332,True,"(formula)",,,,,,,,,,,,,,,,,,"From a worksheet formula, ShowMissingsAs omitted or a blank cell: missing fields and padding are """" (not Empty, which spills as 0), so AVERAGE of the spilled cells ignores them."," ",,,,,,,
 ,,333,True,"(formula)",,,,,,,,,,,,,,,,,,"From a worksheet formula, ShowMissingsAs given (0, #N/A, a cell holding a string) still applies."," ",,,,,,,
+,,334,True,"(formula)",,,,,,,,,,,,,,,,,,"From a worksheet formula, CSVRead() and CSVWrite() with no arguments return the version line: ""CSVReadWrite <version> (VBA module|C# add-in). Documentation: <address>"".",,,,,,,,
+,,335,True,"(formula)",,,,,,,,,,,,,,,,,,"From a worksheet formula, a blank cell or """" as FileName or Data is not 'no arguments': CSVRead returns """", CSVWrite writes as before (regression guard for 334).",,,,,,,,
+,,336,True,"(VBA)",,,,,,,,,,,,,,,,,,"From VBA: the module's CSVRead() and CSVWrite() return the version line; the add-in's COM class has a Version method giving it.",,,,,,,,

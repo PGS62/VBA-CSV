@@ -26,9 +26,10 @@ module, see [Moving from the VBA version](#Moving-from-the-VBA-version) below.
    Windows may show "Windows protected your PC": choose More info, then Run anyway. If Excel is
    still running, the installer asks you to close it.
 4. Choose Install, then Finish.
-5. Start Excel. To check that the add-in is working, enter `=CSVWrite(0.1+0.2)` in a cell: the
-   add-in returns `0.30000000000000004`. (The VBA version returns `0.3`, because VBA keeps only
-   15 significant digits.)
+5. Start Excel. To check that the add-in is working, enter `=CSVRead()` in a cell. It shows the
+   version you have, for example `CSVReadWrite 1.0.2 (C# add-in). Documentation: ...`. (In a
+   workbook that still holds the VBA module, it may say `(VBA module)` instead: see
+   [Moving from the VBA version](#Moving-from-the-VBA-version).)
 
 The installer copies the add-in to `%APPDATA%\Microsoft\AddIns\CSVReadWrite` and tells Excel to
 load it whenever Excel starts. It needs 64-bit Excel, and stops with a message if it finds 32-bit
@@ -84,7 +85,8 @@ though:
 * **Remove `modCSVReadWrite` from your workbooks,** or, if you put it in an add-in (`.xlam`) of
   your own, stop loading that add-in (File > Options > Add-ins > Manage Excel Add-ins). While a
   workbook still has the module, a formula entered in it may call the VBA rather than the add-in
-  until the workbook is closed and reopened.
+  until the workbook is closed and reopened. To see which one a workbook's formulas call, enter
+  `=CSVRead()` in a cell: it says `(C# add-in)` or `(VBA module)`.
 * **If formulas show `#NAME?` once the `.xlam` is gone,** look at one of them. Excel may have
   saved it with the `.xlam`'s path in front of the function name, as in
   `='C:\AddIns\MyFunctions.xlam'!CSVRead(A1)`. Remove the path from every formula with Find and

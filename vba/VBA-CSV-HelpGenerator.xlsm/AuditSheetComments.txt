@@ -1,4 +1,5 @@
 ﻿Version	Date	Time	Author	Comment
+37	17-Dec-2026	11:29	Philip Swannell	When the first argument is omitted, both CSVRead and CSVWrite return the version info and help URL.
 36	17-Dec-2026	09:26	Philip Swannell	Changed defaults for ShowMissingsAs.
 35	16-Dec-2026	12:08	Philip Swannell	Changes to method MarkdownHelp such that the generated signature has syntax as for a worksheet function, with VBA method signature given later. Claude did all this.
 34	15-Dec-2026	14:37	Philip Swannell	Tweak to method CreateIntellisenseWorkbook.

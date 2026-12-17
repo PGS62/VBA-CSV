@@ -25,7 +25,7 @@ namespace CSVReadWrite.AddIn
         // function" link, and (through IntelliSenseFile) the link on the function's name in the
         // IntelliSense tooltip. Excel takes a web address as a help topic only with "!0" at the end;
         // IntelliSense removes it. /stable/ is the latest release's documentation.
-        internal const string DocumentationUrl = "https://pgs62.github.io/VBA-CSV/stable/";
+        internal const string DocumentationUrl = AddInInfo.DocumentationUrl;
         internal const string CSVReadHelpTopic = DocumentationUrl + "csvread/!0";
         internal const string CSVWriteHelpTopic = DocumentationUrl + "csvwrite/!0";
 
@@ -33,7 +33,7 @@ namespace CSVReadWrite.AddIn
 
         [ExcelFunction(Name = CsvReader.FunctionName, Description = CSVReadDescription, HelpTopic = CSVReadHelpTopic, IsThreadSafe = false)]
         public static object CSVRead(
-            [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path; or the URL of a file (http:// or https://); or a string of CSV text.")] object FileName,
+            [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path; or the URL of a file (http:// or https://); or a string of CSV text. If omitted, returns the version and the documentation's address.")] object FileName,
             [ExcelArgument(Name = "ConvertTypes", Description = "Letters from NDBETQK: N numbers, D dates, B Booleans, E Excel errors, T trim spaces, Q convert quoted fields too, K keep quotes. TRUE = NDB; FALSE (the default) = none. Or an array pairing columns with letters.")] object ConvertTypes,
             [ExcelArgument(Name = "Delimiter", Description = "The delimiter. If omitted, the first comma, tab, semicolon, colon or pipe outside quotes in the first 10,000 characters, else comma. FALSE returns the file's lines, one per element, as a text editor shows them.")] object Delimiter,
             [ExcelArgument(Name = "IgnoreRepeated", Description = "TRUE to ignore delimiters at the start or end of a line or straight after another delimiter, as in fixed-width files padded with delimiters. Defaults to FALSE.")] object IgnoreRepeated,
@@ -64,6 +64,8 @@ namespace CSVReadWrite.AddIn
             object skipToCol, object numRows, object numCols, object trueStrings, object falseStrings,
             object missingStrings, object showMissingsAs, object encoding, object decimalSeparator)
         {
+            // =CSVRead() says which version this is. Only an omitted FileName: a blank cell gives "".
+            if (fileName is ExcelMissing) return AddInInfo.VersionLine;
             // As the VBA, CSVRead checks its arguments before giving up in the Function Wizard.
             Context.InFunctionWizard = ExcelDnaUtil.IsInFunctionWizard();
             try
@@ -107,7 +109,7 @@ namespace CSVReadWrite.AddIn
 
         [ExcelFunction(Name = CsvWriter.FunctionName, Description = CSVWriteDescription, HelpTopic = CSVWriteHelpTopic, IsThreadSafe = false)]
         public static object CSVWrite(
-            [ExcelArgument(Name = "Data", Description = "An array, a range or a single value. Elements may be strings, numbers, dates, Booleans, Empty, Excel errors or Null. A one-dimensional array is written as one column.", AllowReference = true)] object Data,
+            [ExcelArgument(Name = "Data", Description = "An array, a range or a single value. Elements may be strings, numbers, dates, Booleans, Empty, Excel errors or Null. A one-dimensional array is written as one column. If omitted, returns the version and the documentation's address.", AllowReference = true)] object Data,
             [ExcelArgument(Name = "FileName", Description = "The full name of the file, including the path. Any existing file is overwritten. If omitted, the function returns the CSV text instead.")] object FileName,
             [ExcelArgument(Name = "QuoteAllStrings", Description = "TRUE (the default) quotes all strings; FALSE only strings containing Delimiter, a double quote or a line break; \"Raw\" none, so the file may not be valid CSV. Other values are never quoted.")] object QuoteAllStrings,
             [ExcelArgument(Name = "DateFormat", Description = "The format for dates without a time, as a VBA Format string. Defaults to yyyy-mm-dd.")] object DateFormat,
@@ -119,6 +121,8 @@ namespace CSVReadWrite.AddIn
             [ExcelArgument(Name = "FalseString", Description = "How FALSE is written. Defaults to False.")] object FalseString)
 
         {
+            // =CSVWrite() says which version this is. Only an omitted Data: a blank cell is written.
+            if (Data is ExcelMissing) return AddInInfo.VersionLine;
             try
             {
                 string fileName = ToStringArg(FileName, "", "FileName");
