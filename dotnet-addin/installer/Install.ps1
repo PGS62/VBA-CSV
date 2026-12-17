@@ -1,7 +1,7 @@
-# Development installer for the CSVReadWrite Excel add-in (C#/Excel-DNA port of modCSVReadWrite.bas):
-# installs the build in ..\dist. Users install with the setup program that releases offer, made
-# from CSVReadWrite.iss (see ..\New-ReleaseSetup.ps1), which installs the same way. Either one
-# replaces an install made by the other.
+# Installer for the CSVReadWrite Excel add-in (C#/Excel-DNA port of modCSVReadWrite.bas).
+# Users run it from the release zip, by double-clicking Install.cmd (see ..\New-ReleaseZip.ps1);
+# in the repository it installs the build in ..\dist. It replaces an install made by the setup
+# program that release 1.0.2 offered (made from CSVReadWrite.iss: see ..\New-ReleaseSetup.ps1).
 #
 # Per-user, needs no admin rights:
 #   - copies the add-in to %APPDATA%\Microsoft\AddIns\CSVReadWrite,
@@ -14,14 +14,15 @@
 # Non-interactive: all status goes to the output stream; a failure prints an error message and
 # exits non-zero. Targets Windows PowerShell 5.1.
 #
-# Usage: powershell -ExecutionPolicy Bypass -File Install.ps1 [-Uninstall]. Excel must be closed.
+# Usage: powershell -ExecutionPolicy Bypass -File Install.ps1 [-Uninstall]
+# or, in a release zip, double-click Install.cmd. Excel must be closed.
 #
 # The installed files are unblocked (see Copy-RequiredFile), so that Excel loads the add-in
 # even if the files were downloaded with a browser.
 
 [CmdletBinding()]
 param(
-    # Blank means the committed build in ..\dist (resolved below: $PSScriptRoot isn't reliably
+    # Blank means the files beside this script, or else the committed build in ..\dist (resolved below: $PSScriptRoot isn't reliably
     # set while a param block's defaults are evaluated).
     [string]$XllSourcePath = "",
     [string]$DllSourcePath = "",
@@ -68,8 +69,12 @@ trap {
     exit 1
 }
 
-# The add-in's files: ..\dist, the committed copy of the Release build (see ..\Update-Dist.ps1).
-$SourceFolder = Join-Path $PSScriptRoot "..\dist"
+# The add-in's files: beside this script in a release zip (see ..\New-ReleaseZip.ps1), or in
+# ..\dist, the committed copy of the Release build (see ..\Update-Dist.ps1), in the repository.
+$SourceFolder = $PSScriptRoot
+if (-not (Test-Path -Path (Join-Path $SourceFolder "CSVReadWrite.AddIn64-packed.xll") -PathType Leaf)) {
+    $SourceFolder = Join-Path $PSScriptRoot "..\dist"
+}
 if ($XllSourcePath -eq "") { $XllSourcePath = Join-Path $SourceFolder "CSVReadWrite.AddIn64-packed.xll" }
 if ($DllSourcePath -eq "") { $DllSourcePath = Join-Path $SourceFolder "CSVReadWrite.AddIn.dll" }
 if ($TlbSourcePath -eq "") { $TlbSourcePath = Join-Path $SourceFolder "CSVReadWrite.AddIn.tlb" }
@@ -338,7 +343,7 @@ if ($Uninstall) {
 # copy the add-in's files onto themselves.
 if ((Test-Path -Path $DestFolder) -and (Test-Path -Path $XllSourcePath) -and
     (Resolve-Path (Split-Path $XllSourcePath)).Path.TrimEnd('\') -eq (Resolve-Path $DestFolder).Path.TrimEnd('\')) {
-    throw "This is the copy of the installer in the install folder, which can only uninstall. To install, run dotnet-addin\installer\Install.ps1 in the repository."
+    throw "This is the copy of the installer in the install folder, which can only uninstall. To install, run the installer from the folder you downloaded."
 }
 
 $machineType = Get-ExcelMachineType

@@ -1,7 +1,11 @@
-# Makes the setup program that a release offers for download, CSVReadWrite-Setup-<version>.exe,
-# from installer\CSVReadWrite.iss and the add-in's files in dist\, and prints the hashes block for
-# the release notes (Get-ReleaseHashes.ps1), with the setup program's own hash added. Users
-# download it and double-click it (see the documentation's page Installing the C# add-in).
+# Makes a setup program, CSVReadWrite-Setup-<version>.exe, from installer\CSVReadWrite.iss and the
+# add-in's files in dist\, and prints the hashes block for the release notes (Get-ReleaseHashes.ps1),
+# with the setup program's own hash added.
+#
+# Parked: release 1.0.2 offered the setup program, but Microsoft Defender's machine-learning
+# detection flagged it (Trojan:Win32/Bearfoos.B!ml, a false positive), so from 1.0.3 releases
+# offer the zip again (New-ReleaseZip.ps1). The setup program can return once it is code-signed.
+# CI still builds it, to keep this script and CSVReadWrite.iss working.
 #
 # Run it on the commit being released, after a Release build, with dist\ committed:
 #
@@ -43,4 +47,4 @@ $setup = Join-Path $OutFolder "CSVReadWrite-Setup-$version.exe"
 if ($LASTEXITCODE -ne 0) { throw "ISCC failed (exit code $LASTEXITCODE)" }
 
 [Console]::Error.WriteLine("Wrote $setup")
-& (Join-Path $PSScriptRoot "Get-ReleaseHashes.ps1") -SetupPath $setup
+& (Join-Path $PSScriptRoot "Get-ReleaseHashes.ps1") -DownloadPath $setup

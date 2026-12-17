@@ -17,17 +17,18 @@ module, see [Moving from the VBA version](#Moving-from-the-VBA-version) below.
 
 ## Installing
 
-1. Download `CSVReadWrite-Setup-<version>.exe` from the
+1. Close Excel.
+2. Download `CSVReadWrite-<version>.zip` from the
    [latest release](https://github.com/PGS62/VBA-CSV/releases/latest).
-2. If you like, check the download: in PowerShell, run `Get-FileHash` on it, and compare the
+3. If you like, check the download: in PowerShell, run `Get-FileHash` on the zip, and compare the
    result with the hash in the release notes. The [Security](security.md) page explains this,
    and what the installer and the add-in do.
-3. Close Excel, and run the file you downloaded. Because the installer isn't digitally signed,
-   Windows may show "Windows protected your PC": choose More info, then Run anyway. If Excel is
-   still running, the installer asks you to close it.
-4. Choose Install, then Finish.
-5. Start Excel. To check that the add-in is working, enter `=CSVRead()` in a cell. It shows the
-   version you have, for example `CSVReadWrite 1.0.2 (C# add-in). Documentation: ...`. (In a
+4. Extract the zip: right-click it and choose Extract All.
+5. In the extracted folder, double-click `Install.cmd`. Windows may ask whether to run it,
+   because it was downloaded and isn't signed by a publisher it knows. A window shows the
+   installer's progress, ending "CSVReadWrite ... is installed".
+6. Start Excel. To check that the add-in is working, enter `=CSVRead()` in a cell. It shows the
+   version you have, for example `CSVReadWrite 1.0.3 (C# add-in). Documentation: ...`. (In a
    workbook that still holds the VBA module, it may say `(VBA module)` instead: see
    [Moving from the VBA version](#Moving-from-the-VBA-version).)
 
@@ -35,15 +36,14 @@ The installer copies the add-in to `%APPDATA%\Microsoft\AddIns\CSVReadWrite` and
 load it whenever Excel starts. It needs 64-bit Excel, and stops with a message if it finds 32-bit
 Excel.
 
-To update to a later version, run its installer in the same way: it replaces the earlier one.
-This works too if you installed version 1.0.0 or 1.0.1 with the zip and `Install.cmd` that those
-releases offered.
+To update to a later version, install it in the same way: it replaces the earlier one. This works
+too if you installed version 1.0.2 with the setup program (`CSVReadWrite-Setup-1.0.2.exe`) that
+that release offered.
 
 ## Uninstalling
 
-Close Excel. In Windows' Settings > Apps > Installed apps, find "CSVReadWrite (Excel add-in)" and
-choose Uninstall. This removes the add-in's files and everything the installer added to the
-registry.
+In Windows' Settings > Apps > Installed apps, find CSVReadWrite and choose Uninstall. This removes
+the add-in's files and everything the installer added to the registry.
 
 ## Calling the add-in from VBA
 

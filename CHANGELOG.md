@@ -1,5 +1,11 @@
 # Changelog
 
+## [v1.0.3] - 2026-12-17
+
+### Changed
+
+- **The add-in is installed from a zip again, as in 1.0.0 and 1.0.1, rather than with the setup program that 1.0.2 introduced.** Microsoft Defender flagged `CSVReadWrite-Setup-1.0.2.exe` as `Trojan:Win32/Bearfoos.B!ml`. That is a false positive: the `!ml` means a guess by Defender's machine-learning model, the files it installs are the same as in the zip and pass Defender's scan, and it is built reproducibly from the public source code. But Defender deletes the download, so the setup program has been withdrawn. To install, download `CSVReadWrite-<version>.zip`, extract it and double-click `Install.cmd`: see [Installing the C# add-in](https://pgs62.github.io/VBA-CSV/stable/install-addin/). This replaces an installation made with the 1.0.2 setup program. Otherwise 1.0.3 is the same as 1.0.2.
+
 ## [v1.0.2] - 2026-12-17
 
 ### Changed

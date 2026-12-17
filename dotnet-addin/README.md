@@ -41,7 +41,7 @@ The harness tests the core without Excel. `Run-SmokeTest.ps1` needs the add-in i
 runs in its own hidden Excel and checks the installed add-in from a worksheet and from VBA. It
 also needs Trust Center > Macro Settings > "Trust access to the VBA project object model".
 
-## Install (development)
+## Install
 
 Close Excel, then run:
 
@@ -51,20 +51,29 @@ powershell -ExecutionPolicy Bypass -File installer\Install.ps1
 
 This installs the build in `dist\`, per-user, with no admin rights. Uninstall with `-Uninstall`,
 or from Windows' Settings > Apps. The add-in needs 64-bit Excel. It replaces an install made by
-the setup program, and vice versa.
+the setup program that release 1.0.2 offered.
 
 ## Release
 
-Users install with a setup program, made with Inno Setup from `installer\CSVReadWrite.iss`.
-After a Release build with `dist\` committed, make it and the hashes for the release notes:
+After a Release build with `dist\` committed, make the zip that users download and the hashes
+for the release notes:
 
 ```
-powershell -ExecutionPolicy Bypass -File New-ReleaseSetup.ps1
+powershell -ExecutionPolicy Bypass -File New-ReleaseZip.ps1
 ```
 
-It needs Inno Setup 6.7.3 (`winget install JRSoftware.InnoSetup --scope user`). It writes
-`CSVReadWrite-Setup-<version>.exe` to your Downloads folder, named from
+It writes `CSVReadWrite-<version>.zip` to your Downloads folder, named from
 `AssemblyInformationalVersion` in `src\AssemblyInfo.cs`, and prints the SHA-256 block to paste
-into the release notes. The installed files are dated with the release commit's date, so the
-setup program is reproducible: the same commit and Inno Setup version give the same file.
-Users' instructions are on the documentation site's pages Installing the C# add-in and Security.
+into the release notes. The zip holds `Install.cmd`, `Install.ps1`, the three files from
+`dist\` and the licence; `Install.ps1` finds the add-in files beside itself. Users' instructions
+are on the documentation site's pages Installing the C# add-in and Security.
+
+### The setup program (parked)
+
+Release 1.0.2 offered a setup program instead of the zip, `CSVReadWrite-Setup-<version>.exe`,
+made with Inno Setup 6.7.3 from `installer\CSVReadWrite.iss` by `New-ReleaseSetup.ps1`. Microsoft
+Defender's machine-learning detection flagged it as `Trojan:Win32/Bearfoos.B!ml`, a false
+positive common with unsigned installers, so releases went back to the zip. CI still builds the
+setup program (it is reproducible: the same commit and Inno Setup version give the same file).
+It can return once it is code-signed; its user documentation is in the v1.0.2 versions of
+`docs/src/install-addin.md` and `docs/src/security.md`.

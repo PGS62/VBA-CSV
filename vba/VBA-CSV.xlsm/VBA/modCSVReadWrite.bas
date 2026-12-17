@@ -4,7 +4,7 @@ Attribute VB_Name = "modCSVReadWrite"
 ' Copyright (C) 2025 - Philip Swannell
 ' License MIT (https://opensource.org/licenses/MIT)
 ' Documentation: https://pgs62.github.io/VBA-CSV/
-' This version at: https://github.com/PGS62/VBA-CSV/releases/tag/v1.0.2
+' This version at: https://github.com/PGS62/VBA-CSV/releases/tag/v1.0.3
 
 'Installation:
 '1) Import this module into your project (Open VBA Editor, Alt + F11; File > Import File).
@@ -30,7 +30,7 @@ Attribute VB_Name = "modCSVReadWrite"
 '5) An alternative (or additional) approach to providing help on CSVRead and CSVWrite is:
 '   a) Install Excel-DNA Intellisense. See https://github.com/Excel-DNA/IntelliSense#getting-started
 '   b) Copy the worksheet _Intellisense_ from
-'      https://github.com/PGS62/VBA-CSV/releases/download/v1.0.2/VBA-CSV-Intellisense.xlsx
+'      https://github.com/PGS62/VBA-CSV/releases/download/v1.0.3/VBA-CSV-Intellisense.xlsx
 '      into the workbook that contains this VBA code.
 
 '6) If you envisage calling CSVRead and CSVWrite only from VBA code and not from worksheet formulas
@@ -50,7 +50,7 @@ Private Const m_LBound As Long = 1
 
 'This module's version, which CSVRead() and CSVWrite() return when called with no arguments (see VersionLine).
 'Update it at each release, with the version in the header above.
-Private Const m_Version As String = "1.0.2"
+Private Const m_Version As String = "1.0.3"
 Private Const m_DocumentationURL As String = "https://pgs62.github.io/VBA-CSV/stable/"
 
 'Set to True when debugging for more informative error description (i.e. with call stack).

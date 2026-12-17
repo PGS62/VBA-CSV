@@ -12,7 +12,7 @@ If you like this code please give it a star. I like stars.
 ## Installation
 Install either the add-in or the VBA module, not both. They have the same function names, so with both installed a worksheet formula might call either one.
 
-**The add-in:** close Excel, download `CSVReadWrite-Setup-<version>.exe` from the [latest release](https://github.com/PGS62/VBA-CSV/releases/latest), and run it. No administrator rights are needed. See [Installing the C# add-in](https://pgs62.github.io/VBA-CSV/stable/install-addin/), and [Security](https://pgs62.github.io/VBA-CSV/stable/security/) for what the installer does and how to check the download.
+**The add-in:** close Excel, download `CSVReadWrite-<version>.zip` from the [latest release](https://github.com/PGS62/VBA-CSV/releases/latest), extract it, and double-click `Install.cmd`. No administrator rights are needed. See [Installing the C# add-in](https://pgs62.github.io/VBA-CSV/stable/install-addin/), and [Security](https://pgs62.github.io/VBA-CSV/stable/security/) for what the installer does and how to check the download.
 
 **The VBA module:** download `modCSVReadWrite.bas` from the [latest release](https://github.com/PGS62/VBA-CSV/releases/latest), import it into your VBA project (`Alt + F11`; File > Import File), and add three references (Tools > References): `Microsoft Scripting Runtime`, `Microsoft VBScript Regular Expressions 5.5` and `Microsoft ActiveX Data Objects 6.1 Library`. See [Installing the VBA module](https://pgs62.github.io/VBA-CSV/stable/install-vba/).
 

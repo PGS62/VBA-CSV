@@ -25,10 +25,9 @@ jobs:
       - name: Run the test harness
         working-directory: dotnet-addin
         run: dotnet run --project CSVReadWrite.AddIn.TestHarness
-      # The setup program users download is built by New-ReleaseSetup.ps1 with Inno Setup 6.7.3,
-      # pinned here by its download's SHA-256. Build it as a release would, so that a broken
-      # installer script shows here, and print its hash, which for a release commit must match
-      # the release notes (the build is reproducible: see docs/src/security.md).
+      # The setup program (parked since 1.0.3, see New-ReleaseSetup.ps1) is built by
+      # New-ReleaseSetup.ps1 with Inno Setup 6.7.3, pinned here by its download's SHA-256. Build it,
+      # so that a broken installer script shows here while it isn't released.
       - name: Install Inno Setup 6.7.3
         shell: pwsh
         run: |

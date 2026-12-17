@@ -10,21 +10,23 @@ the files you install are the ones built from the public source code. If you wou
 install an add-in, use the VBA version instead: it is a single module of readable source code
 that you import into a workbook yourself, and needs no installer.
 
-The add-in and its installer are not digitally signed, so Windows and Excel can't tell you who
-published them, and Windows may warn you before running the installer ("Windows protected your
-PC"). The checks below are the alternative.
+The add-in is not digitally signed, so Windows and Excel can't tell you who published it. The
+checks below are the alternative.
 
 ## What the installer does
 
-The installer, `CSVReadWrite-Setup-<version>.exe`, is made with [Inno Setup](https://jrsoftware.org/isinfo.php),
-a free and widely used tool for building Windows installers, from a script,
-[`CSVReadWrite.iss`](https://github.com/PGS62/VBA-CSV/blob/main/dotnet-addin/installer/CSVReadWrite.iss),
-that you can read. It needs no administrator rights and changes nothing outside your own Windows
-user profile:
+The installer, [`Install.ps1`](https://github.com/PGS62/VBA-CSV/blob/main/dotnet-addin/installer/Install.ps1),
+is a PowerShell script of about 400 lines that you can read before running. (`Install.cmd`, which
+you double-click, just runs it.) It needs no administrator rights and changes nothing outside your
+own Windows user profile:
 
 * It copies three files, `CSVReadWrite.AddIn64-packed.xll`, `CSVReadWrite.AddIn.dll` and
-  `CSVReadWrite.AddIn.tlb`, to `%APPDATA%\Microsoft\AddIns\CSVReadWrite`, together with
-  `LICENSE.txt` and its uninstaller, `unins000.exe`.
+  `CSVReadWrite.AddIn.tlb`, to `%APPDATA%\Microsoft\AddIns\CSVReadWrite`, together with a copy of
+  itself (used to uninstall) and a `version.txt`.
+* It unblocks the copies it makes. Windows marks a downloaded file, and the files extracted from a
+  downloaded zip, as coming from the internet, and the copies keep that mark. Excel won't load an
+  add-in so marked, so the installer removes the mark from its copies (not from the files you
+  downloaded). That is why it is worth checking the hashes before running the installer.
 * It tells Excel to load the add-in when it starts, by adding an `OPEN` value under
   `HKEY_CURRENT_USER\Software\Microsoft\Office\16.0\Excel\Options` (the same setting Excel writes
   when you tick an add-in in File > Options > Add-ins).
@@ -32,16 +34,15 @@ user profile:
   keys `CSVReadWrite.ComServer`, `CLSID\{ec7e0c5e-5b80-472e-b6f9-5ae6df450855}` and
   `TypeLib\{d85ebf58-dede-433e-ad43-c40752fce507}`.
 * It lists the add-in in Windows' Settings > Apps, under
-  `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\{3F6D2A8E-5C41-4B7E-9A0D-8E2B7C1F4A63}_is1`.
-* If version 1.0.0 or 1.0.1 was installed with the zip and `Install.cmd` that those releases
-  offered, it removes that installation's Settings > Apps entry and the two files it left
-  (`Install.ps1` and `version.txt`).
+  `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\CSVReadWrite`.
+* If version 1.0.2 was installed with the setup program that that release offered, it runs that
+  installation's uninstaller first.
+* It reads where `EXCEL.EXE` is, from the registry, to check that Excel is 64-bit, and starts
+  Excel briefly, without showing it, to find out Excel's version.
 
-To decide what to do, it reads where `EXCEL.EXE` is, from the registry, and that file's version
-and whether it is 64-bit. It checks whether Excel is running.
-
-Uninstalling, from Settings > Apps, removes all of the above, and the file
-`CSVReadWrite.AddIn64-packed.intellisense.xml` that the add-in writes (see below).
+Uninstalling, from Settings > Apps or by running `Install.ps1 -Uninstall`, removes all of the
+above, and the file `CSVReadWrite.AddIn64-packed.intellisense.xml` that the add-in writes (see
+below).
 
 ## What the add-in does
 
@@ -65,20 +66,19 @@ add-ins in C#.
 ## Checking your download
 
 Each release lists, in its release notes on the
-[releases page](https://github.com/PGS62/VBA-CSV/releases), the SHA-256 hash of the installer
-you download and of each of the three add-in files it installs. A hash is a fingerprint of a file:
-change a single byte of the file and the hash changes completely. To check the installer, run
-this in PowerShell in the folder you downloaded it to (with the right version number), and
-compare the result with the release notes:
+[releases page](https://github.com/PGS62/VBA-CSV/releases), the SHA-256 hash of the zip you
+download and of each of the three add-in files in it. A hash is a fingerprint of a file: change a
+single byte of the file and the hash changes completely. To check the zip, run this in PowerShell
+in the folder you downloaded it to (with the right version number), and compare the result with
+the release notes:
 
 ```powershell
-Get-FileHash CSVReadWrite-Setup-1.0.2.exe
+Get-FileHash CSVReadWrite-1.0.3.zip
 ```
 
-and to check the add-in files once installed:
+and to check the add-in files, run this in the folder you extracted:
 
 ```powershell
-cd $env:APPDATA\Microsoft\AddIns\CSVReadWrite
 Get-FileHash CSVReadWrite.AddIn64-packed.xll, CSVReadWrite.AddIn.dll, CSVReadWrite.AddIn.tlb
 ```
 
@@ -99,11 +99,11 @@ You need [Git for Windows](https://git-scm.com/download/win) and the .NET SDK ve
 **8.0.427** exactly (from Microsoft's
 [.NET 8.0 downloads](https://dotnet.microsoft.com/download/dotnet/8.0); a different version may
 produce a different, though equally valid, file). Excel isn't needed for the build. Then, in
-PowerShell, with `v1.0.2` replaced by the release you want:
+PowerShell, with `v1.0.3` replaced by the release you want:
 
 ```powershell
 git config --global core.autocrlf true
-git clone --branch v1.0.2 https://github.com/PGS62/VBA-CSV.git
+git clone --branch v1.0.3 https://github.com/PGS62/VBA-CSV.git
 cd VBA-CSV\dotnet-addin\CSVReadWrite.AddIn
 dotnet build -c Release
 cd ..
@@ -116,20 +116,8 @@ your build is identical to the published one, and the hashes match the release n
 line gives the source files Windows line endings (Git for Windows' usual setting), which the
 published build was made with.
 
-To install your own build, close Excel and run the development installer, a PowerShell script
-that installs the add-in in the same way as the setup program:
+To install your own build, close Excel and run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\Install.ps1
 ```
-
-The installer is reproducible too. To rebuild it, install [Inno Setup](https://jrsoftware.org/isdl.php)
-version **6.7.3** exactly (for example with `winget install JRSoftware.InnoSetup --version 6.7.3 --scope user`),
-then, still in `dotnet-addin`:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File New-ReleaseSetup.ps1 -OutFolder .
-```
-
-It prints the hashes of the add-in files and of the `CSVReadWrite-Setup-<version>.exe` it built,
-which match the release notes.

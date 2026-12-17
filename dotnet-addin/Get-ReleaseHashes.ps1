@@ -7,10 +7,11 @@
 #     powershell -NoProfile -ExecutionPolicy Bypass -File dotnet-addin\Get-ReleaseHashes.ps1
 #
 # It warns if dist\ has uncommitted changes, since the hashes would then not match the release.
-# New-ReleaseSetup.ps1 runs it with -SetupPath, to list the setup program's hash too.
+# New-ReleaseZip.ps1 runs it with -DownloadPath, to list the zip's hash too (and
+# New-ReleaseSetup.ps1, likewise, the setup program's).
 
 param(
-    [string]$SetupPath = ""
+    [string]$DownloadPath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -37,7 +38,7 @@ foreach ($f in $files) {
     $hash = (Get-FileHash -Algorithm SHA256 -Path $path).Hash
     Write-Output ("{0}  {1}" -f $hash, $f)
 }
-if ($SetupPath -ne "") {
-    Write-Output ("{0}  {1}" -f (Get-FileHash -Algorithm SHA256 -Path $SetupPath).Hash, (Split-Path $SetupPath -Leaf))
+if ($DownloadPath -ne "") {
+    Write-Output ("{0}  {1}" -f (Get-FileHash -Algorithm SHA256 -Path $DownloadPath).Hash, (Split-Path $DownloadPath -Leaf))
 }
 Write-Output '```'
